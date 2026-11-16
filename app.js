@@ -243,7 +243,8 @@
     var inWechat = /MicroMessenger/i.test(navigator.userAgent);
     var hasOther = CFG.taobaoCode || CFG.wechatId || CFG.qrcodeImage;
     if (url && !(inWechat && hasOther)) {
-      window.open(url, '_blank');
+      // 用 location.href 而不是 window.open：微信 / 小红书等 App 内置浏览器常会拦截弹窗
+      location.href = url;
       return;
     }
 
