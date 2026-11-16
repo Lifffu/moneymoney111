@@ -6,8 +6,10 @@ window.SHOP_CONFIG = {
   // 品牌名（会显示在标题、分享卡片上）
   brandName: '布兜兜',
 
-  // 盲盒单价（只填数字，显示为 ¥39）
-  blindBoxPrice: 39,
+  // 价格（加币）。originalPrice 会显示成划线原价，不想要划线就填 null
+  currency: 'CA$',
+  blindBoxPrice: 19.99,
+  originalPrice: 21.99,
 
   // 盲盒说明（显示在购买按钮上方）
   blindBoxNote: '全系列 14 款随机发货 · 每一只都是手工缝制的毛绒小崽',
@@ -34,5 +36,5 @@ window.SHOP_CONFIG = {
   qrcodeImage: '',
 
   // 下单小提示（显示在购买弹窗里）
-  orderTip: '下单时备注你的测试结果（例如「ENFP 糯米狗」），有小惊喜哦～'
+  orderTip: '下单时备注你的测试结果（例如「糯米狗」），有小惊喜哦～'
 };

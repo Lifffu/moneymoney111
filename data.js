@@ -3,18 +3,22 @@
  *  想改文案、改名字，直接改这里。
  * ============================================================ */
 
-// 四个维度的中文名
+// 四个「小崽维度」（灵感类似 MBTI，但是我们自己的体系）
+// left / right 是题目里用的内部字母，用户看不到；页面只显示 name / leftName / rightName
 window.DIMENSIONS = [
-  { key: 'EI', left: 'E', right: 'I', leftName: '外向', rightName: '内向' },
-  { key: 'SN', left: 'S', right: 'N', leftName: '实感', rightName: '直觉' },
-  { key: 'TF', left: 'T', right: 'F', leftName: '理性', rightName: '感性' },
-  { key: 'JP', left: 'J', right: 'P', leftName: '计划', rightName: '随性' }
+  { key: 'EI', left: 'E', right: 'I', name: '能量', leftName: '热闹派', rightName: '宅宅派' },
+  { key: 'SN', left: 'S', right: 'N', name: '脑回路', leftName: '务实派', rightName: '幻想派' },
+  { key: 'TF', left: 'T', right: 'F', name: '内心', leftName: '理智派', rightName: '心软派' },
+  { key: 'JP', left: 'J', right: 'P', name: '节奏', leftName: '计划派', rightName: '随缘派' }
 ];
 
-// 14 只小崽：types 是它对应的人格类型（16 型分给 14 只，两只小崽各对应两型）
+// 14 只小崽
+// profile = 这只小崽在四个维度上的位置 [能量, 脑回路, 内心, 节奏]
+//   1 = 偏左（热闹 / 务实 / 理智 / 计划），-1 = 偏右（宅 / 幻想 / 心软 / 随缘），0 = 都行
+// 测试结束后，会把用户的得分和每只小崽比，选出最接近的那一只。想调整谁更容易被测出来，改这里就行。
 window.DOLLS = {
   dog: {
-    name: '糯米狗', img: 'images/dog.jpg', types: ['ENFP'], color: '#9cc4f0',
+    name: '糯米狗', img: 'images/dog.jpg', profile: [1, -1, -1, -1], color: '#9cc4f0',
     title: '快乐小太阳',
     tagline: '走到哪里，哪里就有欢呼声',
     keywords: ['热情', '好奇心爆棚', '点子王', '社交小达人'],
@@ -24,7 +28,7 @@ window.DOLLS = {
     partner: 'siamese'
   },
   lamb: {
-    name: '绵绵羊', img: 'images/lamb.jpg', types: ['INFP'], color: '#b9d3ea',
+    name: '绵绵羊', img: 'images/lamb.jpg', profile: [-1, -1, -1, -1], color: '#b9d3ea',
     title: '云朵诗人',
     tagline: '心里住着一整片会下糖果雨的云',
     keywords: ['温柔', '理想主义', '浪漫', '共情力满分'],
@@ -34,7 +38,7 @@ window.DOLLS = {
     partner: 'panda'
   },
   bunny: {
-    name: '碎花兔', img: 'images/bunny.jpg', types: ['ISFP'], color: '#f3c9c2',
+    name: '碎花兔', img: 'images/bunny.jpg', profile: [-1, 1, -1, -1], color: '#f3c9c2',
     title: '温柔艺术家',
     tagline: '慢慢来，生活本身就是一幅画',
     keywords: ['审美在线', '随和', '活在当下', '小清新'],
@@ -44,7 +48,7 @@ window.DOLLS = {
     partner: 'otter'
   },
   panda: {
-    name: '星星熊猫', img: 'images/panda.jpg', types: ['ENFJ'], color: '#c9c3f0',
+    name: '星星熊猫', img: 'images/panda.jpg', profile: [1, -1, -1, 1], color: '#c9c3f0',
     title: '人见人爱主人公',
     tagline: '天生自带聚光灯，也愿意为你点亮一盏',
     keywords: ['领导力', '暖心', '号召力', '大家的开心果'],
@@ -54,7 +58,7 @@ window.DOLLS = {
     partner: 'lamb'
   },
   siamese: {
-    name: '可可暹罗', img: 'images/siamese.jpg', types: ['INFJ'], color: '#bfa58f',
+    name: '可可暹罗', img: 'images/siamese.jpg', profile: [-1, -1, -1, 1], color: '#bfa58f',
     title: '神秘守望者',
     tagline: '一眼看穿，却温柔地不说破',
     keywords: ['洞察力', '神秘感', '有原则', '深度思考'],
@@ -64,7 +68,7 @@ window.DOLLS = {
     partner: 'dog'
   },
   husky: {
-    name: '二哈哈', img: 'images/husky.jpg', types: ['ENTP', 'ESTP'], color: '#a9b6c8',
+    name: '二哈哈', img: 'images/husky.jpg', profile: [1, 0, 1, -1], color: '#a9b6c8',
     title: '拆家冒险王',
     tagline: '规则？那是用来挑战的',
     keywords: ['脑洞大', '行动派', '爱辩论', '精力满格'],
@@ -74,7 +78,7 @@ window.DOLLS = {
     partner: 'fox'
   },
   otter: {
-    name: '奶盖獭', img: 'images/otter.jpg', types: ['ESFJ'], color: '#d9b48c',
+    name: '奶盖獭', img: 'images/otter.jpg', profile: [1, 1, -1, 1], color: '#d9b48c',
     title: '暖心小管家',
     tagline: '你的生日，我比你还先记住',
     keywords: ['贴心', '爱热闹', '组织者', '情绪稳定器'],
@@ -84,7 +88,7 @@ window.DOLLS = {
     partner: 'bunny'
   },
   fox: {
-    name: '狐小橘', img: 'images/fox.jpg', types: ['INTJ'], color: '#e8a36b',
+    name: '狐小橘', img: 'images/fox.jpg', profile: [-1, -1, 1, 1], color: '#e8a36b',
     title: '冷静谋略家',
     tagline: '下一步怎么走，我早就想好了',
     keywords: ['聪明', '独立', '有野心', '高标准'],
@@ -94,7 +98,7 @@ window.DOLLS = {
     partner: 'husky'
   },
   penguin: {
-    name: '企鹅绅士', img: 'images/penguin.jpg', types: ['ISTJ'], color: '#c8d4e6',
+    name: '企鹅绅士', img: 'images/penguin.jpg', profile: [-1, 1, 1, 1], color: '#c8d4e6',
     title: '靠谱小绅士',
     tagline: '说到做到，是我的燕尾服',
     keywords: ['稳重', '守时', '有责任心', '细节控'],
@@ -104,7 +108,7 @@ window.DOLLS = {
     partner: 'piggy'
   },
   teddy: {
-    name: '奶茶熊', img: 'images/teddy.jpg', types: ['ISFJ'], color: '#d8b99a',
+    name: '奶茶熊', img: 'images/teddy.jpg', profile: [-1, 1, -1, 1], color: '#d8b99a',
     title: '默默守护者',
     tagline: '不说爱你，但一直都在',
     keywords: ['温暖', '细心', '忠诚', '安全感'],
@@ -114,7 +118,7 @@ window.DOLLS = {
     partner: 'husky'
   },
   redpanda: {
-    name: '团子小熊猫', img: 'images/redpanda.jpg', types: ['INTP'], color: '#e39a6a',
+    name: '团子小熊猫', img: 'images/redpanda.jpg', profile: [-1, -1, 1, -1], color: '#e39a6a',
     title: '奇思研究员',
     tagline: '等等，这个问题好有意思！',
     keywords: ['好奇', '爱思考', '独特', '脑回路清奇'],
@@ -124,7 +128,7 @@ window.DOLLS = {
     partner: 'elephant'
   },
   elephant: {
-    name: '樱桃象', img: 'images/elephant.jpg', types: ['ENTJ', 'ESTJ'], color: '#9fb0d0',
+    name: '樱桃象', img: 'images/elephant.jpg', profile: [1, 0, 1, 1], color: '#9fb0d0',
     title: '靠谱大队长',
     tagline: '跟着我，不会迷路',
     keywords: ['领导力', '果断', '记忆力超群', '执行力'],
@@ -134,7 +138,7 @@ window.DOLLS = {
     partner: 'redpanda'
   },
   piggy: {
-    name: '花花猪', img: 'images/piggy.jpg', types: ['ESFP'], color: '#f2b6b6',
+    name: '花花猪', img: 'images/piggy.jpg', profile: [1, 1, -1, -1], color: '#f2b6b6',
     title: '快乐表演家',
     tagline: '人生苦短，先快乐再说！',
     keywords: ['开朗', '爱美食', '活在当下', '气氛组组长'],
@@ -144,7 +148,7 @@ window.DOLLS = {
     partner: 'penguin'
   },
   calico: {
-    name: '三花喵', img: 'images/calico.jpg', types: ['ISTP'], color: '#f0d68a',
+    name: '三花喵', img: 'images/calico.jpg', profile: [-1, 1, 1, -1], color: '#f0d68a',
     title: '酷酷手艺人',
     tagline: '少说话，多动手',
     keywords: ['独立', '冷静', '动手能力强', '随遇而安'],
@@ -155,7 +159,7 @@ window.DOLLS = {
   }
 };
 
-// 题目：每个维度 5 题（奇数，不会平局）。a / b 对应选中后加分的字母
+// 题目：每个维度 5 题。a / b 的 v 表示选中后往哪一边加分
 window.QUESTIONS = [
   { dim: 'EI', q: '周末终于到了，你的充电方式是？',
     a: { text: '约上朋友出门浪一整天', v: 'E' }, b: { text: '窝在被窝里，谁也别来找我', v: 'I' } },

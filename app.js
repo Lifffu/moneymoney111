@@ -10,13 +10,16 @@
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
-  // 人格类型 -> 小崽 id
-  var TYPE_TO_DOLL = {};
-  Object.keys(DOLLS).forEach(function (id) {
-    DOLLS[id].types.forEach(function (t) { TYPE_TO_DOLL[t] = id; });
-  });
+  var state = { index: 0, answers: [], currentDoll: null, scores: null };
 
-  var state = { index: 0, answers: [], currentDoll: null, currentType: null, scores: null };
+  function money(n) { return (CFG.currency || 'CA$') + Number(n).toFixed(2); }
+  // 价格 HTML：划线原价 + 现价
+  function priceHtml() {
+    if (!CFG.blindBoxPrice) return '';
+    var old = CFG.originalPrice && CFG.originalPrice > CFG.blindBoxPrice
+      ? '<s class="price-old">' + money(CFG.originalPrice) + '</s>' : '';
+    return old + '<span class="price-now">' + money(CFG.blindBoxPrice) + '</span>';
+  }
 
   /* ---------------- 通用 ---------------- */
   function show(page) {
@@ -64,9 +67,12 @@
     $$('.brand-name').forEach(function (el) { el.textContent = brand; });
     document.title = '测测你是哪只' + brand + ' · 小崽人格测试';
     $$('.price').forEach(function (el) {
-      el.textContent = CFG.blindBoxPrice ? '¥' + CFG.blindBoxPrice : '';
-      if (!CFG.blindBoxPrice) el.remove();
+      if (CFG.blindBoxPrice) el.innerHTML = priceHtml(); else el.remove();
     });
+    if (CFG.originalPrice && CFG.originalPrice > CFG.blindBoxPrice) {
+      $('#buy-save').textContent = '🔥 限时立省 ' + money(CFG.originalPrice - CFG.blindBoxPrice);
+      $('#buy-save').hidden = false;
+    }
     $('#share-download').setAttribute('download', '我的' + brand + '人格.png');
 
     var ids = Object.keys(DOLLS);
@@ -89,7 +95,7 @@
     $('#gallery').innerHTML = ids.map(function (id) {
       var d = DOLLS[id];
       return '<div class="g-item"><img loading="lazy" src="' + d.img + '" alt="' + esc(d.name) + '">' +
-        '<b>' + esc(d.name) + '</b><small>' + d.types.join(' / ') + '</small></div>';
+        '<b>' + esc(d.name) + '</b><small>' + esc(d.title) + '</small></div>';
     }).join('');
 
     if (loadLast()) $('#btn-last').hidden = false;
@@ -150,11 +156,23 @@
     }, 260);
   }
 
+  // 算出用户在每个维度上的位置（-1 ~ 1），再找 profile 最接近的小崽
   function computeResult(answers) {
-    var count = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+    var count = {};
+    DIMS.forEach(function (d) { count[d.left] = 0; count[d.right] = 0; });
     answers.forEach(function (v) { count[v]++; });
-    var type = DIMS.map(function (d) { return count[d.left] >= count[d.right] ? d.left : d.right; }).join('');
-    return { type: type, count: count };
+    var vec = DIMS.map(function (d) {
+      var tot = count[d.left] + count[d.right];
+      return tot ? (count[d.left] - count[d.right]) / tot : 0;
+    });
+    var best = null, bestDist = Infinity;
+    Object.keys(DOLLS).forEach(function (id) {
+      var p = DOLLS[id].profile;
+      var dist = 0;
+      for (var i = 0; i < vec.length; i++) dist += (vec[i] - p[i]) * (vec[i] - p[i]);
+      if (dist < bestDist) { bestDist = dist; best = id; }
+    });
+    return { doll: best, count: count };
   }
 
   function finish() {
@@ -170,24 +188,21 @@
     setTimeout(function () {
       clearInterval(timer);
       $('#loading-text').textContent = texts[0];
-      renderResult(r.type, r.count);
+      renderResult(r.doll, r.count);
     }, 2100);
   }
 
   /* ---------------- 结果 ---------------- */
-  function renderResult(type, count) {
-    var id = TYPE_TO_DOLL[type];
+  function renderResult(id, count) {
     var d = DOLLS[id];
     state.currentDoll = id;
-    state.currentType = type;
     state.scores = count;
 
     document.documentElement.style.setProperty('--accent', d.color);
     $('#result-img').src = d.img;
     $('#result-img').alt = d.name;
-    $('#result-type').textContent = type;
+    $('#result-type').textContent = d.title;
     $('#result-name').textContent = d.name;
-    $('#result-title').textContent = '「' + d.title + '」';
     $('#result-tagline').textContent = d.tagline;
     $('#result-keywords').innerHTML = d.keywords.map(function (k) { return '<span class="tag">#' + esc(k) + '</span>'; }).join('');
     $('#result-desc').textContent = d.desc;
@@ -200,24 +215,27 @@
     $('#btn-buy-doll').textContent = '直接带走我的本命款 · ' + d.name;
 
     $('#result-dims').innerHTML = DIMS.map(function (dm) {
-      var l = count ? count[dm.left] : (type.indexOf(dm.left) > -1 ? 1 : 0);
-      var r = count ? count[dm.right] : (type.indexOf(dm.right) > -1 ? 1 : 0);
-      var pl = Math.round(l / (l + r) * 100);
+      // 预览模式没有答题数据时，用小崽自己的 profile 展示
+      var dimIdx = DIMS.indexOf(dm);
+      var l = count ? count[dm.left] : 1 + d.profile[dimIdx];
+      var r = count ? count[dm.right] : 1 - d.profile[dimIdx];
+      var pl = (l + r) ? Math.round(l / (l + r) * 100) : 50;
       var leftWin = pl >= 50;
       var pct = leftWin ? pl : 100 - pl;
       var fill = leftWin
         ? 'left:0;width:' + pct + '%'
         : 'right:0;width:' + pct + '%';
       return '<div class="dim"><div class="dim-labels">' +
-        '<span class="' + (leftWin ? 'on' : '') + '">' + dm.leftName + ' ' + dm.left + (leftWin ? ' ' + pct + '%' : '') + '</span>' +
-        '<span class="' + (!leftWin ? 'on' : '') + '">' + (!leftWin ? pct + '% ' : '') + dm.right + ' ' + dm.rightName + '</span>' +
+        '<span class="' + (leftWin ? 'on' : '') + '">' + dm.leftName + (leftWin ? ' ' + pct + '%' : '') + '</span>' +
+        '<span class="dim-name">' + dm.name + '</span>' +
+        '<span class="' + (!leftWin ? 'on' : '') + '">' + (!leftWin ? pct + '% ' : '') + dm.rightName + '</span>' +
         '</div><div class="dim-bar"><div class="dim-fill" style="' + fill + '"></div></div></div>';
     }).join('');
 
     var p = DOLLS[d.partner];
     $('#result-partner').innerHTML =
       '<img src="' + p.img + '" alt="' + esc(p.name) + '">' +
-      '<div><h3>💞 最佳拍档：' + esc(p.name) + '（' + p.types.join('/') + '）</h3>' +
+      '<div><h3>💞 最佳拍档：' + esc(p.name) + '</h3>' +
       '<p>「' + esc(p.title) + '」和你超合拍！把 <b>' + esc(d.name) + '</b> 和 <b>' + esc(p.name) + '</b> 凑成一对，送给最懂你的人吧～</p></div>';
 
     show('result');
@@ -229,7 +247,7 @@
   function loadLast() {
     try {
       var r = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return r && TYPE_TO_DOLL[r.type] ? r : null;
+      return r && DOLLS[r.doll] ? r : null;
     } catch (e) { return null; }
   }
 
@@ -272,7 +290,8 @@
     }
 
     $('#buy-title').textContent = kind === 'doll' && d ? '带走本命款 · ' + d.name
-      : '购买盲盒' + (CFG.blindBoxPrice ? ' ¥' + CFG.blindBoxPrice : '');
+      : '购买盲盒';
+    if (kind !== 'doll' && CFG.blindBoxPrice) html = '<p class="modal-price">' + priceHtml() + '</p>' + html;
     $('#buy-body').innerHTML = html;
     $('#modal-buy').hidden = false;
   }
@@ -354,22 +373,20 @@
       ctx.stroke();
 
       // 类型
+      ctx.font = '800 30px ' + font;
+      var pillW = ctx.measureText(d.title).width + 64;
       ctx.fillStyle = '#4a3b32';
-      roundRect(ctx, W / 2 - 100, 570, 200, 56, 28);
+      roundRect(ctx, W / 2 - pillW / 2, 570, pillW, 56, 28);
       ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.font = '900 34px ' + font;
-      ctx.fillText(state.currentType.split('').join(' '), W / 2, 610);
+      ctx.fillText(d.title, W / 2, 609);
 
       ctx.fillStyle = '#4a3b32';
-      ctx.font = '900 66px ' + font;
-      ctx.fillText(d.name, W / 2, 712);
+      ctx.font = '900 70px ' + font;
+      ctx.fillText(d.name, W / 2, 720);
       ctx.fillStyle = '#ec7c86';
-      ctx.font = '700 34px ' + font;
-      ctx.fillText('「' + d.title + '」', W / 2, 766);
-      ctx.fillStyle = '#8a7766';
-      ctx.font = '28px ' + font;
-      ctx.fillText(d.tagline, W / 2, 814);
+      ctx.font = '600 30px ' + font;
+      ctx.fillText(d.tagline, W / 2, 790);
 
       // 关键词
       ctx.font = '24px ' + font;
@@ -421,7 +438,7 @@
     $('#btn-home').addEventListener('click', function () { show('home'); });
     $('#btn-last').addEventListener('click', function () {
       var r = loadLast();
-      if (r) renderResult(r.type, r.count);
+      if (r) renderResult(r.doll, r.count);
     });
     $('#btn-back').addEventListener('click', function () {
       if (state.index > 0) { state.index--; renderQuestion(); }
@@ -446,7 +463,7 @@
   initHome();
   bind();
 
-  // 预览某个结果：index.html?type=ENFP （方便店主检查 16 种结果页）
-  var m = /[?&]type=([a-z]{4})/i.exec(location.search);
-  if (m && TYPE_TO_DOLL[m[1].toUpperCase()]) renderResult(m[1].toUpperCase(), null);
+  // 预览某个结果：index.html?doll=fox （方便店主检查每一只的结果页）
+  var m = /[?&]doll=([a-z]+)/i.exec(location.search);
+  if (m && DOLLS[m[1].toLowerCase()]) renderResult(m[1].toLowerCase(), null);
 })();
