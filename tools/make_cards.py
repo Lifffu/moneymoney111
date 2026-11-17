@@ -9,7 +9,7 @@
 
 用法示例：
   python3 tools/make_cards.py --site https://budoudou.com --batch B1 \
-      --plan "dog=19,lamb=19,bunny=19,panda=19,siamese=19,husky=19,otter=19,fox=19,penguin=19,teddy=19,redpanda=19,elephant=19,piggy=19,calico=19,secret_cat=10,secret_bunny=10,secret_sheep=5"
+      --plan "dog=23,panda=23,siamese=23,husky=23,otter=23,fox=23,penguin=23,teddy=23,redpanda=23,elephant=23,piggy=25,secret_cat=10,secret_bunny=10,secret_sheep=5"
 
   （--plan 里写每一款要做几张卡，要和你实际装盒的数量一致）
 
@@ -24,9 +24,9 @@ import sys
 # Crockford Base32：去掉了容易看错的 I L O U
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 KNOWN = {
-    "dog": "糯米狗", "lamb": "绵绵羊", "bunny": "碎花兔", "panda": "星星熊猫", "siamese": "可可暹罗",
-    "husky": "二哈哈", "otter": "奶盖獭", "fox": "狐小橘", "penguin": "企鹅绅士", "teddy": "奶茶熊",
-    "redpanda": "团子小熊猫", "elephant": "樱桃象", "piggy": "花花猪", "calico": "三花喵",
+    "dog": "糯米狗", "panda": "星星熊猫", "siamese": "可可暹罗", "husky": "二哈哈", "otter": "奶盖獭",
+    "fox": "狐小橘", "penguin": "企鹅绅士", "teddy": "奶茶熊", "redpanda": "团子小熊猫", "elephant": "樱桃象",
+    "piggy": "花花猪",
     "secret_sheep": "【大隐藏】墨绵绵", "secret_cat": "【小隐藏】午夜喵", "secret_bunny": "【小隐藏】黑糖兔",
 }
 

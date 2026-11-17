@@ -17,9 +17,9 @@ window.SHOP_CONFIG = {
 
   // 盲盒说明（显示在购买按钮上方）
   blindBoxNote: {
-    zh: '14 款常规 + 3 款黑色隐藏 · 你会抽到哪一只？',
-    en: '14 regular designs + 3 secret black editions — which one will you get?',
-    fr: '14 modèles + 3 éditions secrètes noires — lequel vas-tu recevoir ?'
+    zh: '全系列 14 款：11 款常规 + 3 款黑色隐藏 · 你会抽到哪一只？',
+    en: '14 in the series: 11 regular + 3 secret black editions — which one will you get?',
+    fr: '14 dans la série : 11 modèles + 3 éditions secrètes noires — lequel vas-tu recevoir ?'
   },
 
   // ---------- 隐藏款概率 ----------
@@ -41,8 +41,8 @@ window.SHOP_CONFIG = {
 
   // 2) 指定款购买链接（可选）：填了才会出现「直接带走我的本命款」按钮
   dollUrls: {
-    dog: '', lamb: '', bunny: '', panda: '', siamese: '', husky: '', otter: '',
-    fox: '', penguin: '', teddy: '', redpanda: '', elephant: '', piggy: '', calico: ''
+    dog: '', panda: '', siamese: '', husky: '', otter: '', fox: '',
+    penguin: '', teddy: '', redpanda: '', elephant: '', piggy: ''
   },
 
   // 3) Instagram 账号（不带 @），例如 'budoudou.mtl' —— 用户点了会打开你的 IG 私信下单

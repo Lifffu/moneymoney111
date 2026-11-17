@@ -1,7 +1,8 @@
 # 布兜兜 · 小崽人格测试
 
-一个类似 MBTI 的趣味人格测试网站：20 道题 → 测出你是 14 只毛绒小崽中的哪一只 → 结果下面直接「购买盲盒」。
-另有 3 款黑色隐藏款，买家拆盒后用手机碰一下盒子里的 NFC 卡，就能把小崽收进自己的「图鉴」。
+一个类似 MBTI 的趣味人格测试网站：20 道题 → 测出你是 11 只常规小崽中的哪一只 → 结果下面直接「购买盲盒」。
+全系列 14 款 = 11 款常规 + 3 款黑色隐藏。买家拆盒后用手机碰一下盒子里的 NFC 卡，就能把小崽收进自己的「图鉴」。
+手机和电脑都做了适配。
 
 网页本身是纯静态的（HTML + CSS + JS）。账户和 NFC 激活用免费的 Supabase 做后台；没配置 Supabase 时自动进入「演示模式」。
 
@@ -11,10 +12,11 @@
 | --- | --- |
 | `config.js` | **店铺设置**：品牌名、默认语言、价格、购买链接、Instagram、邮箱、微信号、二维码（主要改这个） |
 | `i18n.js` | 界面上的固定文字（中文 / English / Français） |
-| `data.js` | 14 只小崽 + 3 款隐藏款的名字和文案，以及 20 道测试题 |
+| `data.js` | 11 只常规 + 3 款隐藏款的名字和文案，以及 20 道测试题 |
 | `index.html` / `style.css` / `app.js` | 页面、样式、逻辑 |
 | `backend.js` | 账户 + NFC 激活（Supabase 或演示模式） |
 | `supabase/schema.sql` | 数据库：在 Supabase 里运行一次 |
+| `supabase/email/confirm-signup.html` | 三语注册确认邮件模板 |
 | `tools/make_cards.py` | 生成 NFC 卡激活码（给供应商写卡 + 导入数据库） |
 | `images/` | 网站用的小崽图：抠图 + 轻卡通处理（柔化质感、提亮颜色、贴纸白边），透明背景 WebP |
 | `images/cutouts-realistic/` | 同一批抠图的写实版（没加卡通效果），想换回来就把它们复制到 `images/` 覆盖 |
@@ -52,7 +54,8 @@
 | 节奏 | 计划派 | 随缘派 |
 
 每个维度 5 道题。答完后算出用户在四个维度上的位置，再和 `data.js` 里每只小崽的 `profile` 比，选最接近的那只。
-想让某只更容易 / 更难被测出来，改它的 `profile` 就行。随便乱答的话，每只大约 6% 的概率；二哈哈和樱桃象的「脑回路」是 0（两边都行），所以各约 12%。
+想让某只更容易 / 更难被测出来，改它的 `profile` 就行。随便乱答的话：糯米狗、星星熊猫、奶盖獭、狐小橘、团子小熊猫、花花猪各约 6.5%；二哈哈、樱桃象、可可暹罗、企鹅绅士、奶茶熊各有一个维度是 0（两边都行），各约 12%。
+隐藏款不会出现在测试结果里，只能靠拆盒。
 
 ## 价格
 
@@ -61,7 +64,7 @@
 ## 预览某只小崽的结果页
 
 在网址后面加 `?doll=小崽英文名`，例如 `index.html?doll=fox&lang=fr`。英文名就是 `data.js` 里的 key：
-dog / lamb / bunny / panda / siamese / husky / otter / fox / penguin / teddy / redpanda / elephant / piggy / calico
+dog / panda / siamese / husky / otter / fox / penguin / teddy / redpanda / elephant / piggy
 
 ## 演示模式
 
@@ -112,14 +115,26 @@ python3 -m http.server 8000
 5. **Project Settings → API**：复制 *Project URL* 和 *anon public* key，填进 `config.js` 的 `supabaseUrl`、`supabaseAnonKey`。
    （anon key 本来就是公开的，数据库权限由 `schema.sql` 里的规则控制，普通用户改不了卡片。）
 
+### 第 2.5 步：注册确认邮件
+
+买家注册后要先去邮箱点确认链接，才能激活卡片（防止乱填邮箱）。
+
+1. **Authentication → Emails → Templates → Confirm signup**：
+   - Subject 填：`Confirme ton courriel · Confirm your email · 确认你的邮箱 — Budoudou`
+   - 内容粘贴 `supabase/email/confirm-signup.html`（中英法三语，品牌配色）。
+2. **Authentication → URL Configuration → Redirect URLs** 加一条：`https://你的域名/**`
+   确认链接会带上卡号（`?c=...`）跳回网站。所以就算买家在别的手机或浏览器里点开邮件，卡片也会自动激活。
+3. **一定要接自己的发信服务（SMTP）**：据我了解，Supabase 自带的发信只适合测试，有很低的发送上限，而且可能只发给团队成员。正式上线前，在 **Authentication → Emails → SMTP Settings** 接一个发信服务（比如 Resend、Brevo，都有免费额度），发件人用你自己域名的邮箱，比如 `hello@你的域名`。这一步也需要先有域名。
+4. 网站上已经做好：「去邮箱确认」页面、60 秒后可以「重新发送」、没确认就登录会提示先确认、链接过期会提示。
+
 ### 第 3 步：生成激活码
 
 ```bash
 python3 tools/make_cards.py --site https://你的域名 --batch B1 \
-  --plan "dog=19,lamb=19,bunny=19,panda=19,siamese=19,husky=19,otter=19,fox=19,penguin=19,teddy=19,redpanda=19,elephant=19,piggy=19,calico=19,secret_cat=10,secret_bunny=10,secret_sheep=5"
+  --plan "dog=23,panda=23,siamese=23,husky=23,otter=23,fox=23,penguin=23,teddy=23,redpanda=23,elephant=23,piggy=25,secret_cat=10,secret_bunny=10,secret_sheep=5"
 ```
 
-`--plan` 写每一款几张卡，要和实际装盒数量一致。会在 `tools/output/` 生成两个文件：
+`--plan` 写每一款几张卡，要和实际装盒数量一致。上面的例子是 280 盒：大隐藏 5 只（1/56）、两款小隐藏各 10 只（1/28），剩下 255 只分给 11 款常规。会在 `tools/output/` 生成两个文件：
 - `cards_B1.csv`：序号、款式、激活码、网址。**发给 NFC 卡供应商**，也是你装盒时的对照表。
 - `cards_B1.sql`：粘贴到 Supabase SQL Editor 运行，把这批卡导入数据库。
 

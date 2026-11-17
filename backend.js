@@ -21,18 +21,27 @@
       onAuthChange: function (cb) {
         client.auth.onAuthStateChange(function (_e, session) { cb(session ? session.user : null); });
       },
-      signUp: function (email, password) {
+      // redirectTo：确认邮件里的链接点开后回到哪里（带上待激活的卡号，换手机/浏览器打开也能激活）
+      signUp: function (email, password, redirectTo) {
         return client.auth.signUp({
           email: email, password: password,
-          options: { emailRedirectTo: location.origin + location.pathname }
+          options: { emailRedirectTo: redirectTo }
         }).then(function (r) {
           if (r.error) throw r.error;
           return { needConfirm: !r.data.session };
         });
       },
+      resend: function (email, redirectTo) {
+        return client.auth.resend({ type: 'signup', email: email, options: { emailRedirectTo: redirectTo } }).then(function (r) {
+          if (r.error) throw r.error;
+        });
+      },
       signIn: function (email, password) {
         return client.auth.signInWithPassword({ email: email, password: password }).then(function (r) {
-          if (r.error) throw r.error;
+          if (r.error) {
+            if (/not confirmed/i.test(r.error.message || '')) r.error.code = 'email_not_confirmed';
+            throw r.error;
+          }
           return r.data.user;
         });
       },
@@ -81,20 +90,32 @@
       demo: true,
       getUser: function () { return Promise.resolve(user(load())); },
       onAuthChange: function (cb) { listeners.push(cb); },
+      // 演示模式也走「先确认邮箱」的流程，只是不会真的发邮件
       signUp: function (email, password) {
         var db = load();
         email = String(email).trim().toLowerCase();
         if (db.users[email]) return fail('user_exists');
         if (String(password).length < 6) return fail('weak_password');
-        db.users[email] = { pw: password };
+        db.users[email] = { pw: password, confirmed: false };
+        save(db);
+        return Promise.resolve({ needConfirm: true });
+      },
+      resend: function () { return Promise.resolve(); },
+      // 演示专用：模拟「点击确认邮件里的链接」
+      demoConfirm: function (email) {
+        var db = load();
+        email = String(email).trim().toLowerCase();
+        if (!db.users[email]) return fail('invalid_credentials');
+        db.users[email].confirmed = true;
         db.session = email;
         save(db); emit(user(db));
-        return Promise.resolve({ needConfirm: false });
+        return Promise.resolve(user(db));
       },
       signIn: function (email, password) {
         var db = load();
         email = String(email).trim().toLowerCase();
         if (!db.users[email] || db.users[email].pw !== password) return fail('invalid_credentials');
+        if (db.users[email].confirmed === false) return fail('email_not_confirmed');
         db.session = email;
         save(db); emit(user(db));
         return Promise.resolve(user(db));

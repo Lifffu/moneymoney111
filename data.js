@@ -24,7 +24,7 @@ window.DIMENSIONS = [
     rightName: { zh: '随缘派', en: 'Go-with-the-flow', fr: 'Spontané' } }
 ];
 
-// 14 只小崽
+// 11 只常规小崽（另有 3 款隐藏款在文件最下面，合计 14 款）
 // profile = 这只小崽在四个维度上的位置 [能量, 脑回路, 内心, 节奏]
 //   1 = 偏左（热闹 / 务实 / 理智 / 计划），-1 = 偏右（宅 / 幻想 / 心软 / 随缘），0 = 都行
 // 测试结束后，会把用户的得分和每只小崽比，选出最接近的那一只。
@@ -43,36 +43,8 @@ window.DOLLS = {
     pros: { zh: ['超强感染力', '创意无限', '真诚待人'], en: ['Contagious joy', 'Endless creativity', 'Genuine'], fr: ['Joie contagieuse', 'Créativité sans fin', 'Sincère'] },
     cons: { zh: ['三分钟热度', '计划总在变'], en: ['Short attention span', 'Plans always change'], fr: ['Vite lassé', 'Plans qui changent sans cesse'] }
   },
-  lamb: {
-    img: 'images/lamb.webp', profile: [-1, -1, -1, -1], color: '#d7e6f3', partner: 'panda',
-    name: { zh: '绵绵羊', en: 'Cloudy Lamb', fr: 'Agneau Nuage' },
-    title: { zh: '云朵诗人', en: 'Cloud Poet', fr: 'Poète des nuages' },
-    tagline: { zh: '心里住着一整片会下糖果雨的云', en: 'A whole sky of candy-rain clouds lives in your heart', fr: 'Un ciel entier de nuages à bonbons vit dans ton cœur' },
-    keywords: { zh: ['温柔', '理想主义', '浪漫', '共情力满分'], en: ['Gentle', 'Idealist', 'Romantic', 'Deeply empathetic'], fr: ['Doux', 'Idéaliste', 'Romantique', 'Très empathique'] },
-    desc: {
-      zh: '你软乎乎的外表下，藏着一个超大的内心宇宙。你会被一首歌、一片晚霞打动很久，对喜欢的东西有自己的坚持。你不爱吵闹，却总能用温柔的方式，把身边的人照顾得妥妥帖帖。',
-      en: 'Behind your fluffy exterior hides a huge inner universe. A song or a sunset can move you for days, and you stay loyal to what you love. You’re not one for noise, but you always find gentle ways to take care of the people around you.',
-      fr: 'Sous ton air tout doux se cache un immense univers intérieur. Une chanson ou un coucher de soleil peut te toucher longtemps, et tu restes fidèle à ce que tu aimes. Tu n’aimes pas le bruit, mais tu prends soin des autres avec une grande douceur.'
-    },
-    pros: { zh: ['温柔善良', '想象力丰富', '忠于自我'], en: ['Kind-hearted', 'Rich imagination', 'True to yourself'], fr: ['Bon cœur', 'Imagination débordante', 'Fidèle à toi-même'] },
-    cons: { zh: ['容易内耗', '有点玻璃心'], en: ['Overthinks', 'A little fragile'], fr: ['Rumine beaucoup', 'Un peu fragile'] }
-  },
-  bunny: {
-    img: 'images/bunny.webp', profile: [-1, 1, -1, -1], color: '#f8dcd6', partner: 'otter',
-    name: { zh: '碎花兔', en: 'Blossom Bunny', fr: 'Lapin Fleuri' },
-    title: { zh: '温柔艺术家', en: 'Gentle Artist', fr: 'Artiste tout en douceur' },
-    tagline: { zh: '慢慢来，生活本身就是一幅画', en: 'Slow down — life itself is a painting', fr: 'Prends ton temps : la vie est un tableau' },
-    keywords: { zh: ['审美在线', '随和', '活在当下', '小清新'], en: ['Great taste', 'Easygoing', 'Lives in the moment', 'Fresh & sweet'], fr: ['Bon goût', 'Facile à vivre', 'Vit le moment présent', 'Frais et mignon'] },
-    desc: {
-      zh: '你像那对印满小碎花的长耳朵，安静又好看。你对颜色、气味、手感都很敏感，喜欢把日子过得有仪式感。你不喜欢被催、被管，按自己的节奏生活才最舒服。',
-      en: 'Like those long flower-print ears, you’re quiet and lovely. You notice colours, scents and textures, and you love turning everyday life into little rituals. You don’t like being rushed or bossed around — your own pace feels best.',
-      fr: 'Comme ces longues oreilles à motif fleuri, tu es discret et charmant. Tu remarques les couleurs, les odeurs et les textures, et tu aimes transformer le quotidien en petits rituels. Tu détestes être pressé : ton propre rythme te va à merveille.'
-    },
-    pros: { zh: ['审美满分', '温和包容', '懂得享受生活'], en: ['Perfect taste', 'Kind and accepting', 'Knows how to enjoy life'], fr: ['Goût impeccable', 'Doux et ouvert', 'Sait profiter de la vie'] },
-    cons: { zh: ['不爱做计划', '遇到冲突就想躲'], en: ['Avoids planning', 'Runs from conflict'], fr: ['Évite de planifier', 'Fuit les conflits'] }
-  },
   panda: {
-    img: 'images/panda.webp', profile: [1, -1, -1, 1], color: '#e0dcf6', partner: 'lamb',
+    img: 'images/panda.webp', profile: [1, -1, -1, 1], color: '#e0dcf6', partner: 'siamese',
     name: { zh: '星星熊猫', en: 'Starry Panda', fr: 'Panda Étoilé' },
     title: { zh: '人见人爱主人公', en: 'Everyone’s Favourite Hero', fr: 'Le héros que tout le monde adore' },
     tagline: { zh: '天生自带聚光灯，也愿意为你点亮一盏', en: 'Born in the spotlight — and happy to share it', fr: 'Né sous les projecteurs, et heureux de les partager' },
@@ -86,7 +58,7 @@ window.DOLLS = {
     cons: { zh: ['总把别人放第一', '不太会说“不”'], en: ['Always puts others first', 'Can’t say “no”'], fr: ['Pense aux autres avant soi', 'N’arrive pas à dire « non »'] }
   },
   siamese: {
-    img: 'images/siamese.webp', profile: [-1, -1, -1, 1], color: '#e8dccf', partner: 'dog',
+    img: 'images/siamese.webp', profile: [-1, -1, -1, 0], color: '#e8dccf', partner: 'dog',
     name: { zh: '可可暹罗', en: 'Cocoa Siamese', fr: 'Siamois Cacao' },
     title: { zh: '神秘守望者', en: 'Mysterious Guardian', fr: 'Gardien mystérieux' },
     tagline: { zh: '一眼看穿，却温柔地不说破', en: 'Sees right through you — and kindly keeps it quiet', fr: 'Voit tout, mais le garde gentiment pour soi' },
@@ -114,7 +86,7 @@ window.DOLLS = {
     cons: { zh: ['坐不住', '偶尔嘴比脑子快'], en: ['Can’t sit still', 'Mouth sometimes beats brain'], fr: ['Ne tient pas en place', 'Parle parfois avant de réfléchir'] }
   },
   otter: {
-    img: 'images/otter.webp', profile: [1, 1, -1, 1], color: '#f1dfc9', partner: 'bunny',
+    img: 'images/otter.webp', profile: [1, 1, -1, 1], color: '#f1dfc9', partner: 'teddy',
     name: { zh: '奶盖獭', en: 'Latte Otter', fr: 'Loutre Latte' },
     title: { zh: '暖心小管家', en: 'Caring Organizer', fr: 'Organisateur au grand cœur' },
     tagline: { zh: '你的生日，我比你还先记住', en: 'I remember your birthday before you do', fr: 'Je me souviens de ton anniversaire avant toi' },
@@ -142,7 +114,7 @@ window.DOLLS = {
     cons: { zh: ['有点毒舌', '对自己太严格'], en: ['A bit sharp-tongued', 'Too hard on yourself'], fr: ['Langue un peu acérée', 'Trop dur avec toi-même'] }
   },
   penguin: {
-    img: 'images/penguin.webp', profile: [-1, 1, 1, 1], color: '#dde5f0', partner: 'piggy',
+    img: 'images/penguin.webp', profile: [-1, 1, 1, 0], color: '#dde5f0', partner: 'piggy',
     name: { zh: '企鹅绅士', en: 'Sir Penguin', fr: 'Monsieur Pingouin' },
     title: { zh: '靠谱小绅士', en: 'Dependable Gentleman', fr: 'Gentleman fiable' },
     tagline: { zh: '说到做到，是我的燕尾服', en: 'Keeping my word is my tuxedo', fr: 'Tenir parole, c’est mon smoking' },
@@ -156,7 +128,7 @@ window.DOLLS = {
     cons: { zh: ['有点固执', '不爱突然的变化'], en: ['A bit stubborn', 'Dislikes sudden changes'], fr: ['Un peu têtu', 'N’aime pas les imprévus'] }
   },
   teddy: {
-    img: 'images/teddy.webp', profile: [-1, 1, -1, 1], color: '#efe0d0', partner: 'husky',
+    img: 'images/teddy.webp', profile: [-1, 1, -1, 0], color: '#efe0d0', partner: 'husky',
     name: { zh: '奶茶熊', en: 'Milk Tea Bear', fr: 'Ourson Thé au lait' },
     title: { zh: '默默守护者', en: 'Quiet Protector', fr: 'Protecteur discret' },
     tagline: { zh: '不说爱你，但一直都在', en: 'Never says it, but always there', fr: 'Ne le dit jamais, mais toujours là' },
@@ -210,20 +182,6 @@ window.DOLLS = {
     },
     pros: { zh: ['乐观开朗', '超会活跃气氛', '享受生活'], en: ['Optimistic', 'Brightens any room', 'Enjoys life'], fr: ['Optimiste', 'Met l’ambiance', 'Profite de la vie'] },
     cons: { zh: ['存不住钱', '不爱想太远'], en: ['Money slips away', 'Doesn’t plan ahead'], fr: ['L’argent file vite', 'Ne pense pas à demain'] }
-  },
-  calico: {
-    img: 'images/calico.webp', profile: [-1, 1, 1, -1], color: '#f8ecc4', partner: 'piggy',
-    name: { zh: '三花喵', en: 'Calico Kitty', fr: 'Chaton Calico' },
-    title: { zh: '酷酷手艺人', en: 'Cool Crafter', fr: 'Artisan cool' },
-    tagline: { zh: '少说话，多动手', en: 'Less talk, more doing', fr: 'Moins de paroles, plus d’action' },
-    keywords: { zh: ['独立', '冷静', '动手能力强', '随遇而安'], en: ['Independent', 'Calm', 'Handy', 'Easygoing'], fr: ['Indépendant', 'Calme', 'Habile de ses mains', 'Zen'] },
-    desc: {
-      zh: '你像一只自由的三花猫，想贴贴的时候才贴贴。你冷静、务实，遇到问题喜欢自己动手解决。你不爱被束缚，但关键时刻总能靠谱地搞定一切。',
-      en: 'Like a free-spirited calico cat, you cuddle only when you feel like it. You’re calm and practical, and you like fixing problems with your own two paws. You hate being tied down, but when it counts, you always come through.',
-      fr: 'Comme un chat calico libre, tu fais des câlins seulement quand tu en as envie. Tu es calme et pratique, et tu aimes régler les problèmes toi-même. Tu détestes être attaché, mais au moment crucial, tu assures toujours.'
-    },
-    pros: { zh: ['冷静淡定', '解决问题能力强', '超级独立'], en: ['Cool-headed', 'Problem solver', 'Super independent'], fr: ['Garde la tête froide', 'Résout les problèmes', 'Super indépendant'] },
-    cons: { zh: ['看起来有点冷', '不爱解释'], en: ['Can seem distant', 'Hates explaining'], fr: ['Peut sembler froid', 'N’aime pas s’expliquer'] }
   }
 };
 
@@ -318,9 +276,9 @@ window.SECRETS = {
     title: { zh: '幸运黑猫', en: 'Lucky Black Cat', fr: 'Chat noir porte-bonheur' },
     tagline: { zh: '在暗处，偷偷给你好运', en: 'Sneaking luck your way from the shadows', fr: 'Il t’envoie de la chance en cachette' },
     desc: {
-      zh: '三花喵在午夜换上了一身黑。传说遇见黑猫的人会走运——现在它决定跟你回家，把好运全部留给你。',
-      en: 'At midnight, Calico Kitty slipped into an all-black coat. They say meeting a black cat brings luck — and this one has decided to come home with you.',
-      fr: 'À minuit, Chaton Calico a enfilé un manteau tout noir. On dit que croiser un chat noir porte chance — et celui-ci a décidé de rentrer avec toi.'
+      zh: '午夜十二点，一只小猫悄悄换上了一身黑。传说遇见黑猫的人会走运——现在它决定跟你回家，把好运全部留给你。',
+      en: 'At the stroke of midnight, a little cat slipped into an all-black coat. They say meeting a black cat brings luck — and this one has decided to come home with you.',
+      fr: 'Sur le coup de minuit, un petit chat a enfilé un manteau tout noir. On dit que croiser un chat noir porte chance — et celui-ci a décidé de rentrer avec toi.'
     }
   },
   secret_bunny: {
@@ -329,9 +287,9 @@ window.SECRETS = {
     title: { zh: '甜酷反差萌', en: 'Sweet & Edgy', fr: 'Douce rebelle' },
     tagline: { zh: '外表酷酷，内心碎花', en: 'Cool on the outside, floral on the inside', fr: 'Cool dehors, fleurie dedans' },
     desc: {
-      zh: '碎花兔偷偷染了一身黑，耳朵里却还藏着小碎花。看起来酷酷的，其实比谁都甜——就像黑糖一样。',
-      en: 'Blossom Bunny secretly dyed its fur black, but kept the little flowers inside its ears. It looks tough, but it’s sweeter than anyone — just like black sugar.',
-      fr: 'Lapin Fleuri s’est teint en noir en cachette, mais a gardé ses petites fleurs dans les oreilles. L’air dur, mais plus douce que tout — comme le sucre noir.'
+      zh: '这只小兔偷偷染了一身黑，耳朵里却还藏着小碎花。看起来酷酷的，其实比谁都甜——就像黑糖一样。',
+      en: 'This bunny secretly dyed its fur black, but kept little flowers hidden inside its ears. It looks tough, but it’s sweeter than anyone — just like black sugar.',
+      fr: 'Cette lapine s’est teinte en noir en cachette, mais a gardé de petites fleurs dans ses oreilles. L’air dur, mais plus douce que tout — comme le sucre noir.'
     }
   }
 };

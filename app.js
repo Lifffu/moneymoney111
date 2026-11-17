@@ -23,7 +23,7 @@
 
   var state = {
     lang: 'fr', page: 'home', index: 0, answers: [], currentDoll: null, scores: null,
-    api: null, user: null, authMode: 'signin', owned: {}, stats: {}
+    api: null, user: null, authMode: 'signin', owned: {}, stats: {}, confirmEmail: null, resendLeft: 0
   };
 
   /* ---------------- 语言 ---------------- */
@@ -96,6 +96,7 @@
     renderGallery();
     renderSecretGallery();
     renderAuthTexts();
+    if (state.api) renderConfirm();
   }
 
   /* ---------------- 通用 ---------------- */
@@ -153,7 +154,7 @@
 
   function initHome() {
     var ids = Object.keys(DOLLS);
-    var heroIds = ['bunny', 'dog', 'panda'];
+    var heroIds = ['otter', 'dog', 'panda'];
     $('#hero-stack').innerHTML = heroIds.map(function (id) { return dollImg(DOLLS[id], 'hero-card'); }).join('');
     setInterval(function () {
       var cards = $$('#hero-stack .doll-img');
@@ -545,8 +546,14 @@
     var c = (err && (err.code || err.message || '')).toString().toLowerCase();
     if (c.indexOf('exist') > -1 || c.indexOf('already registered') > -1) return t('userExists');
     if (c.indexOf('weak') > -1 || c.indexOf('password should') > -1) return t('weakPassword');
-    if (c.indexOf('invalid') > -1 || c.indexOf('credential') > -1 || c.indexOf('not confirmed') > -1) return t('authError');
+    if (c.indexOf('not_confirmed') > -1 || c.indexOf('not confirmed') > -1) return t('notConfirmed');
+    if (c.indexOf('invalid') > -1 || c.indexOf('credential') > -1) return t('authError');
     return t('netError');
+  }
+  // 确认邮件里的链接：回到网站，并带上待激活的卡号（在别的手机/浏览器打开也能激活）
+  function confirmRedirect() {
+    var pending = getPending();
+    return location.origin + location.pathname + (pending ? '?c=' + pending : '');
   }
   function submitAuth(e) {
     e.preventDefault();
@@ -555,11 +562,48 @@
     var btn = $('#auth-submit');
     btn.disabled = true;
     authMsg('');
-    var p = state.authMode === 'signup' ? state.api.signUp(email, pw) : state.api.signIn(email, pw);
+    var p = state.authMode === 'signup' ? state.api.signUp(email, pw, confirmRedirect()) : state.api.signIn(email, pw);
     p.then(function (r) {
-      if (r && r.needConfirm) { authMsg(t('checkEmail'), true); state.authMode = 'signin'; renderAuthTexts(); }
-    }, function (err) { authMsg(errText(err)); })
-      .then(function () { btn.disabled = false; });
+      if (r && r.needConfirm) showConfirm(email, true);
+    }, function (err) {
+      if (err && err.code === 'email_not_confirmed') { showConfirm(email, false); authMsg(''); return; }
+      authMsg(errText(err));
+    }).then(function () { btn.disabled = false; });
+  }
+
+  /* ---- 注册后的「去邮箱确认」 ---- */
+  var resendTimer = null;
+  function showConfirm(email, justSent) {
+    state.confirmEmail = email;
+    $('#auth-card').hidden = true;
+    $('#confirm-card').hidden = false;
+    renderConfirm();
+    if (justSent) startResendCooldown(60);
+  }
+  function hideConfirm() {
+    state.confirmEmail = null;
+    $('#confirm-card').hidden = true;
+  }
+  function renderConfirm() {
+    if (!state.confirmEmail) return;
+    $('#confirm-text').textContent = t(getPending() ? 'confirmTextCard' : 'confirmText', { email: state.confirmEmail });
+    $('#btn-demo-confirm').hidden = !state.api.demo;
+    renderResendBtn();
+  }
+  function renderResendBtn() {
+    var b = $('#btn-resend');
+    b.disabled = state.resendLeft > 0;
+    b.textContent = state.resendLeft > 0 ? t('resendIn', { s: state.resendLeft }) : t('resend');
+  }
+  function startResendCooldown(sec) {
+    state.resendLeft = sec;
+    clearInterval(resendTimer);
+    renderResendBtn();
+    resendTimer = setInterval(function () {
+      state.resendLeft--;
+      renderResendBtn();
+      if (state.resendLeft <= 0) clearInterval(resendTimer);
+    }, 1000);
   }
   function setUser(u) {
     var was = state.user;
@@ -598,7 +642,8 @@
   function refreshCollection() {
     $('#demo-banner').hidden = !state.api.demo;
     var signedIn = !!state.user;
-    $('#auth-card').hidden = signedIn;
+    if (signedIn) hideConfirm();
+    $('#auth-card').hidden = signedIn || !!state.confirmEmail;
     $('#col-body').hidden = !signedIn;
     $('#auth-pending').hidden = !getPending();
     renderAuthTexts();
@@ -635,7 +680,9 @@
     return '<div class="box small-box"><div class="box-lid"></div><div class="box-body"><span>?</span></div></div>';
   }
   function showReveal() {
+    clearFx();
     $('#reveal-box').className = 'modal-box reveal-box';
+    $('#reveal-title').classList.remove('slam');
     $('#reveal-stage').innerHTML = revealBox();
     $('#reveal-title').textContent = t('activating');
     $('#reveal-name').textContent = '';
@@ -643,27 +690,98 @@
     $('#reveal-go').hidden = true;
     $('#modal-activate').hidden = false;
   }
+  /* ---- 揭晓动画：常规 / 小隐藏 / 大隐藏 三种等级 ---- */
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  // 从中心炸开的粒子
+  function burst(host, n, colors, chars) {
+    if (reduceMotion) return;
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement('span');
+      el.className = 'fx-burst';
+      var ang = rand(0, Math.PI * 2), dist = rand(90, 190);
+      el.style.setProperty('--x', Math.cos(ang) * dist + 'px');
+      el.style.setProperty('--y', Math.sin(ang) * dist + 'px');
+      el.style.setProperty('--r', rand(-200, 200) + 'deg');
+      el.style.color = colors[i % colors.length];
+      el.style.background = chars ? 'none' : colors[i % colors.length];
+      if (chars) el.textContent = chars[i % chars.length];
+      el.style.animationDelay = rand(0, 0.15) + 's';
+      host.appendChild(el);
+      setTimeout(function (x) { return function () { x.remove(); }; }(el), 1700);
+    }
+  }
+  // 从顶部落下的彩纸
+  function rain(host, n, colors) {
+    if (reduceMotion) return;
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement('span');
+      el.className = 'fx-rain';
+      el.style.left = rand(0, 100) + '%';
+      el.style.background = colors[i % colors.length];
+      el.style.setProperty('--r', rand(360, 1080) + 'deg');
+      el.style.setProperty('--sway', rand(-40, 40) + 'px');
+      el.style.animationDuration = rand(1.8, 3.2) + 's';
+      el.style.animationDelay = rand(0, 1.2) + 's';
+      host.appendChild(el);
+      setTimeout(function (x) { return function () { x.remove(); }; }(el), 4800);
+    }
+  }
+  function clearFx() { $$('#reveal-box .fx-burst, #reveal-box .fx-rain').forEach(function (e) { e.remove(); }); }
+
   function finishReveal(res) {
     var box = $('#reveal-box');
     var go = $('#reveal-go');
-    go.hidden = false;
     var d = res.doll && ALL[res.doll];
-    if ((res.status === 'ok' || res.status === 'already_mine') && d) {
-      var secret = !!SECRETS[res.doll];
-      box.classList.add(secret ? 'is-secret' : 'is-ok');
-      $('#reveal-stage').innerHTML = dollImg(d, 'reveal-img');
-      $('#reveal-title').textContent = res.status === 'already_mine' ? t('actMine') : (secret ? t('actOkSecret') : t('actOk'));
-      $('#reveal-name').textContent = L(d.name) + ' · ' + L(d.title);
-      $('#reveal-sub').textContent = res.status === 'ok' ? t('actAdded') : '';
-      go.textContent = t('toCollection');
-      go.onclick = function () { $('#modal-activate').hidden = true; openCollection(); };
-    } else {
+    if (!((res.status === 'ok' || res.status === 'already_mine') && d)) {
+      go.hidden = false;
       box.classList.add('is-fail');
       $('#reveal-stage').innerHTML = '<div class="reveal-fail">🙈</div>';
       $('#reveal-title').textContent = res.status === 'already_used' ? t('actUsed') : (res.status === 'invalid' ? t('actInvalid') : t('netError'));
       go.textContent = t('close');
       go.onclick = function () { $('#modal-activate').hidden = true; };
+      return;
     }
+    var sec = SECRETS[res.doll];
+    var tier = sec ? sec.tier : 'regular';
+    var fresh = res.status === 'ok';
+    // 先制造悬念：小隐藏盒子变黑猛摇；大隐藏全屏变暗、盒子透出金光
+    var suspense = !fresh || reduceMotion ? 0 : (tier === 'big' ? 2200 : tier === 'small' ? 1100 : 0);
+    if (suspense) {
+      box.classList.add(tier === 'big' ? 'suspense-big' : 'suspense-small');
+      $('#reveal-title').textContent = tier === 'big' ? '……！？' : '…？';
+    }
+    setTimeout(function () {
+      box.classList.remove('suspense-big', 'suspense-small');
+      if (suspense) {
+        box.classList.add('flash');
+        setTimeout(function () { box.classList.remove('flash'); }, 500);
+      }
+      box.classList.add(sec ? 'is-secret' : 'is-ok');
+      if (tier === 'big') box.classList.add('is-big');
+      var stage = $('#reveal-stage');
+      stage.innerHTML = (tier === 'big' ? '<div class="rays"></div><span class="crown">👑</span>' : '') +
+        (tier === 'small' ? '<div class="rays rays-small"></div>' : '') +
+        dollImg(d, 'reveal-img');
+      var title = $('#reveal-title');
+      title.textContent = !fresh ? t('actMine') : tier === 'big' ? t('actOkBig') : tier === 'small' ? t('actOkSmall') : t('actOk');
+      title.classList.remove('slam'); void title.offsetWidth; if (fresh && sec) title.classList.add('slam');
+      $('#reveal-name').textContent = L(d.name) + ' · ' + L(d.title);
+      var odds = sec && CFG.secretOdds && CFG.secretOdds[res.doll];
+      $('#reveal-sub').textContent = fresh ? (odds ? t('rarityLine', { o: odds }) : t('actAdded')) : '';
+      go.hidden = false;
+      go.textContent = t('toCollection');
+      go.onclick = function () { clearFx(); $('#modal-activate').hidden = true; openCollection(); };
+      if (!fresh) return;
+      if (tier === 'big') {
+        burst(stage, 40, ['#f7d774', '#ffe9a3', '#fff', '#e0b84a'], ['✦', '★', '✧']);
+        rain(box, 70, ['#f7d774', '#e0b84a', '#fff4c2', '#ffffff', '#c9a227']);
+      } else if (tier === 'small') {
+        burst(stage, 34, ['#e7dcff', '#b9a6ff', '#ffffff', '#cfc6e6'], ['✦', '✧', '★']);
+      } else {
+        burst(stage, 26, ['#f4a8a8', '#f7d774', '#9cc4f0', '#b8e0c2', '#ec7c86']);
+      }
+    }, suspense);
   }
   var activatingCode = null;
   function activateCode(code) {
@@ -730,6 +848,23 @@
       var sec = e.target.closest('.secret-item');
       if (sec) toast(t('secretLocked'));
     });
+    $('#btn-resend').addEventListener('click', function () {
+      if (!state.confirmEmail || state.resendLeft > 0) return;
+      state.api.resend(state.confirmEmail, confirmRedirect()).then(function () {
+        toast(t('resent'));
+        startResendCooldown(60);
+      }, function () { toast(t('netError')); });
+    });
+    $('#btn-confirmed').addEventListener('click', function () {
+      var email = state.confirmEmail;
+      hideConfirm();
+      state.authMode = 'signin';
+      refreshCollection();
+      if (email) $('#auth-email').value = email;
+    });
+    $('#btn-demo-confirm').addEventListener('click', function () {
+      if (state.api.demoConfirm) state.api.demoConfirm(state.confirmEmail);
+    });
     $$('.lang-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { setLang(btn.getAttribute('data-lang')); });
     });
@@ -751,6 +886,8 @@
 
   // 账户 / 激活：后台准备好之后再处理卡片网址
   var urlCode = readCodeFromUrl();
+  var linkError = /error_description=|error_code=/.test(location.hash);
+  if (linkError) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } }
   window.createBackend(CFG, Object.keys(ALL)).then(function (api) {
     state.api = api;
     api.onAuthChange(setUser);
@@ -758,6 +895,7 @@
       state.user = u;
       loadStats();
       loadOwned();
+      if (linkError && !u) { openCollection(); authMsg(t('linkExpired')); }
       if (urlCode) {
         if (u) { openCollection(); activateCode(urlCode); }
         else { setPending(window.normCode(urlCode)); openCollection(); }

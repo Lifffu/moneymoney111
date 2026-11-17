@@ -23,12 +23,16 @@
     <!-- ========== 首页 ========== -->
     <section id="page-home" class="page active">
       <header class="hero">
-        <div class="hero-badge" data-i18n="badge"></div>
-        <h1 id="hero-title"></h1>
-        <p class="hero-sub" data-i18n="heroSub"></p>
+        <div class="hero-text">
+          <div class="hero-badge" data-i18n="badge"></div>
+          <h1 id="hero-title"></h1>
+          <p class="hero-sub" data-i18n="heroSub"></p>
+        </div>
         <div class="hero-stack" id="hero-stack"></div>
-        <button class="btn btn-primary btn-big" id="btn-start" data-i18n="start"></button>
-        <button class="btn btn-ghost" id="btn-last" data-i18n="last" hidden></button>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-big" id="btn-start" data-i18n="start"></button>
+          <button class="btn btn-ghost" id="btn-last" data-i18n="last" hidden></button>
+        </div>
       </header>
 
       <section class="section">
@@ -101,8 +105,20 @@
         <button class="btn btn-ghost" id="auth-toggle"></button>
       </div>
 
+      <!-- 注册后：去邮箱确认 -->
+      <div class="card confirm-card" id="confirm-card" hidden>
+        <div class="confirm-icon">✉️</div>
+        <h3 data-i18n="confirmTitle"></h3>
+        <p id="confirm-text"></p>
+        <p class="modal-tip" data-i18n="spamTip"></p>
+        <button class="btn btn-buy" id="btn-demo-confirm" data-i18n="demoConfirm" hidden></button>
+        <button class="btn btn-outline" id="btn-resend"></button>
+        <button class="btn btn-ghost" id="btn-confirmed" data-i18n="confirmedSignIn"></button>
+      </div>
+
       <!-- 已登录 -->
       <div id="col-body" hidden>
+        <div class="col-top">
         <div class="card col-summary">
           <div class="col-progress"><b id="col-progress"></b><div class="dim-bar"><div class="dim-fill" id="col-progress-bar" style="left:0;width:0"></div></div></div>
           <p class="col-user"><span id="col-user"></span> · <button class="link-btn" id="btn-signout" data-i18n="signOut"></button></p>
@@ -115,6 +131,7 @@
             <button class="btn btn-buy" type="submit" data-i18n="activate"></button>
           </form>
         </div>
+        </div>
         <div class="gallery col-grid" id="col-grid"></div>
         <h2 class="section-title col-secret-title" data-i18n="secretsTitle"></h2>
         <div class="gallery col-grid" id="col-secret-grid"></div>
@@ -123,6 +140,7 @@
 
     <!-- ========== 结果页 ========== -->
     <section id="page-result" class="page">
+      <div class="result-left">
       <div class="result-head" id="result-head">
         <p class="result-pre" data-i18n="resultPre"></p>
         <div class="result-img-wrap">
@@ -142,6 +160,8 @@
         <button class="btn btn-outline" id="btn-buy-doll" data-buy="doll" hidden></button>
         <p class="buy-hint" data-i18n="buyHint"></p>
       </div>
+      </div>
+      <div class="result-right">
 
       <div class="card">
         <h3 class="card-title" data-i18n="readTitle"></h3>
@@ -163,6 +183,7 @@
         <button class="btn btn-primary" id="btn-share" data-i18n="share"></button>
         <button class="btn btn-ghost" id="btn-retry" data-i18n="retry"></button>
         <button class="btn btn-ghost" id="btn-home" data-i18n="seeAll"></button>
+      </div>
       </div>
 
       <footer class="footer"><p><span data-i18n="footer"></span> · © <span class="brand-name"></span></p></footer>
