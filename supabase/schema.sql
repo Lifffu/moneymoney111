@@ -81,3 +81,28 @@ $$;
 
 revoke all on function public.hidden_stats() from public;
 grant execute on function public.hidden_stats() to anon, authenticated;
+
+-- ============================================================
+--  「这个结果像你吗？」反馈
+--  任何访客都能提交，但谁都不能通过网站读取；店主在 Supabase 后台查看：
+--    select doll_id, count(*) as votes, round(100.0 * avg(accurate::int)) as pct_yes
+--      from quiz_feedback group by 1 order by pct_yes;
+-- ============================================================
+create table if not exists public.quiz_feedback (
+  id          bigint generated always as identity primary key,
+  doll_id     text not null check (char_length(doll_id) <= 40),
+  accurate    boolean not null,
+  lang        text check (lang in ('zh', 'en', 'fr')),
+  scores      jsonb check (scores is null or pg_column_size(scores) < 400),  -- 四个维度的得分
+  created_at  timestamptz not null default now()
+);
+
+alter table public.quiz_feedback enable row level security;
+
+drop policy if exists "anyone can send feedback" on public.quiz_feedback;
+create policy "anyone can send feedback" on public.quiz_feedback
+  for insert to anon, authenticated
+  with check (true);
+-- 没有 select 策略：网站上的人看不到任何反馈
+
+grant insert on public.quiz_feedback to anon, authenticated;

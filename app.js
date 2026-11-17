@@ -186,13 +186,19 @@
     $('#quiz-q').textContent = L(q.q);
     $('#btn-back').disabled = i === 0;
 
-    // 选项顺序交替，避免规律
-    var opts = i % 2 ? [q.b, q.a] : [q.a, q.b];
-    var selected = state.answers[i];
-    $('#quiz-options').innerHTML = opts.map(function (o, k) {
-      return '<button class="opt' + (selected === o.v ? ' selected' : '') + '" data-v="' + o.v + '">' +
-        '<span class="opt-key">' + (k ? 'B' : 'A') + '</span><span>' + esc(L(o)) + '</span></button>';
-    }).join('');
+    // 选项顺序交替，避免规律。A 在上（电脑上在左），B 在下（右）
+    var aFirst = i % 2 === 0;
+    var top = aFirst ? q.a : q.b, bottom = aFirst ? q.b : q.a;
+    // 已选的档位 → 第几个圆点（0 = 完全是 A … 4 = 完全是 B）
+    var sel = state.answers[i];
+    var selK = sel == null ? -1 : 2 - (aFirst ? sel : -sel);
+    var caps = t('likCaps');
+    $('#quiz-options').innerHTML =
+      '<button class="opt lik-opt' + (selK === 0 ? ' selected' : '') + '" data-k="0"><span class="opt-key">A</span><span>' + esc(L(top)) + '</span></button>' +
+      '<div class="lik"><div class="lik-dots">' + [0, 1, 2, 3, 4].map(function (k) {
+        return '<button class="dot d' + k + (selK === k ? ' selected' : '') + '" data-k="' + k + '" aria-label="' + esc(caps[k]) + '"></button>';
+      }).join('') + '</div><div class="lik-caps"><span>' + esc(caps[0]) + '</span><span>' + esc(caps[2]) + '</span><span>' + esc(caps[4]) + '</span></div></div>' +
+      '<button class="opt lik-opt' + (selK === 4 ? ' selected' : '') + '" data-k="4"><span class="opt-key">B</span><span>' + esc(L(bottom)) + '</span></button>';
 
     var ids = Object.keys(DOLLS);
     $('#quiz-peek').innerHTML = dollImg(DOLLS[ids[i % ids.length]], 'peek');
@@ -206,12 +212,14 @@
   }
 
   var answering = false;
-  function answer(v, btn) {
+  // k = 第几档（0 完全是 A … 4 完全是 B）。存成「偏向 q.a 多少」：+2 … -2
+  function answer(k) {
     if (answering) return;
     answering = true;
-    $$('.opt').forEach(function (b) { b.classList.remove('selected'); });
-    btn.classList.add('selected');
-    state.answers[state.index] = v;
+    $$('#quiz-options .selected').forEach(function (b) { b.classList.remove('selected'); });
+    $$('#quiz-options [data-k="' + k + '"]').forEach(function (b) { b.classList.add('selected'); });
+    var towardTop = 2 - k;
+    state.answers[state.index] = state.index % 2 === 0 ? towardTop : -towardTop;
     setTimeout(function () {
       answering = false;
       if (state.index < QUESTIONS.length - 1) {
@@ -225,19 +233,43 @@
   }
 
   // 算出用户在每个维度上的位置（-1 ~ 1），再找 profile 最接近的小崽
+  // 每题 5 档：完全是 A 给 A 那边 2 分，比较像 A 给 1 分，都有点 0 分……
   function computeResult(answers) {
-    var count = {};
-    DIMS.forEach(function (d) { count[d.left] = 0; count[d.right] = 0; });
-    answers.forEach(function (v) { count[v]++; });
+    var count = {}, perDim = {};
+    DIMS.forEach(function (d) { count[d.left] = 0; count[d.right] = 0; perDim[d.left] = 0; });
+    var dimOf = {};
+    DIMS.forEach(function (d) { dimOf[d.left] = d.left; dimOf[d.right] = d.left; });
+    answers.forEach(function (sv, i) {
+      var q = QUESTIONS[i];
+      perDim[dimOf[q.a.v]]++;
+      if (sv > 0) count[q.a.v] += sv;
+      if (sv < 0) count[q.b.v] += -sv;
+    });
+    // 除以「这个维度最多能拿几分」，所以选「都有点」会让位置靠近中间
     var vec = DIMS.map(function (d) {
-      var tot = count[d.left] + count[d.right];
-      return tot ? (count[d.left] - count[d.right]) / tot : 0;
+      var max = 2 * (perDim[d.left] || 1);
+      return (count[d.left] - count[d.right]) / max;
+    });
+    state.lastVec = vec;
+    // 每个维度先定边（偏 A 还是偏 B），再找最接近的小崽。
+    // 打平时：看哪边被选的题数多；还平，就看这个维度里第一道不是「都有点」的题。
+    var side = DIMS.map(function (d, di) {
+      if (vec[di] > 0) return 1;
+      if (vec[di] < 0) return -1;
+      var pos = 0, neg = 0, first = 0;
+      answers.forEach(function (sv, i) {
+        if (dimOf[QUESTIONS[i].a.v] !== d.left || !sv) return;
+        var toLeft = QUESTIONS[i].a.v === d.left ? sv : -sv;
+        if (toLeft > 0) pos++; else neg++;
+        if (!first) first = toLeft > 0 ? 1 : -1;
+      });
+      return pos > neg ? 1 : neg > pos ? -1 : (first || 1);
     });
     var best = null, bestDist = Infinity;
     Object.keys(DOLLS).forEach(function (id) {
       var p = DOLLS[id].profile;
       var dist = 0;
-      for (var i = 0; i < vec.length; i++) dist += (vec[i] - p[i]) * (vec[i] - p[i]);
+      for (var i = 0; i < side.length; i++) dist += (side[i] - p[i]) * (side[i] - p[i]);
       if (dist < bestDist) { bestDist = dist; best = id; }
     });
     return { doll: best, count: count };
@@ -287,7 +319,8 @@
       var l = count ? count[dm.left] : 1 + d.profile[idx];
       var r = count ? count[dm.right] : 1 - d.profile[idx];
       var pl = (l + r) ? Math.round(l / (l + r) * 100) : 50;
-      var leftWin = pl >= 50;
+      // 正好 50% 时，跟着结果小崽那一边（和计算结果的打平规则一致）
+      var leftWin = pl > 50 || (pl === 50 && d.profile[idx] >= 0);
       var pct = leftWin ? pl : 100 - pl;
       var fill = leftWin ? 'left:0;width:' + pct + '%' : 'right:0;width:' + pct + '%';
       return '<div class="dim"><div class="dim-labels">' +
@@ -296,6 +329,14 @@
         '<span class="' + (!leftWin ? 'on' : '') + '">' + (!leftWin ? pct + '% ' : '') + esc(L(dm.rightName)) + '</span>' +
         '</div><div class="dim-bar"><div class="dim-fill" style="' + fill + '"></div></div></div>';
     }).join('');
+
+    // 反馈：只在真正答完题的结果上出现（预览 ?doll= 不显示）
+    var fbKey = count ? id + ':' + JSON.stringify(count) : null;
+    $('#fb').hidden = !count;
+    var sent = fbKey && state.fbSent === fbKey;
+    $('#fb-btns').hidden = !!sent;
+    $('#fb-thanks').hidden = !sent;
+    state.fbKey = fbKey;
 
     var p = DOLLS[d.partner];
     $('#result-partner').innerHTML = dollImg(p, 'partner-img') +
@@ -827,11 +868,24 @@
       if (state.index > 0) { state.index--; renderQuestion(); }
     });
     $('#quiz-options').addEventListener('click', function (e) {
-      var btn = e.target.closest('.opt');
-      if (btn) answer(btn.getAttribute('data-v'), btn);
+      var btn = e.target.closest('[data-k]');
+      if (btn) answer(Number(btn.getAttribute('data-k')));
     });
     $('#btn-share').addEventListener('click', makeShareCard);
     $('#btn-nav-collection').addEventListener('click', openCollection);
+    $('#fb-btns').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-fb]');
+      if (!btn || !state.fbKey || state.fbSent === state.fbKey) return;
+      state.fbSent = state.fbKey;
+      if (state.api) state.api.feedback({
+        doll_id: state.currentDoll,
+        accurate: btn.getAttribute('data-fb') === '1',
+        lang: state.lang,
+        scores: state.lastVec ? state.lastVec.map(function (x) { return Math.round(x * 100) / 100; }) : null
+      });
+      $('#fb-btns').hidden = true;
+      $('#fb-thanks').hidden = false;
+    });
     $('#auth-form').addEventListener('submit', submitAuth);
     $('#auth-toggle').addEventListener('click', function () {
       state.authMode = state.authMode === 'signup' ? 'signin' : 'signup';

@@ -470,3 +470,43 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .secrets .gallery, #col-secret-grid { grid-template-columns: repeat(3, 1fr); }
   .g-item small { font-size: 11px; }
 }
+
+/* ============================================================
+ *  5 档答题：A ●●●●● B
+ * ============================================================ */
+.quiz-options { gap: 10px; }
+.lik { padding: 6px 0 2px; }
+.lik-dots { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+.dot { border-radius: 50%; border: 2.5px solid var(--ink); background: #fff; transition: transform .12s, background .15s; flex: none; }
+.dot:hover { transform: scale(1.12); }
+.dot.d0, .dot.d4 { width: 44px; height: 44px; }
+.dot.d1, .dot.d3 { width: 34px; height: 34px; }
+.dot.d2 { width: 26px; height: 26px; }
+.dot.d0, .dot.d1 { border-color: var(--pink-deep); }
+.dot.d3, .dot.d4 { border-color: #6f9ed6; }
+.dot.d2 { border-color: #c9b9a6; }
+.dot.selected.d0, .dot.selected.d1 { background: var(--pink-deep); }
+.dot.selected.d3, .dot.selected.d4 { background: #6f9ed6; }
+.dot.selected.d2 { background: #c9b9a6; }
+.dot.selected { box-shadow: 0 0 0 4px rgba(247, 215, 116, .6); }
+.lik-caps { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-soft); margin-top: 6px; padding: 0 2px; }
+.lik-caps span:first-child { color: var(--pink-deep); font-weight: 700; }
+.lik-caps span:last-child { color: #6f9ed6; font-weight: 700; text-align: right; }
+.lik-opt[data-k="4"] .opt-key { background: #e6effa; color: #4f7fb8; }
+.lik-opt[data-k="4"].selected { border-color: #6f9ed6; background: #eef4fc; }
+.lik-opt[data-k="4"].selected .opt-key { background: #6f9ed6; color: #fff; }
+
+/* 结果反馈 */
+.fb { margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--line); text-align: center; }
+.fb-q { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.fb-btns { display: flex; gap: 10px; justify-content: center; }
+.fb-btn { padding: 8px 18px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 3px 0 var(--ink); }
+.fb-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.fb-thanks { font-size: 13px; color: var(--ink-soft); }
+
+@media (min-width: 960px) {
+  /* 电脑上也是上下排：A / 圆点 / B，圆点那一行居中 */
+  .quiz-options { grid-template-columns: 1fr; gap: 14px; }
+  .opt { min-height: 0; }
+  .lik { width: 100%; max-width: 460px; margin: 4px auto; }
+}

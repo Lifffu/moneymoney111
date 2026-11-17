@@ -99,7 +99,11 @@ window.I18N = {
     confirmedSignIn: '已经确认了？去登录',
     demoConfirm: '（演示）模拟点击邮件里的确认链接',
     notConfirmed: '这个邮箱还没确认，请先去邮箱点确认链接',
-    linkExpired: '确认链接已失效，请重新登录或重新发送确认邮件'
+    linkExpired: '确认链接已失效，请重新登录或重新发送确认邮件',
+    likCaps: ['完全是 A', '比较像 A', '都有点', '比较像 B', '完全是 B'],
+    fbQ: '这个结果像你吗？',
+    fbYes: '好像！', fbNo: '不太像',
+    fbThanks: '谢谢你的反馈 💛 我们会让测试越来越准'
   },
   en: {
     docTitle: 'Which {brand} are you? · Plushie Personality Quiz',
@@ -197,7 +201,11 @@ window.I18N = {
     confirmedSignIn: 'Already confirmed? Sign in',
     demoConfirm: '(Demo) Simulate clicking the email link',
     notConfirmed: 'This email isn’t confirmed yet — please click the link in your inbox first',
-    linkExpired: 'This confirmation link has expired — sign in or resend the email'
+    linkExpired: 'This confirmation link has expired — sign in or resend the email',
+    likCaps: ['Totally A', 'More like A', 'A bit of both', 'More like B', 'Totally B'],
+    fbQ: 'Does this sound like you?',
+    fbYes: 'So me!', fbNo: 'Not really',
+    fbThanks: 'Thanks for the feedback 💛 It helps us make the quiz better'
   },
   fr: {
     docTitle: 'Quel {brand} es-tu ? · Test de personnalité peluche',
@@ -295,6 +303,10 @@ window.I18N = {
     confirmedSignIn: 'Déjà confirmé ? Connecte-toi',
     demoConfirm: '(Démo) Simuler le clic sur le lien du courriel',
     notConfirmed: 'Ce courriel n’est pas encore confirmé — clique d’abord sur le lien reçu',
-    linkExpired: 'Ce lien de confirmation a expiré — connecte-toi ou renvoie le courriel'
+    linkExpired: 'Ce lien de confirmation a expiré — connecte-toi ou renvoie le courriel',
+    likCaps: ['Tout à fait A', 'Plutôt A', 'Un peu des deux', 'Plutôt B', 'Tout à fait B'],
+    fbQ: 'Ce résultat te ressemble ?',
+    fbYes: 'Trop moi !', fbNo: 'Pas vraiment',
+    fbThanks: 'Merci pour ton avis 💛 Ça nous aide à améliorer le test'
   }
 };

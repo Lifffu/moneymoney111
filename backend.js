@@ -58,6 +58,10 @@
           return r.data || [];
         });
       },
+      // 「像不像你」反馈：只能写入，不能读取（店主在 Supabase 后台看）
+      feedback: function (row) {
+        return client.from('quiz_feedback').insert(row).then(function () {}, function () {});
+      },
       hiddenStats: function () {
         return client.rpc('hidden_stats').then(function (r) {
           var out = {};
@@ -137,6 +141,13 @@
         var db = load();
         return Promise.resolve(Object.keys(db.cards).filter(function (c) { return db.cards[c].by === db.session; })
           .map(function (c) { return { doll_id: db.cards[c].doll, activated_at: db.cards[c].at }; }));
+      },
+      feedback: function (row) {
+        try {
+          var list = JSON.parse(localStorage.getItem('budoudou_demo_feedback') || '[]');
+          list.push(row); localStorage.setItem('budoudou_demo_feedback', JSON.stringify(list));
+        } catch (e) { /* ignore */ }
+        return Promise.resolve();
       },
       hiddenStats: function () {
         var db = load(), out = {};
