@@ -154,7 +154,7 @@
 
   function initHome() {
     var ids = Object.keys(DOLLS);
-    var heroIds = ['otter', 'dog', 'panda'];
+    var heroIds = ['duck', 'dog', 'bunny'];
     $('#hero-stack').innerHTML = heroIds.map(function (id) { return dollImg(DOLLS[id], 'hero-card'); }).join('');
     setInterval(function () {
       var cards = $$('#hero-stack .doll-img');

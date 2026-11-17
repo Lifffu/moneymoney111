@@ -24,7 +24,7 @@ window.DIMENSIONS = [
     rightName: { zh: '随缘派', en: 'Go-with-the-flow', fr: 'Spontané' } }
 ];
 
-// 11 只常规小崽（另有 3 款隐藏款在文件最下面，合计 14 款）
+// 14 只常规小崽（另有 3 款隐藏款在文件最下面，合计 17 款）
 // profile = 这只小崽在四个维度上的位置 [能量, 脑回路, 内心, 节奏]
 //   1 = 偏左（热闹 / 务实 / 理智 / 计划），-1 = 偏右（宅 / 幻想 / 心软 / 随缘），0 = 都行
 // 测试结束后，会把用户的得分和每只小崽比，选出最接近的那一只。
@@ -44,7 +44,7 @@ window.DOLLS = {
     cons: { zh: ['三分钟热度', '计划总在变'], en: ['Short attention span', 'Plans always change'], fr: ['Vite lassé', 'Plans qui changent sans cesse'] }
   },
   panda: {
-    img: 'images/panda.webp', profile: [1, -1, -1, 1], color: '#e0dcf6', partner: 'siamese',
+    img: 'images/panda.webp', profile: [1, -1, -1, 1], color: '#e0dcf6', partner: 'duck',
     name: { zh: '星星熊猫', en: 'Starry Panda', fr: 'Panda Étoilé' },
     title: { zh: '人见人爱主人公', en: 'Everyone’s Favourite Hero', fr: 'Le héros que tout le monde adore' },
     tagline: { zh: '天生自带聚光灯，也愿意为你点亮一盏', en: 'Born in the spotlight — and happy to share it', fr: 'Né sous les projecteurs, et heureux de les partager' },
@@ -58,7 +58,7 @@ window.DOLLS = {
     cons: { zh: ['总把别人放第一', '不太会说“不”'], en: ['Always puts others first', 'Can’t say “no”'], fr: ['Pense aux autres avant soi', 'N’arrive pas à dire « non »'] }
   },
   siamese: {
-    img: 'images/siamese.webp', profile: [-1, -1, -1, 0], color: '#e8dccf', partner: 'dog',
+    img: 'images/siamese.webp', profile: [-1, -1, -1, 1], color: '#e8dccf', partner: 'dog',
     name: { zh: '可可暹罗', en: 'Cocoa Siamese', fr: 'Siamois Cacao' },
     title: { zh: '神秘守望者', en: 'Mysterious Guardian', fr: 'Gardien mystérieux' },
     tagline: { zh: '一眼看穿，却温柔地不说破', en: 'Sees right through you — and kindly keeps it quiet', fr: 'Voit tout, mais le garde gentiment pour soi' },
@@ -72,7 +72,7 @@ window.DOLLS = {
     cons: { zh: ['想太多', '不轻易敞开心扉'], en: ['Overthinks', 'Slow to open up'], fr: ['Réfléchit trop', 'Lent à s’ouvrir'] }
   },
   husky: {
-    img: 'images/husky.webp', profile: [1, 0, 1, -1], color: '#dfe5ee', partner: 'fox',
+    img: 'images/husky.webp', profile: [1, -1, 1, -1], color: '#dfe5ee', partner: 'fox',
     name: { zh: '二哈哈', en: 'Zoomie Husky', fr: 'Husky Zinzin' },
     title: { zh: '拆家冒险王', en: 'Chaos Adventurer', fr: 'Aventurier du chaos' },
     tagline: { zh: '规则？那是用来挑战的', en: 'Rules? Those are just suggestions', fr: 'Des règles ? Ce sont juste des suggestions' },
@@ -86,7 +86,7 @@ window.DOLLS = {
     cons: { zh: ['坐不住', '偶尔嘴比脑子快'], en: ['Can’t sit still', 'Mouth sometimes beats brain'], fr: ['Ne tient pas en place', 'Parle parfois avant de réfléchir'] }
   },
   otter: {
-    img: 'images/otter.webp', profile: [1, 1, -1, 1], color: '#f1dfc9', partner: 'teddy',
+    img: 'images/otter.webp', profile: [1, 1, -1, 1], color: '#f1dfc9', partner: 'bunny',
     name: { zh: '奶盖獭', en: 'Latte Otter', fr: 'Loutre Latte' },
     title: { zh: '暖心小管家', en: 'Caring Organizer', fr: 'Organisateur au grand cœur' },
     tagline: { zh: '你的生日，我比你还先记住', en: 'I remember your birthday before you do', fr: 'Je me souviens de ton anniversaire avant toi' },
@@ -128,7 +128,7 @@ window.DOLLS = {
     cons: { zh: ['有点固执', '不爱突然的变化'], en: ['A bit stubborn', 'Dislikes sudden changes'], fr: ['Un peu têtu', 'N’aime pas les imprévus'] }
   },
   teddy: {
-    img: 'images/teddy.webp', profile: [-1, 1, -1, 0], color: '#efe0d0', partner: 'husky',
+    img: 'images/teddy.webp', profile: [-1, 1, -1, 1], color: '#efe0d0', partner: 'monkey',
     name: { zh: '奶茶熊', en: 'Milk Tea Bear', fr: 'Ourson Thé au lait' },
     title: { zh: '默默守护者', en: 'Quiet Protector', fr: 'Protecteur discret' },
     tagline: { zh: '不说爱你，但一直都在', en: 'Never says it, but always there', fr: 'Ne le dit jamais, mais toujours là' },
@@ -182,7 +182,50 @@ window.DOLLS = {
     },
     pros: { zh: ['乐观开朗', '超会活跃气氛', '享受生活'], en: ['Optimistic', 'Brightens any room', 'Enjoys life'], fr: ['Optimiste', 'Met l’ambiance', 'Profite de la vie'] },
     cons: { zh: ['存不住钱', '不爱想太远'], en: ['Money slips away', 'Doesn’t plan ahead'], fr: ['L’argent file vite', 'Ne pense pas à demain'] }
+  },
+  duck: {
+    img: 'images/duck.webp', profile: [-1, -1, -1, -1], color: '#fbf0c2', partner: 'panda',
+    name: { zh: '奶黄鸭', en: 'Custard Duckling', fr: 'Caneton Crème' },
+    title: { zh: '小小梦想家', en: 'Little Dreamer', fr: 'Petit rêveur' },
+    tagline: { zh: '心里装着一整片晴天', en: 'Carrying a whole sunny sky inside', fr: 'Un grand ciel bleu dans le cœur' },
+    keywords: { zh: ['温柔', '理想主义', '天马行空', '治愈系'], en: ['Gentle', 'Idealist', 'Imaginative', 'Comforting'], fr: ['Doux', 'Idéaliste', 'Imaginatif', 'Réconfortant'] },
+    desc: {
+      zh: '你像一只刚破壳的小黄鸭，对世界充满好奇和善意。一首歌、一片晚霞就能让你感动好久，心里还藏着很多没说出口的小梦想。你不爱吵闹，却总能用温柔的方式治愈身边的人。',
+      en: 'Like a freshly hatched duckling, you meet the world with curiosity and kindness. A song or a sunset can move you for days, and you keep a pocketful of quiet little dreams. You’re not one for noise, but your gentleness heals the people around you.',
+      fr: 'Comme un caneton tout juste éclos, tu accueilles le monde avec curiosité et bienveillance. Une chanson ou un coucher de soleil peut te toucher longtemps, et tu gardes plein de petits rêves secrets. Tu n’aimes pas le bruit, mais ta douceur réconforte tout le monde.'
+    },
+    pros: { zh: ['温柔善良', '想象力丰富', '忠于自我'], en: ['Kind-hearted', 'Rich imagination', 'True to yourself'], fr: ['Bon cœur', 'Imagination débordante', 'Fidèle à toi-même'] },
+    cons: { zh: ['容易内耗', '有点玻璃心'], en: ['Overthinks', 'A little fragile'], fr: ['Rumine beaucoup', 'Un peu fragile'] }
+  },
+  bunny: {
+    img: 'images/bunny.webp', profile: [-1, 1, -1, -1], color: '#f8dcd6', partner: 'otter',
+    name: { zh: '碎花兔', en: 'Blossom Bunny', fr: 'Lapin Fleuri' },
+    title: { zh: '温柔艺术家', en: 'Gentle Artist', fr: 'Artiste tout en douceur' },
+    tagline: { zh: '慢慢来，生活本身就是一幅画', en: 'Slow down — life itself is a painting', fr: 'Prends ton temps : la vie est un tableau' },
+    keywords: { zh: ['审美在线', '随和', '活在当下', '小清新'], en: ['Great taste', 'Easygoing', 'Lives in the moment', 'Fresh & sweet'], fr: ['Bon goût', 'Facile à vivre', 'Vit le moment présent', 'Frais et mignon'] },
+    desc: {
+      zh: '你像那对藏着小碎花的长耳朵，安静又好看。你对颜色、气味、手感都很敏感，喜欢把日子过得有仪式感。你不喜欢被催、被管，按自己的节奏生活才最舒服。',
+      en: 'Like those long ears hiding little flowers, you’re quiet and lovely. You notice colours, scents and textures, and you love turning everyday life into little rituals. You don’t like being rushed or bossed around — your own pace feels best.',
+      fr: 'Comme ces longues oreilles qui cachent de petites fleurs, tu es discret et charmant. Tu remarques les couleurs, les odeurs et les textures, et tu aimes transformer le quotidien en petits rituels. Tu détestes être pressé : ton propre rythme te va à merveille.'
+    },
+    pros: { zh: ['审美满分', '温和包容', '懂得享受生活'], en: ['Perfect taste', 'Kind and accepting', 'Knows how to enjoy life'], fr: ['Goût impeccable', 'Doux et ouvert', 'Sait profiter de la vie'] },
+    cons: { zh: ['不爱做计划', '遇到冲突就想躲'], en: ['Avoids planning', 'Runs from conflict'], fr: ['Évite de planifier', 'Fuit les conflits'] }
+  },
+  monkey: {
+    img: 'images/monkey.webp', profile: [1, 1, 1, -1], color: '#f0e0cc', partner: 'teddy',
+    name: { zh: '焦糖猴', en: 'Caramel Monkey', fr: 'Singe Caramel' },
+    title: { zh: '机灵行动派', en: 'Quick-Witted Go-Getter', fr: 'Fonceur futé' },
+    tagline: { zh: '想到就去做，边跑边想', en: 'Think it, do it — figure it out on the way', fr: 'Je fonce, et je verrai en chemin' },
+    keywords: { zh: ['机灵', '行动派', '爱冒险', '人来疯'], en: ['Clever', 'Doer', 'Adventurous', 'Life of the room'], fr: ['Futé', 'Fonceur', 'Aventurier', 'Boute-en-train'] },
+    desc: {
+      zh: '你像一只停不下来的小猴子，脑子转得快，手脚更快。新鲜事你总是第一个去试，遇到状况也能随机应变。有你在，再无聊的日子也会变得热闹又好玩。',
+      en: 'Like a little monkey that never sits still, your mind is quick and your hands are quicker. You’re always first to try something new, and you think on your feet when things go sideways. With you around, even a dull day turns into an adventure.',
+      fr: 'Comme un petit singe qui ne tient pas en place, ton esprit est vif et tes mains encore plus. Tu es toujours le premier à essayer du nouveau et tu sais improviser quand ça tourne mal. Avec toi, même une journée ennuyeuse devient une aventure.'
+    },
+    pros: { zh: ['反应超快', '随机应变', '超会玩'], en: ['Lightning reflexes', 'Great improviser', 'So much fun'], fr: ['Réflexes éclair', 'Sait improviser', 'Super amusant'] },
+    cons: { zh: ['三分钟热度', '偶尔太冒险'], en: ['Gets bored fast', 'Sometimes too daring'], fr: ['Se lasse vite', 'Parfois trop téméraire'] }
   }
+
 };
 
 // 题目：每个维度 5 题。a / b 的 v 表示选中后往哪一边加分

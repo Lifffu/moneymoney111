@@ -1,7 +1,7 @@
 # 布兜兜 · 小崽人格测试
 
-一个类似 MBTI 的趣味人格测试网站：20 道题 → 测出你是 11 只常规小崽中的哪一只 → 结果下面直接「购买盲盒」。
-全系列 14 款 = 11 款常规 + 3 款黑色隐藏。买家拆盒后用手机碰一下盒子里的 NFC 卡，就能把小崽收进自己的「图鉴」。
+一个类似 MBTI 的趣味人格测试网站：20 道题 → 测出你是 14 只常规小崽中的哪一只 → 结果下面直接「购买盲盒」。
+全系列 17 款 = 14 款常规 + 3 款黑色隐藏。买家拆盒后用手机碰一下盒子里的 NFC 卡，就能把小崽收进自己的「图鉴」。
 手机和电脑都做了适配。
 
 网页本身是纯静态的（HTML + CSS + JS）。账户和 NFC 激活用免费的 Supabase 做后台；没配置 Supabase 时自动进入「演示模式」。
@@ -12,7 +12,7 @@
 | --- | --- |
 | `config.js` | **店铺设置**：品牌名、默认语言、价格、购买链接、Instagram、邮箱、微信号、二维码（主要改这个） |
 | `i18n.js` | 界面上的固定文字（中文 / English / Français） |
-| `data.js` | 11 只常规 + 3 款隐藏款的名字和文案，以及 20 道测试题 |
+| `data.js` | 14 只常规 + 3 款隐藏款的名字和文案，以及 20 道测试题 |
 | `index.html` / `style.css` / `app.js` | 页面、样式、逻辑 |
 | `backend.js` | 账户 + NFC 激活（Supabase 或演示模式） |
 | `supabase/schema.sql` | 数据库：在 Supabase 里运行一次 |
@@ -54,7 +54,7 @@
 | 节奏 | 计划派 | 随缘派 |
 
 每个维度 5 道题。答完后算出用户在四个维度上的位置，再和 `data.js` 里每只小崽的 `profile` 比，选最接近的那只。
-想让某只更容易 / 更难被测出来，改它的 `profile` 就行。随便乱答的话：糯米狗、星星熊猫、奶盖獭、狐小橘、团子小熊猫、花花猪各约 6.5%；二哈哈、樱桃象、可可暹罗、企鹅绅士、奶茶熊各有一个维度是 0（两边都行），各约 12%。
+想让某只更容易 / 更难被测出来，改它的 `profile` 就行。随便乱答的话：14 只里 12 只各约 6.3%；企鹅绅士和樱桃象各有一个维度是 0（两边都行），各约 12%。
 隐藏款不会出现在测试结果里，只能靠拆盒。
 
 ## 价格
@@ -64,7 +64,7 @@
 ## 预览某只小崽的结果页
 
 在网址后面加 `?doll=小崽英文名`，例如 `index.html?doll=fox&lang=fr`。英文名就是 `data.js` 里的 key：
-dog / panda / siamese / husky / otter / fox / penguin / teddy / redpanda / elephant / piggy
+dog / panda / siamese / husky / otter / fox / penguin / teddy / redpanda / elephant / piggy / duck / bunny / monkey
 
 ## 演示模式
 
@@ -85,9 +85,9 @@ python3 -m http.server 8000
 
 | 款式 | 级别 | 概率（每款） | 原型 |
 | --- | --- | --- | --- |
-| 墨绵绵 Black Sheep / Mouton Noir | 大隐藏 👑 | 1/56 | 绵绵羊 |
-| 午夜喵 Midnight Kitty / Chaton Minuit | 小隐藏 | 1/28 | 三花喵 |
-| 黑糖兔 Black Sugar Bunny / Lapin Sucre Noir | 小隐藏 | 1/28 | 碎花兔 |
+| 墨绵绵 Black Sheep / Mouton Noir | 大隐藏 👑 | 1/68 | 绵绵羊 |
+| 午夜喵 Midnight Kitty / Chaton Minuit | 小隐藏 | 1/34 | 三花喵 |
+| 黑糖兔 Black Sugar Bunny / Lapin Sucre Noir | 小隐藏 | 1/34 | 碎花兔（常规款也有粉色版） |
 
 - 首页和图鉴里，没解锁的隐藏款只显示黑色剪影 + 「?」，刷卡激活后才露出真面目。
 - 概率在 `config.js` 的 `secretOdds` 改；不想公开就把 `showOdds` 改成 `false`。
@@ -131,10 +131,10 @@ python3 -m http.server 8000
 
 ```bash
 python3 tools/make_cards.py --site https://你的域名 --batch B1 \
-  --plan "dog=23,panda=23,siamese=23,husky=23,otter=23,fox=23,penguin=23,teddy=23,redpanda=23,elephant=23,piggy=25,secret_cat=10,secret_bunny=10,secret_sheep=5"
+  --plan "dog=18,panda=18,siamese=18,husky=18,otter=18,fox=18,penguin=18,teddy=18,redpanda=18,elephant=18,piggy=18,duck=18,bunny=18,monkey=18,secret_cat=8,secret_bunny=8,secret_sheep=4"
 ```
 
-`--plan` 写每一款几张卡，要和实际装盒数量一致。上面的例子是 280 盒：大隐藏 5 只（1/56）、两款小隐藏各 10 只（1/28），剩下 255 只分给 11 款常规。会在 `tools/output/` 生成两个文件：
+`--plan` 写每一款几张卡，要和实际装盒数量一致。上面的例子是 272 盒（= 68 × 4，刚好对上概率）：大隐藏 4 只（1/68）、两款小隐藏各 8 只（1/34），14 款常规各 18 只。会在 `tools/output/` 生成两个文件：
 - `cards_B1.csv`：序号、款式、激活码、网址。**发给 NFC 卡供应商**，也是你装盒时的对照表。
 - `cards_B1.sql`：粘贴到 Supabase SQL Editor 运行，把这批卡导入数据库。
 

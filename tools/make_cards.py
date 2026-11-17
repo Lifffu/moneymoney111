@@ -9,7 +9,7 @@
 
 用法示例：
   python3 tools/make_cards.py --site https://budoudou.com --batch B1 \
-      --plan "dog=23,panda=23,siamese=23,husky=23,otter=23,fox=23,penguin=23,teddy=23,redpanda=23,elephant=23,piggy=25,secret_cat=10,secret_bunny=10,secret_sheep=5"
+      --plan "dog=18,panda=18,siamese=18,husky=18,otter=18,fox=18,penguin=18,teddy=18,redpanda=18,elephant=18,piggy=18,duck=18,bunny=18,monkey=18,secret_cat=8,secret_bunny=8,secret_sheep=4"
 
   （--plan 里写每一款要做几张卡，要和你实际装盒的数量一致）
 
@@ -26,7 +26,7 @@ ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 KNOWN = {
     "dog": "糯米狗", "panda": "星星熊猫", "siamese": "可可暹罗", "husky": "二哈哈", "otter": "奶盖獭",
     "fox": "狐小橘", "penguin": "企鹅绅士", "teddy": "奶茶熊", "redpanda": "团子小熊猫", "elephant": "樱桃象",
-    "piggy": "花花猪",
+    "piggy": "花花猪", "duck": "奶黄鸭", "bunny": "碎花兔", "monkey": "焦糖猴",
     "secret_sheep": "【大隐藏】墨绵绵", "secret_cat": "【小隐藏】午夜喵", "secret_bunny": "【小隐藏】黑糖兔",
 }
 

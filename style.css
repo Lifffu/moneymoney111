@@ -463,3 +463,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .secrets .gallery, #col-secret-grid { grid-template-columns: repeat(3, 1fr); }
   .actions .btn { flex: 1 1 auto; white-space: nowrap; padding: 14px 18px; }
 }
+
+/* 14 款常规：电脑上一排 7 只，正好两排 */
+@media (min-width: 960px) {
+  .gallery, .col-grid { grid-template-columns: repeat(7, 1fr); gap: 14px; }
+  .secrets .gallery, #col-secret-grid { grid-template-columns: repeat(3, 1fr); }
+  .g-item small { font-size: 11px; }
+}
