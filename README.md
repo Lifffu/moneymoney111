@@ -8,22 +8,32 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `config.js` | **店铺设置**：品牌名、价格、购买链接、淘口令、微信号、二维码（主要改这个） |
+| `config.js` | **店铺设置**：品牌名、默认语言、价格、购买链接、Instagram、邮箱、微信号、二维码（主要改这个） |
+| `i18n.js` | 界面上的固定文字（中文 / English / Français） |
 | `data.js` | 14 只小崽的名字、人格文案、最佳拍档，以及 20 道测试题 |
 | `index.html` / `style.css` / `app.js` | 页面、样式、逻辑 |
-| `images/` | 小崽照片（800×800 正方形） |
+| `images/` | 小崽抠图（透明背景 WebP，900×900，已去掉手和杂物，网页会自动配上柔和底色和阴影） |
 
 ## 怎么接上你的店铺
 
 打开 `config.js`，至少填一种购买方式：
 
-- `blindBoxUrl`：盲盒商品链接（淘宝 / 微店 / 小红书 / 抖音小店），点按钮直接跳转
+- `blindBoxUrl`：盲盒商品链接（Shopify / Etsy / 任何网店），点按钮直接跳转
 - `dollUrls`：每一款单独的购买链接（填了才会出现「直接带走我的本命款」按钮）
-- `taobaoCode`：淘口令（微信里打不开淘宝链接，用口令更稳）
-- `wechatId`：微信号，用户一键复制加你下单
+- `instagram`：IG 账号（不带 @），用户点了直接打开 IG 私信
+- `email`：下单邮箱，用户一键复制
+- `wechatId`：微信号（华人顾客）
 - `qrcodeImage`：二维码图片，把图片放进 `images/` 再填路径，如 `images/qrcode.jpg`
 
-在微信里打开网页时，如果你同时填了链接和口令 / 微信号，会弹出选择框（因为微信会拦截淘宝链接）。
+只填了网店链接时，按钮直接跳转；填了多种方式时，会弹出选择框。
+
+## 语言
+
+页面顶部有固定的 🌐 FR / EN / 中文 切换按钮，所有页面都看得到，用户选过之后会记住。
+默认语言由 `config.js` 的 `defaultLang` 决定：`'auto'` = 跟随浏览器（法语→FR，英语→EN，中文→中文，其他→FR）。
+也可以用网址直接指定：`index.html?lang=en`。
+
+所有文字都有三种语言：小崽资料和题目在 `data.js`，按钮等界面文字在 `i18n.js`。价格会按语言自动显示成 `19,99 $`（法语）或 `$19.99`（英语）。
 
 ## 测试是怎么算的
 
@@ -31,7 +41,7 @@
 
 | 维度 | 一边 | 另一边 |
 | --- | --- | --- |
-| 能量 | 热闹派 | 宅宅派 |
+| 能量 Energy | 热闹派 Social | 宅宅派 Homebody |
 | 脑回路 | 务实派 | 幻想派 |
 | 内心 | 理智派 | 心软派 |
 | 节奏 | 计划派 | 随缘派 |
@@ -41,11 +51,11 @@
 
 ## 价格
 
-`config.js` 里：`currency`（货币符号，默认 `CA$`）、`blindBoxPrice`（现价 19.99）、`originalPrice`（划线原价 21.99，填 `null` 就不显示划线价）。
+`config.js` 里：`currency`（货币代码，默认 `CAD`）、`blindBoxPrice`（现价 19.99）、`originalPrice`（划线原价 21.99，填 `null` 就不显示划线价）。
 
 ## 预览某只小崽的结果页
 
-在网址后面加 `?doll=小崽英文名`，例如 `index.html?doll=fox`。英文名就是 `data.js` 里的 key：
+在网址后面加 `?doll=小崽英文名`，例如 `index.html?doll=fox&lang=fr`。英文名就是 `data.js` 里的 key：
 dog / lamb / bunny / panda / siamese / husky / otter / fox / penguin / teddy / redpanda / elephant / piggy / calico
 
 ## 本地预览

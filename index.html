@@ -1,47 +1,55 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-  <title>测测你是哪只布兜兜 · 小崽人格测试</title>
-  <meta name="description" content="20 道题，测出你的本命毛绒小崽人格，再把它带回家！" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Budoudou</title>
+  <meta name="description" content="Plushie personality quiz · Test de personnalité peluche · 小崽人格测试" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- 语言切换：固定在顶部，所有页面都看得到 -->
+  <div class="lang-bar" role="group" aria-label="Language">
+    <span class="lang-globe" aria-hidden="true">🌐</span>
+    <button class="lang-btn" data-lang="fr">FR</button>
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="zh">中文</button>
+  </div>
+
   <div class="app">
 
     <!-- ========== 首页 ========== -->
     <section id="page-home" class="page active">
       <header class="hero">
-        <div class="hero-badge">小崽人格研究所</div>
-        <h1>测测你是哪只<br /><span class="brand-name">布兜兜</span>？</h1>
-        <p class="hero-sub">20 道小问题 · 3 分钟 · 找到你的本命小崽</p>
+        <div class="hero-badge" data-i18n="badge"></div>
+        <h1 id="hero-title"></h1>
+        <p class="hero-sub" data-i18n="heroSub"></p>
         <div class="hero-stack" id="hero-stack"></div>
-        <button class="btn btn-primary btn-big" id="btn-start">开始测试 ✨</button>
-        <button class="btn btn-ghost" id="btn-last" hidden>查看上次结果</button>
+        <button class="btn btn-primary btn-big" id="btn-start" data-i18n="start"></button>
+        <button class="btn btn-ghost" id="btn-last" data-i18n="last" hidden></button>
       </header>
 
       <section class="section">
-        <h2 class="section-title">全系列图鉴 · <span id="doll-count">14</span> 款</h2>
-        <p class="section-sub">每一只都对应一种人格，你会是谁？</p>
+        <h2 class="section-title" id="gallery-title"></h2>
+        <p class="section-sub" data-i18n="gallerySub"></p>
         <div class="gallery" id="gallery"></div>
       </section>
 
       <section class="section buy-strip">
-        <p>不想测？直接拆一个碰碰运气 👇</p>
-        <button class="btn btn-buy" data-buy="box">购买盲盒 <span class="price"></span></button>
+        <p data-i18n="stripText"></p>
+        <button class="btn btn-buy btn-stack" data-buy="box"><span data-i18n="buyBox"></span><span class="price"></span></button>
       </section>
 
       <footer class="footer">
-        <p>本测试仅供娱乐</p>
-        <p>© <span class="brand-name">布兜兜</span></p>
+        <p data-i18n="footer"></p>
+        <p>© <span class="brand-name"></span></p>
       </footer>
     </section>
 
     <!-- ========== 答题页 ========== -->
     <section id="page-quiz" class="page">
       <div class="quiz-top">
-        <button class="icon-btn" id="btn-back" aria-label="上一题">‹</button>
+        <button class="icon-btn" id="btn-back">‹</button>
         <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
         <span class="progress-text" id="progress-text">1/20</span>
       </div>
@@ -60,14 +68,14 @@
           <div class="box-lid"></div>
           <div class="box-body"><span>?</span></div>
         </div>
-        <p class="loading-text" id="loading-text">正在为你拆盲盒…</p>
+        <p class="loading-text" id="loading-text"></p>
       </div>
     </section>
 
     <!-- ========== 结果页 ========== -->
     <section id="page-result" class="page">
       <div class="result-head" id="result-head">
-        <p class="result-pre">你的本命小崽是</p>
+        <p class="result-pre" data-i18n="resultPre"></p>
         <div class="result-img-wrap">
           <img id="result-img" alt="" />
         </div>
@@ -80,38 +88,38 @@
       <!-- 购买区：紧跟在结果下面 -->
       <div class="card buy-card">
         <p class="buy-note" id="buy-note"></p>
-        <button class="btn btn-buy btn-big" data-buy="box">🎁 购买盲盒 <span class="price"></span></button>
+        <button class="btn btn-buy btn-big btn-stack" data-buy="box"><span>🎁 <span data-i18n="buyBox"></span></span><span class="price"></span></button>
         <p class="buy-save" id="buy-save" hidden></p>
-        <button class="btn btn-outline" id="btn-buy-doll" data-buy="doll" hidden>直接带走我的本命款</button>
-        <p class="buy-hint">拆到本命款的那一刻，快乐加倍 ✨</p>
+        <button class="btn btn-outline" id="btn-buy-doll" data-buy="doll" hidden></button>
+        <p class="buy-hint" data-i18n="buyHint"></p>
       </div>
 
       <div class="card">
-        <h3 class="card-title">人格解读</h3>
+        <h3 class="card-title" data-i18n="readTitle"></h3>
         <p class="result-desc" id="result-desc"></p>
         <div class="pc">
-          <div><h4>💖 闪光点</h4><ul id="result-pros"></ul></div>
-          <div><h4>🌧 小缺点</h4><ul id="result-cons"></ul></div>
+          <div><h4 data-i18n="pros"></h4><ul id="result-pros"></ul></div>
+          <div><h4 data-i18n="cons"></h4><ul id="result-cons"></ul></div>
         </div>
       </div>
 
       <div class="card">
-        <h3 class="card-title">小崽维度分析</h3>
+        <h3 class="card-title" data-i18n="dimsTitle"></h3>
         <div id="result-dims"></div>
       </div>
 
       <div class="card partner" id="result-partner"></div>
 
       <div class="card actions">
-        <button class="btn btn-primary" id="btn-share">📸 生成分享卡片</button>
-        <button class="btn btn-ghost" id="btn-retry">再测一次</button>
-        <button class="btn btn-ghost" id="btn-home">看看全系列</button>
+        <button class="btn btn-primary" id="btn-share" data-i18n="share"></button>
+        <button class="btn btn-ghost" id="btn-retry" data-i18n="retry"></button>
+        <button class="btn btn-ghost" id="btn-home" data-i18n="seeAll"></button>
       </div>
 
-      <footer class="footer"><p>本测试仅供娱乐 · © <span class="brand-name">布兜兜</span></p></footer>
+      <footer class="footer"><p><span data-i18n="footer"></span> · © <span class="brand-name"></span></p></footer>
       <div class="sticky-buy">
-        <div class="sticky-info"><img id="sticky-img" alt="" /><span>拆一只<b id="sticky-name"></b>回家？</span></div>
-        <button class="btn btn-buy" data-buy="box">购买盲盒</button>
+        <div class="sticky-info"><img id="sticky-img" alt="" /><span id="sticky-text"></span></div>
+        <button class="btn btn-buy" data-buy="box" data-i18n="buyShort"></button>
       </div>
     </section>
   </div>
@@ -120,8 +128,8 @@
   <div class="modal" id="modal-buy" hidden>
     <div class="modal-mask" data-close></div>
     <div class="modal-box">
-      <button class="modal-close" data-close aria-label="关闭">×</button>
-      <h3 id="buy-title">购买盲盒</h3>
+      <button class="modal-close" data-close aria-label="×">×</button>
+      <h3 id="buy-title"></h3>
       <div id="buy-body"></div>
     </div>
   </div>
@@ -130,17 +138,18 @@
   <div class="modal" id="modal-share" hidden>
     <div class="modal-mask" data-close></div>
     <div class="modal-box">
-      <button class="modal-close" data-close aria-label="关闭">×</button>
-      <h3>分享卡片</h3>
-      <img id="share-img" class="share-img" alt="分享卡片" />
-      <p class="modal-tip">手机上长按图片即可保存 / 发送给朋友</p>
-      <a class="btn btn-primary" id="share-download" download="我的布兜兜人格.png">下载图片</a>
+      <button class="modal-close" data-close aria-label="×">×</button>
+      <h3 data-i18n="shareTitle"></h3>
+      <img id="share-img" class="share-img" alt="" />
+      <p class="modal-tip" data-i18n="shareTip"></p>
+      <a class="btn btn-primary" id="share-download" download="budoudou.png" data-i18n="download"></a>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script src="config.js"></script>
+  <script src="i18n.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
