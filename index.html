@@ -15,6 +15,8 @@
     <button class="lang-btn" data-lang="en">EN</button>
     <button class="lang-btn" data-lang="zh">中文</button>
   </div>
+  <!-- 我的图鉴 / 账户 -->
+  <button class="nav-collection" id="btn-nav-collection">🎴 <span data-i18n="navCollection"></span><b class="nav-count" id="nav-count" hidden></b></button>
 
   <div class="app">
 
@@ -33,6 +35,12 @@
         <h2 class="section-title" id="gallery-title"></h2>
         <p class="section-sub" data-i18n="gallerySub"></p>
         <div class="gallery" id="gallery"></div>
+      </section>
+
+      <section class="section secrets">
+        <h2 class="section-title" data-i18n="secretsTitle"></h2>
+        <p class="section-sub" data-i18n="secretsSub"></p>
+        <div class="gallery" id="secret-gallery"></div>
       </section>
 
       <section class="section buy-strip">
@@ -69,6 +77,47 @@
           <div class="box-body"><span>?</span></div>
         </div>
         <p class="loading-text" id="loading-text"></p>
+      </div>
+    </section>
+
+    <!-- ========== 我的图鉴（账户 + NFC 激活） ========== -->
+    <section id="page-collection" class="page">
+      <div class="col-head">
+        <h1 data-i18n="colTitle"></h1>
+        <p data-i18n="colSub"></p>
+      </div>
+      <p class="demo-banner" id="demo-banner" data-i18n="demoBanner" hidden></p>
+
+      <!-- 没登录 -->
+      <div class="card auth-card" id="auth-card" hidden>
+        <h3 class="card-title" data-i18n="authTitle"></h3>
+        <p class="auth-pending" id="auth-pending" data-i18n="authPending" hidden></p>
+        <form id="auth-form" autocomplete="on">
+          <input class="field" type="email" id="auth-email" required autocomplete="email" />
+          <input class="field" type="password" id="auth-password" required minlength="6" autocomplete="current-password" />
+          <p class="auth-msg" id="auth-msg" hidden></p>
+          <button class="btn btn-primary" type="submit" id="auth-submit"></button>
+        </form>
+        <button class="btn btn-ghost" id="auth-toggle"></button>
+      </div>
+
+      <!-- 已登录 -->
+      <div id="col-body" hidden>
+        <div class="card col-summary">
+          <div class="col-progress"><b id="col-progress"></b><div class="dim-bar"><div class="dim-fill" id="col-progress-bar" style="left:0;width:0"></div></div></div>
+          <p class="col-user"><span id="col-user"></span> · <button class="link-btn" id="btn-signout" data-i18n="signOut"></button></p>
+        </div>
+        <div class="card">
+          <h3 class="card-title" data-i18n="manualTitle"></h3>
+          <p class="section-sub left" data-i18n="manualSub"></p>
+          <form class="code-form" id="code-form">
+            <input class="field" id="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button class="btn btn-buy" type="submit" data-i18n="activate"></button>
+          </form>
+        </div>
+        <div class="gallery col-grid" id="col-grid"></div>
+        <h2 class="section-title col-secret-title" data-i18n="secretsTitle"></h2>
+        <div class="gallery col-grid" id="col-secret-grid"></div>
       </div>
     </section>
 
@@ -146,11 +195,24 @@
     </div>
   </div>
 
+  <!-- 激活结果弹窗 -->
+  <div class="modal" id="modal-activate" hidden>
+    <div class="modal-mask" data-close></div>
+    <div class="modal-box reveal-box" id="reveal-box">
+      <div class="reveal-stage" id="reveal-stage"></div>
+      <h3 id="reveal-title"></h3>
+      <p class="reveal-name" id="reveal-name"></p>
+      <p class="modal-tip" id="reveal-sub"></p>
+      <button class="btn btn-primary" id="reveal-go" data-i18n="toCollection"></button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="config.js"></script>
   <script src="i18n.js"></script>
   <script src="data.js"></script>
+  <script src="backend.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

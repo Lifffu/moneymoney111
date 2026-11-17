@@ -1,8 +1,9 @@
 # 布兜兜 · 小崽人格测试
 
 一个类似 MBTI 的趣味人格测试网站：20 道题 → 测出你是 14 只毛绒小崽中的哪一只 → 结果下面直接「购买盲盒」。
+另有 3 款黑色隐藏款，买家拆盒后用手机碰一下盒子里的 NFC 卡，就能把小崽收进自己的「图鉴」。
 
-纯静态网页（HTML + CSS + JS），不需要服务器、不需要数据库，手机打开体验最佳。
+网页本身是纯静态的（HTML + CSS + JS）。账户和 NFC 激活用免费的 Supabase 做后台；没配置 Supabase 时自动进入「演示模式」。
 
 ## 文件说明
 
@@ -10,8 +11,11 @@
 | --- | --- |
 | `config.js` | **店铺设置**：品牌名、默认语言、价格、购买链接、Instagram、邮箱、微信号、二维码（主要改这个） |
 | `i18n.js` | 界面上的固定文字（中文 / English / Français） |
-| `data.js` | 14 只小崽的名字、人格文案、最佳拍档，以及 20 道测试题 |
+| `data.js` | 14 只小崽 + 3 款隐藏款的名字和文案，以及 20 道测试题 |
 | `index.html` / `style.css` / `app.js` | 页面、样式、逻辑 |
+| `backend.js` | 账户 + NFC 激活（Supabase 或演示模式） |
+| `supabase/schema.sql` | 数据库：在 Supabase 里运行一次 |
+| `tools/make_cards.py` | 生成 NFC 卡激活码（给供应商写卡 + 导入数据库） |
 | `images/` | 网站用的小崽图：抠图 + 轻卡通处理（柔化质感、提亮颜色、贴纸白边），透明背景 WebP |
 | `images/cutouts-realistic/` | 同一批抠图的写实版（没加卡通效果），想换回来就把它们复制到 `images/` 覆盖 |
 
@@ -59,6 +63,12 @@
 在网址后面加 `?doll=小崽英文名`，例如 `index.html?doll=fox&lang=fr`。英文名就是 `data.js` 里的 key：
 dog / lamb / bunny / panda / siamese / husky / otter / fox / penguin / teddy / redpanda / elephant / piggy / calico
 
+## 演示模式
+
+`config.js` 没填 Supabase 时，网站自动进入演示模式：注册、激活、图鉴都能用，但数据只存在当前浏览器里。
+演示激活码：`DEMO-小崽英文名-1/2/3`，例如 `DEMO-FOX-1`、`DEMO-SECRET_SHEEP-1`（大隐藏）、`DEMO-SECRET_CAT-2`。
+也可以直接打开 `index.html?c=DEMO-FOX-1`，模拟手机碰卡。
+
 ## 本地预览
 
 ```bash
@@ -67,6 +77,62 @@ python3 -m http.server 8000
 ```
 
 > 直接双击 `index.html` 也能用，但「生成分享卡片」需要通过网址访问才能导出图片。
+
+## 隐藏款
+
+| 款式 | 级别 | 概率（每款） | 原型 |
+| --- | --- | --- | --- |
+| 墨绵绵 Black Sheep / Mouton Noir | 大隐藏 👑 | 1/56 | 绵绵羊 |
+| 午夜喵 Midnight Kitty / Chaton Minuit | 小隐藏 | 1/28 | 三花喵 |
+| 黑糖兔 Black Sugar Bunny / Lapin Sucre Noir | 小隐藏 | 1/28 | 碎花兔 |
+
+- 首页和图鉴里，没解锁的隐藏款只显示黑色剪影 + 「?」，刷卡激活后才露出真面目。
+- 概率在 `config.js` 的 `secretOdds` 改；不想公开就把 `showOdds` 改成 `false`。
+- 名字和文案在 `data.js` 最下面的 `SECRETS`。
+- `images/secret_*.webp` 目前是**效果图**（用原照片改成黑色）。实物做好后，拍照抠图换掉同名文件即可。
+
+## NFC 激活怎么上线
+
+### 原理
+
+每张 NFC 卡（NTAG215）里写一个网址：`https://你的域名/?c=激活码`。买家用手机碰一下卡 → 打开网站 → 登录或注册 → 卡片自动激活，小崽进入图鉴。
+**每张卡只能激活一次**，由数据库保证；就算同时有两个人刷同一张卡，也只会有一个成功。手机不支持 NFC 的买家，可以在「我的图鉴」里手动输入卡片背面的激活码。
+
+### 第 1 步：买域名（必须最先做）
+
+卡里的网址写进去、加锁之后**永远改不了**。所以先买好正式域名，网站部署到这个域名上，再生成激活码。
+
+### 第 2 步：建 Supabase 数据库（免费）
+
+1. 去 supabase.com 注册，新建一个项目（区域选离加拿大近的，比如 US East）。
+2. 左侧 **SQL Editor** → 新建 → 把 `supabase/schema.sql` 全部粘进去 → **Run**。
+3. **Authentication → Providers**：确认 Email 已开启。
+   - 想让买家注册后马上能激活，可以在 Email 设置里关掉 *Confirm email*；不关的话，买家要先去邮箱点确认链接。
+4. **Authentication → URL Configuration**：Site URL 填你的正式域名。
+5. **Project Settings → API**：复制 *Project URL* 和 *anon public* key，填进 `config.js` 的 `supabaseUrl`、`supabaseAnonKey`。
+   （anon key 本来就是公开的，数据库权限由 `schema.sql` 里的规则控制，普通用户改不了卡片。）
+
+### 第 3 步：生成激活码
+
+```bash
+python3 tools/make_cards.py --site https://你的域名 --batch B1 \
+  --plan "dog=19,lamb=19,bunny=19,panda=19,siamese=19,husky=19,otter=19,fox=19,penguin=19,teddy=19,redpanda=19,elephant=19,piggy=19,calico=19,secret_cat=10,secret_bunny=10,secret_sheep=5"
+```
+
+`--plan` 写每一款几张卡，要和实际装盒数量一致。会在 `tools/output/` 生成两个文件：
+- `cards_B1.csv`：序号、款式、激活码、网址。**发给 NFC 卡供应商**，也是你装盒时的对照表。
+- `cards_B1.sql`：粘贴到 Supabase SQL Editor 运行，把这批卡导入数据库。
+
+`tools/output/` 不会提交到 git（激活码等于「兑换券」，不要公开）。**请自己备份好这两个文件。**
+
+### 第 4 步：写卡
+
+- **省事的做法**：把 CSV 发给 NFC 卡供应商，请他们「按表写入网址 + 加锁（只读）」，并在卡背面印**序号**和**激活码**。
+- **自己写**：手机装 NFC Tools，选写入 → 添加记录 → 网址 → 填 CSV 里的网址 → 写入；确认能打开之后，再用「其他 → 锁定标签」永久锁定。**锁定不可撤销**，一定先测试再锁。
+
+### 第 5 步：装盒
+
+按 CSV 对照：哪张卡（看序号）装进哪只小崽的盒子。卡装错了，买家激活出来的会是另一只。
 
 ## 免费上线（GitHub Pages）
 

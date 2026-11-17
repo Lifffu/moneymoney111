@@ -294,3 +294,44 @@ window.QUESTIONS = [
     a: { v: 'J', zh: '先研究全系列，想好想抽哪一款', en: 'The researcher — I study the whole series first', fr: 'Le chercheur : j’étudie toute la collection avant' },
     b: { v: 'P', zh: '看到可爱就拆，惊喜才是灵魂', en: 'The impulse opener — the surprise is the whole point', fr: 'L’impulsif : la surprise, c’est tout l’intérêt' } }
 ];
+
+// ============================================================
+//  隐藏款（不参与测试结果，只能拆盒 + 刷 NFC 卡解锁）
+//  tier: 'big' = 大隐藏, 'small' = 小隐藏
+//  图片是效果图：实物做好后，把真实照片抠图换掉 images/secret_*.webp 即可
+// ============================================================
+window.SECRETS = {
+  secret_sheep: {
+    tier: 'big', img: 'images/secret_sheep.webp', color: '#d9d2ec', base: 'lamb',
+    name: { zh: '墨绵绵', en: 'Black Sheep', fr: 'Mouton Noir' },
+    title: { zh: '独一无二的那一个', en: 'The One and Only', fr: 'L’unique en son genre' },
+    tagline: { zh: '不合群？不，是太稀有了', en: 'Not the odd one out — the rare one', fr: 'Pas le mouton noir… le trésor rare' },
+    desc: {
+      zh: '在一群白绵羊里，总有一只与众不同。英语叫它 black sheep，法语叫它 mouton noir——可在布兜兜的世界里，它是最难遇见的大隐藏。抽到它，说明你本来就不是普通人。',
+      en: 'In every flock there’s one who stands out. People call it the black sheep — but in the Budoudou world it’s the rarest secret of all. If it found you, you were never ordinary.',
+      fr: 'Dans chaque troupeau, il y en a un qui se démarque. On l’appelle le mouton noir — mais dans l’univers Budoudou, c’est le secret le plus rare. S’il t’a trouvé, c’est que tu n’as jamais été ordinaire.'
+    }
+  },
+  secret_cat: {
+    tier: 'small', img: 'images/secret_cat.webp', color: '#d6dcef', base: 'calico',
+    name: { zh: '午夜喵', en: 'Midnight Kitty', fr: 'Chaton Minuit' },
+    title: { zh: '幸运黑猫', en: 'Lucky Black Cat', fr: 'Chat noir porte-bonheur' },
+    tagline: { zh: '在暗处，偷偷给你好运', en: 'Sneaking luck your way from the shadows', fr: 'Il t’envoie de la chance en cachette' },
+    desc: {
+      zh: '三花喵在午夜换上了一身黑。传说遇见黑猫的人会走运——现在它决定跟你回家，把好运全部留给你。',
+      en: 'At midnight, Calico Kitty slipped into an all-black coat. They say meeting a black cat brings luck — and this one has decided to come home with you.',
+      fr: 'À minuit, Chaton Calico a enfilé un manteau tout noir. On dit que croiser un chat noir porte chance — et celui-ci a décidé de rentrer avec toi.'
+    }
+  },
+  secret_bunny: {
+    tier: 'small', img: 'images/secret_bunny.webp', color: '#e6dcef', base: 'bunny',
+    name: { zh: '黑糖兔', en: 'Black Sugar Bunny', fr: 'Lapin Sucre Noir' },
+    title: { zh: '甜酷反差萌', en: 'Sweet & Edgy', fr: 'Douce rebelle' },
+    tagline: { zh: '外表酷酷，内心碎花', en: 'Cool on the outside, floral on the inside', fr: 'Cool dehors, fleurie dedans' },
+    desc: {
+      zh: '碎花兔偷偷染了一身黑，耳朵里却还藏着小碎花。看起来酷酷的，其实比谁都甜——就像黑糖一样。',
+      en: 'Blossom Bunny secretly dyed its fur black, but kept the little flowers inside its ears. It looks tough, but it’s sweeter than anyone — just like black sugar.',
+      fr: 'Lapin Fleuri s’est teint en noir en cachette, mais a gardé ses petites fleurs dans les oreilles. L’air dur, mais plus douce que tout — comme le sucre noir.'
+    }
+  }
+};

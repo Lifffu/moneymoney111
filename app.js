@@ -14,7 +14,17 @@
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
-  var state = { lang: 'fr', page: 'home', index: 0, answers: [], currentDoll: null, scores: null };
+  var SECRETS = window.SECRETS || {};
+  var PENDING_KEY = 'budoudou_pending_code';
+  // 所有可收集的小崽（常规 + 隐藏）
+  var ALL = {};
+  Object.keys(DOLLS).forEach(function (id) { ALL[id] = DOLLS[id]; });
+  Object.keys(SECRETS).forEach(function (id) { ALL[id] = SECRETS[id]; });
+
+  var state = {
+    lang: 'fr', page: 'home', index: 0, answers: [], currentDoll: null, scores: null,
+    api: null, user: null, authMode: 'signin', owned: {}, stats: {}
+  };
 
   /* ---------------- 语言 ---------------- */
   function detectLang() {
@@ -65,6 +75,7 @@
     applyStatic();
     if (state.page === 'quiz') renderQuestion(true);
     if (state.page === 'result' && state.currentDoll) renderResult(state.currentDoll, state.scores, true);
+    if (state.page === 'collection') renderCollection();
   }
 
   // 刷新所有固定文字
@@ -83,6 +94,8 @@
     $('#loading-text').textContent = t('loading')[0];
     $('#share-download').setAttribute('download', b + '.png');
     renderGallery();
+    renderSecretGallery();
+    renderAuthTexts();
   }
 
   /* ---------------- 通用 ---------------- */
@@ -492,6 +505,197 @@
     img.src = d.img;
   }
 
+
+  /* ---------------- 隐藏款 ---------------- */
+  function secretTierLabel(sec) { return sec.tier === 'big' ? t('secretBig') : t('secretSmall'); }
+  function secretMeta(id) {
+    var parts = [];
+    if (CFG.showOdds && CFG.secretOdds && CFG.secretOdds[id]) parts.push(t('odds', { o: CFG.secretOdds[id] }));
+    if (state.stats[id]) parts.push(t('unlockedBy', { n: state.stats[id] }));
+    return parts.join(' · ');
+  }
+  // 还没解锁：黑色剪影 + 问号
+  function lockedSecretTile(id) {
+    var sec = SECRETS[id];
+    return '<div class="g-item secret-item ' + (sec.tier === 'big' ? 'is-big' : '') + '" data-secret="' + id + '">' +
+      '<div class="doll-img silhouette"><img src="' + sec.img + '" alt="?" loading="lazy"><span class="q">?</span></div>' +
+      '<b>' + esc(secretTierLabel(sec)) + '</b><small>' + esc(secretMeta(id)) + '</small></div>';
+  }
+  function renderSecretGallery() {
+    $('#secret-gallery').innerHTML = Object.keys(SECRETS).map(lockedSecretTile).join('');
+  }
+
+  /* ---------------- 账户 ---------------- */
+  function renderAuthTexts() {
+    var up = state.authMode === 'signup';
+    $('#auth-email').placeholder = t('email');
+    $('#auth-password').placeholder = t('password');
+    $('#auth-password').autocomplete = up ? 'new-password' : 'current-password';
+    $('#auth-submit').textContent = up ? t('signUp') : t('signIn');
+    $('#auth-toggle').textContent = up ? t('toSignIn') : t('toSignUp');
+    $('#code-input').placeholder = t('codePh');
+  }
+  function authMsg(text, ok) {
+    var el = $('#auth-msg');
+    el.hidden = !text;
+    el.textContent = text || '';
+    el.classList.toggle('ok', !!ok);
+  }
+  function errText(err) {
+    var c = (err && (err.code || err.message || '')).toString().toLowerCase();
+    if (c.indexOf('exist') > -1 || c.indexOf('already registered') > -1) return t('userExists');
+    if (c.indexOf('weak') > -1 || c.indexOf('password should') > -1) return t('weakPassword');
+    if (c.indexOf('invalid') > -1 || c.indexOf('credential') > -1 || c.indexOf('not confirmed') > -1) return t('authError');
+    return t('netError');
+  }
+  function submitAuth(e) {
+    e.preventDefault();
+    var email = $('#auth-email').value.trim();
+    var pw = $('#auth-password').value;
+    var btn = $('#auth-submit');
+    btn.disabled = true;
+    authMsg('');
+    var p = state.authMode === 'signup' ? state.api.signUp(email, pw) : state.api.signIn(email, pw);
+    p.then(function (r) {
+      if (r && r.needConfirm) { authMsg(t('checkEmail'), true); state.authMode = 'signin'; renderAuthTexts(); }
+    }, function (err) { authMsg(errText(err)); })
+      .then(function () { btn.disabled = false; });
+  }
+  function setUser(u) {
+    var was = state.user;
+    state.user = u;
+    if (!u) { state.owned = {}; updateNavCount(); }
+    if (state.page === 'collection') refreshCollection();
+    // 刚登录且有待激活的卡：自动激活
+    if (u && !was && getPending()) activateCode(getPending());
+  }
+
+  /* ---------------- 图鉴 ---------------- */
+  function getPending() { try { return localStorage.getItem(PENDING_KEY); } catch (e) { return null; } }
+  function setPending(c) { try { if (c) localStorage.setItem(PENDING_KEY, c); else localStorage.removeItem(PENDING_KEY); } catch (e) { /* ignore */ } }
+
+  function updateNavCount() {
+    var n = Object.keys(state.owned).length;
+    $('#nav-count').hidden = !n;
+    $('#nav-count').textContent = n;
+  }
+  function loadOwned() {
+    if (!state.user) return Promise.resolve();
+    return state.api.collection().then(function (rows) {
+      var owned = {};
+      rows.forEach(function (r) { if (ALL[r.doll_id]) owned[r.doll_id] = (owned[r.doll_id] || 0) + 1; });
+      state.owned = owned;
+      updateNavCount();
+    }, function () { /* ignore */ });
+  }
+  function loadStats() {
+    return state.api.hiddenStats().then(function (s) { state.stats = s || {}; renderSecretGallery(); });
+  }
+  function openCollection() {
+    show('collection');
+    refreshCollection();
+  }
+  function refreshCollection() {
+    $('#demo-banner').hidden = !state.api.demo;
+    var signedIn = !!state.user;
+    $('#auth-card').hidden = signedIn;
+    $('#col-body').hidden = !signedIn;
+    $('#auth-pending').hidden = !getPending();
+    renderAuthTexts();
+    if (!signedIn) return;
+    Promise.all([loadOwned(), loadStats()]).then(renderCollection);
+    renderCollection();
+  }
+  function renderCollection() {
+    if (!state.user) return;
+    var ids = Object.keys(DOLLS), sids = Object.keys(SECRETS);
+    var total = ids.length + sids.length;
+    var have = Object.keys(state.owned).length;
+    $('#col-progress').textContent = t('progress', { n: have, total: total });
+    $('#col-progress-bar').style.width = (have / total * 100) + '%';
+    $('#col-user').textContent = t('signedInAs', { email: state.user.email || '' });
+    $('#col-grid').innerHTML = ids.map(function (id) {
+      var d = DOLLS[id], n = state.owned[id];
+      return '<div class="g-item ' + (n ? 'owned' : 'missing') + '">' + dollImg(d) +
+        (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') +
+        '<b>' + esc(L(d.name)) + '</b><small>' + esc(n ? L(d.title) : t('missing')) + '</small></div>';
+    }).join('');
+    $('#col-secret-grid').innerHTML = sids.map(function (id) {
+      var sec = SECRETS[id], n = state.owned[id];
+      if (!n) return lockedSecretTile(id);
+      return '<div class="g-item owned secret-found ' + (sec.tier === 'big' ? 'is-big' : '') + '">' + dollImg(sec) +
+        '<span class="secret-tag">' + esc(secretTierLabel(sec)) + '</span>' +
+        (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') +
+        '<b>' + esc(L(sec.name)) + '</b><small>' + esc(L(sec.title)) + '</small></div>';
+    }).join('');
+  }
+
+  /* ---------------- NFC 激活 ---------------- */
+  function revealBox() {
+    return '<div class="box small-box"><div class="box-lid"></div><div class="box-body"><span>?</span></div></div>';
+  }
+  function showReveal() {
+    $('#reveal-box').className = 'modal-box reveal-box';
+    $('#reveal-stage').innerHTML = revealBox();
+    $('#reveal-title').textContent = t('activating');
+    $('#reveal-name').textContent = '';
+    $('#reveal-sub').textContent = '';
+    $('#reveal-go').hidden = true;
+    $('#modal-activate').hidden = false;
+  }
+  function finishReveal(res) {
+    var box = $('#reveal-box');
+    var go = $('#reveal-go');
+    go.hidden = false;
+    var d = res.doll && ALL[res.doll];
+    if ((res.status === 'ok' || res.status === 'already_mine') && d) {
+      var secret = !!SECRETS[res.doll];
+      box.classList.add(secret ? 'is-secret' : 'is-ok');
+      $('#reveal-stage').innerHTML = dollImg(d, 'reveal-img');
+      $('#reveal-title').textContent = res.status === 'already_mine' ? t('actMine') : (secret ? t('actOkSecret') : t('actOk'));
+      $('#reveal-name').textContent = L(d.name) + ' · ' + L(d.title);
+      $('#reveal-sub').textContent = res.status === 'ok' ? t('actAdded') : '';
+      go.textContent = t('toCollection');
+      go.onclick = function () { $('#modal-activate').hidden = true; openCollection(); };
+    } else {
+      box.classList.add('is-fail');
+      $('#reveal-stage').innerHTML = '<div class="reveal-fail">🙈</div>';
+      $('#reveal-title').textContent = res.status === 'already_used' ? t('actUsed') : (res.status === 'invalid' ? t('actInvalid') : t('netError'));
+      go.textContent = t('close');
+      go.onclick = function () { $('#modal-activate').hidden = true; };
+    }
+  }
+  var activatingCode = null;
+  function activateCode(code) {
+    code = window.normCode(code);
+    if (!code || activatingCode === code) return; // 防止同一张卡被重复提交
+    if (!state.user) { setPending(code); openCollection(); return; }
+    activatingCode = code;
+    showReveal();
+    var started = Date.now();
+    state.api.activate(code).then(function (r) { return r; }, function () { return { status: 'error' }; }).then(function (res) {
+      activatingCode = null;
+      if (res.status !== 'not_signed_in') setPending(null);
+      if (res.status === 'not_signed_in') { setPending(code); $('#modal-activate').hidden = true; state.user = null; openCollection(); return; }
+      // 让盒子至少摇 1.4 秒，更有拆盒感
+      setTimeout(function () {
+        finishReveal(res);
+        if (res.status === 'ok') { loadOwned().then(function () { if (state.page === 'collection') renderCollection(); }); loadStats(); }
+      }, Math.max(0, 1400 - (Date.now() - started)));
+    });
+  }
+
+  // 卡片网址：https://你的域名/?c=激活码
+  function readCodeFromUrl() {
+    var m = /[?&]c=([A-Za-z0-9_-]+)/.exec(location.search);
+    if (!m) return null;
+    try {
+      var url = location.pathname + location.search.replace(/([?&])c=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash;
+      history.replaceState(null, '', url);
+    } catch (e) { /* ignore */ }
+    return m[1];
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   function bind() {
     $('#btn-start').addEventListener('click', startQuiz);
@@ -509,6 +713,23 @@
       if (btn) answer(btn.getAttribute('data-v'), btn);
     });
     $('#btn-share').addEventListener('click', makeShareCard);
+    $('#btn-nav-collection').addEventListener('click', openCollection);
+    $('#auth-form').addEventListener('submit', submitAuth);
+    $('#auth-toggle').addEventListener('click', function () {
+      state.authMode = state.authMode === 'signup' ? 'signin' : 'signup';
+      authMsg('');
+      renderAuthTexts();
+    });
+    $('#btn-signout').addEventListener('click', function () { state.api.signOut(); });
+    $('#code-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = $('#code-input').value;
+      if (window.normCode(v)) { activateCode(v); $('#code-input').value = ''; }
+    });
+    document.addEventListener('click', function (e) {
+      var sec = e.target.closest('.secret-item');
+      if (sec) toast(t('secretLocked'));
+    });
     $$('.lang-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { setLang(btn.getAttribute('data-lang')); });
     });
@@ -527,6 +748,24 @@
   initHome();
   bind();
   setLang(detectLang());
+
+  // 账户 / 激活：后台准备好之后再处理卡片网址
+  var urlCode = readCodeFromUrl();
+  window.createBackend(CFG, Object.keys(ALL)).then(function (api) {
+    state.api = api;
+    api.onAuthChange(setUser);
+    return api.getUser().then(function (u) {
+      state.user = u;
+      loadStats();
+      loadOwned();
+      if (urlCode) {
+        if (u) { openCollection(); activateCode(urlCode); }
+        else { setPending(window.normCode(urlCode)); openCollection(); }
+      } else if (u && getPending()) {
+        activateCode(getPending());
+      }
+    });
+  });
 
   // 预览某只小崽的结果页：index.html?doll=fox
   var m = /[?&]doll=([a-z]+)/i.exec(location.search);

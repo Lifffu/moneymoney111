@@ -17,10 +17,21 @@ window.SHOP_CONFIG = {
 
   // 盲盒说明（显示在购买按钮上方）
   blindBoxNote: {
-    zh: '全系列 14 款随机发货 · 你会抽到哪一只？',
-    en: '1 of 14 designs, picked at random — which one will you get?',
-    fr: '1 des 14 modèles, choisi au hasard — lequel vas-tu recevoir ?'
+    zh: '14 款常规 + 3 款黑色隐藏 · 你会抽到哪一只？',
+    en: '14 regular designs + 3 secret black editions — which one will you get?',
+    fr: '14 modèles + 3 éditions secrètes noires — lequel vas-tu recevoir ?'
   },
+
+  // ---------- 隐藏款概率 ----------
+  // 每一款各自的概率。显示在图鉴里；不想公开就把 showOdds 改成 false
+  showOdds: true,
+  secretOdds: { secret_sheep: '1/56', secret_cat: '1/28', secret_bunny: '1/28' },
+
+  // ---------- 账户 + NFC 激活（Supabase） ----------
+  // 没填 = 演示模式（数据只存在访客自己的浏览器里，用来体验流程）
+  // 填法见 README「NFC 激活怎么上线」
+  supabaseUrl: '',
+  supabaseAnonKey: '',
 
   // ---------- 购买方式（至少填一种） ----------
 
