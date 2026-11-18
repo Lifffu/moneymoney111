@@ -100,7 +100,7 @@ python3 -m http.server 8000
 
 | 款式 | 级别 | 概率（每款） | 原型 |
 | --- | --- | --- | --- |
-| 棉花糖 Marshmallow / Guimauve | 大隐藏 👑 | 1/67 | 白色小羊（成品原色） |
+| 棉花糖 Marshmallow / Guimauve | 大隐藏 👑 | 1/68 | 白色小羊（成品原色） |
 | 提拉米苏 Tiramisu | 小隐藏 | 1/34 | 三花猫（成品原色） |
 | 玫瑰 Rose | 小隐藏 | 1/34 | 第一批照片里的粉色长耳兔（成品原色） |
 
@@ -149,7 +149,7 @@ python3 tools/make_cards.py --site https://你的域名 --batch B1 \
   --plan "dog=18,panda=18,siamese=18,husky=18,otter=18,fox=18,penguin=18,teddy=18,redpanda=18,elephant=18,piggy=18,duck=18,bunny=18,monkey=18,secret_cat=8,secret_bunny=8,secret_sheep=4"
 ```
 
-`--plan` 写每一款几张卡，要和实际装盒数量一致。第一批实际是 **997 盒**（批次 S1）：大隐藏 15 只（约 1/67）、两款小隐藏各 29 只（约 1/34），14 款常规各 66 只。会在 `tools/output/` 生成两个文件：
+`--plan` 写每一款几张卡，要和实际装盒数量一致。第一批实际是 **997 盒**（批次 S1）：大隐藏 15 只（公布概率 1/68）、两款小隐藏各 29 只（约 1/34），14 款常规各 66 只。会在 `tools/output/` 生成两个文件：
 - `cards_B1.csv`：序号、款式、激活码、网址。**发给 NFC 卡供应商**，也是你装盒时的对照表。
 - `cards_B1.sql`：粘贴到 Supabase SQL Editor 运行，把这批卡导入数据库。
 

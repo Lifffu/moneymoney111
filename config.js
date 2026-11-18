@@ -25,7 +25,7 @@ window.SHOP_CONFIG = {
   // ---------- 隐藏款概率 ----------
   // 每一款各自的概率。显示在图鉴里；不想公开就把 showOdds 改成 false
   showOdds: true,
-  secretOdds: { secret_sheep: '1/67', secret_cat: '1/34', secret_bunny: '1/34' },
+  secretOdds: { secret_sheep: '1/68', secret_cat: '1/34', secret_bunny: '1/34' },
 
   // ---------- 账户 + NFC 激活（Supabase） ----------
   // 没填 = 演示模式（数据只存在访客自己的浏览器里，用来体验流程）
