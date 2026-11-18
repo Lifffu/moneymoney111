@@ -192,6 +192,9 @@
     $('#quiz-num').textContent = 'Q' + (i + 1);
     $('#quiz-q').textContent = L(q.q);
     $('#btn-back').disabled = i === 0;
+    $('#quiz-prev').textContent = '← ' + t('back');
+    $('#quiz-prev').style.visibility = i === 0 ? 'hidden' : 'visible';
+    updateQuizNext();
 
     // 选项顺序交替，避免规律。A 在上（电脑上在左），B 在下（右）
     var aFirst = i % 2 === 0;
@@ -220,6 +223,17 @@
 
   var answering = false;
   // k = 第几档（0 完全是 A … 4 完全是 B）。存成「偏向 q.a 多少」：+2 … -2
+  // 已经答过的题（退回来看的时候）显示「下一题」；最后一题答完显示「看结果」，不自动跳
+  function updateQuizNext() {
+    var i = state.index, last = i === QUESTIONS.length - 1, nb = $('#quiz-next');
+    nb.hidden = state.answers[i] == null;
+    nb.textContent = last ? t('seeResult') : t('next') + ' →';
+  }
+  function quizNext() {
+    if (state.answers[state.index] == null) return;
+    if (state.index < QUESTIONS.length - 1) { state.index++; renderQuestion(); }
+    else { $('#progress-bar').style.width = '100%'; finish(); }
+  }
   function answer(k) {
     if (answering) return;
     answering = true;
@@ -227,15 +241,17 @@
     $$('#quiz-options [data-k="' + k + '"]').forEach(function (b) { b.classList.add('selected'); });
     var towardTop = 2 - k;
     state.answers[state.index] = state.index % 2 === 0 ? towardTop : -towardTop;
+    if (state.index === QUESTIONS.length - 1) {
+      // 最后一题：不自动出结果，让人还能改
+      answering = false;
+      $('#progress-bar').style.width = '100%';
+      updateQuizNext();
+      return;
+    }
     setTimeout(function () {
       answering = false;
-      if (state.index < QUESTIONS.length - 1) {
-        state.index++;
-        renderQuestion();
-      } else {
-        $('#progress-bar').style.width = '100%';
-        finish();
-      }
+      state.index++;
+      renderQuestion();
     }, 260);
   }
 
@@ -1195,6 +1211,10 @@
     $('#btn-last').addEventListener('click', function () {
       var r = loadLast();
       if (r) renderResult(r.doll, r.count);
+    });
+    $('#quiz-next').addEventListener('click', quizNext);
+    $('#quiz-prev').addEventListener('click', function () {
+      if (state.index > 0) { state.index--; renderQuestion(); }
     });
     $('#btn-back').addEventListener('click', function () {
       if (state.index > 0) { state.index--; renderQuestion(); }
