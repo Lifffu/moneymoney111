@@ -590,3 +590,84 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
   .sheet-stage.st-3 .doll-img img, .tap-page.st-3 .tap-act img, .tap-page.st-3 .tap-stage::before { animation: none !important; }
 }
 .tap-page:not(.is-secret) .tap-naming .link-btn, .tap-page[class*=" bg-bg_"]:not(.bg-bg_stars) .tap-naming .link-btn { color: var(--pink-dark) !important; }
+
+/* ============================================================
+ *  乐园
+ * ============================================================ */
+.page-play { max-width: 980px; margin: 0 auto; }
+.play-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.play-title { font-size: 28px; line-height: 1.1; }
+.play-sub { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
+.play-pts { font-size: 13px; font-weight: 800; color: var(--ink-soft); white-space: nowrap; }
+.play-pts b { font-family: var(--f-display); font-size: 22px; color: var(--ink); }
+.park { position: relative; height: min(66vh, 560px); min-height: 380px; border-radius: 28px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 0 0 3px var(--white), 0 14px 34px -14px rgba(31, 42, 72, .4); background: #dff3ff; }
+.park-sky, .park-weather, .park-actors, .park-fx { position: absolute; inset: 0; }
+.park-far { position: absolute; left: 0; right: 0; height: 48px; }
+.park-far svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.park-ground { position: absolute; left: 0; right: 0; bottom: 0; }
+.fence { position: absolute; left: 0; right: 0; bottom: 4px; height: 20px; opacity: .85;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, #d7b48a 22px 27px), linear-gradient(transparent 5px, #d7b48a 5px 8px, transparent 8px 13px, #d7b48a 13px 16px, transparent 16px); }
+.park-actors { z-index: 2; }
+.park-fx { z-index: 3; pointer-events: none; }
+.park-weather { pointer-events: none; z-index: 1; }
+.pg-prop, .pg-food, .pg-ball { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pg-prop svg, .pg-food svg, .pg-ball svg { width: 100%; height: auto; display: block; overflow: visible; }
+.pg-ball svg { height: 100%; filter: drop-shadow(0 3px 0 rgba(31, 42, 72, .18)); }
+.pa { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; will-change: transform; }
+.pa.held { cursor: grabbing; }
+.pa-body { position: absolute; inset: 0; transform-origin: 50% 100%; will-change: transform; }
+.pa-body img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; pointer-events: none; -webkit-user-drag: none; }
+.pa-shadow { position: absolute; left: 20%; right: 20%; bottom: -5%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(31, 42, 72, .45), transparent); transform-origin: 50% 50%; }
+.pa-ring { position: absolute; left: 12%; right: 12%; bottom: -8%; height: 18%; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 255, 255, .95), 0 0 0 6px rgba(255, 122, 162, .55); opacity: 0; transition: opacity .2s; }
+.pa.sel .pa-ring { opacity: 1; }
+.pa.st-2 .pa-body img { filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px rgba(170, 190, 255, .9)); }
+.pa.st-3 .pa-body img { filter: drop-shadow(0 0 6px #fff3b0) drop-shadow(0 0 16px rgba(255, 200, 61, .95)); }
+.pa-bubble { position: absolute; left: 0; top: 0; background: var(--white); color: var(--ink); border-radius: 14px; padding: 5px 10px; font-weight: 800; font-size: 12.5px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 6px 14px rgba(31, 42, 72, .16); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.pa-bubble.on { opacity: 1; animation: tapBubble .3s cubic-bezier(.2, 1.6, .4, 1); }
+.park .fx-up { width: 18px; height: 18px; margin: -9px; }
+.crumb { position: absolute; width: 4px; height: 4px; border-radius: 1px; background: #c98a44; animation: crumb .7s ease-in forwards; }
+@keyframes crumb { to { transform: translate(var(--dx), 28px) rotate(120deg); opacity: 0; } }
+.zz { position: absolute; font-family: var(--f-display); font-size: 14px; color: #fff; text-shadow: 0 1px 0 rgba(31, 42, 72, .5); animation: zzFloat 2.2s ease-out forwards; }
+@keyframes zzFloat { from { opacity: 0; transform: translate(0, 0) scale(.7); } 20% { opacity: 1; } to { opacity: 0; transform: translate(18px, -40px) scale(1.2); } }
+.pg-bubble { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .95) 0 12%, rgba(255, 255, 255, .15) 30%, rgba(170, 220, 255, .25) 70%, rgba(255, 190, 220, .5) 100%); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8); }
+.pg-bubble.pop { animation: bubblePop .25s ease-out forwards; }
+@keyframes bubblePop { to { opacity: 0; transform: scale(1.8); } }
+.pg-kite { position: absolute; left: 0; top: 0; width: 44px; height: 44px; }
+.pg-kite svg { width: 100%; height: 100%; }
+.pg-kite-line { position: absolute; left: 0; top: 0; overflow: visible; }
+.wx { position: absolute; top: -12px; border-radius: 50%; animation: wxFall linear infinite; }
+.wx-snow { width: 6px; height: 6px; background: #fff; box-shadow: 0 0 4px rgba(255, 255, 255, .8); }
+.wx-petal { width: 9px; height: 6px; background: #ffb8cd; border-radius: 60% 0 60% 0; }
+@keyframes wxFall { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(var(--sw), 50vh) rotate(180deg); } 100% { transform: translate(0, 100vh) rotate(360deg); } }
+.star-dot { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; }
+.park-msg { position: absolute; z-index: 4; left: 50%; top: 12px; transform: translateX(-50%) translateY(-8px); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 13px;
+  white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; display: flex; align-items: center; gap: 8px; }
+.park-msg.on { opacity: 1; transform: translateX(-50%); pointer-events: auto; white-space: normal; }
+.park-msg .btn.mini { flex: none; }
+.play-sel { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; font-size: 15px; }
+.play-sel[hidden] { display: none; }
+.play-sel b { font-family: var(--f-display); font-size: 18px; }
+.sel-love { font-size: 12px; font-weight: 800; color: var(--pink-dark); background: var(--pink-soft); padding: 3px 9px; border-radius: 999px; }
+.tray { display: flex; gap: 14px; margin-top: 12px; overflow-x: auto; padding: 4px 2px 8px; -webkit-overflow-scrolling: touch; }
+.tray-group { flex: none; }
+.tray-group > span { display: block; font-size: 11px; font-weight: 800; color: var(--ink-soft); margin: 0 0 4px 4px; letter-spacing: .04em; }
+.tray-group > div { display: flex; gap: 6px; }
+.tray-item { position: relative; width: 60px; height: 64px; border-radius: 16px; background: var(--white); box-shadow: inset 0 0 0 2px var(--line), 0 3px 0 var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; cursor: grab; }
+.tray-item svg, .tray-item .bg-swatch { width: 32px; height: 32px; pointer-events: none; }
+.tray-item small { font-size: 10.5px; font-weight: 800; color: var(--ink-soft); pointer-events: none; }
+.tray-item.locked { opacity: .6; }
+.tray-item.locked::after { content: ""; position: absolute; right: 5px; top: 5px; width: 9px; height: 9px; border-radius: 2px; background: var(--ink-soft); }
+.tray-item.shake { animation: shake .35s; }
+.tray-ghost { position: fixed; left: 0; top: 0; width: 48px; height: 48px; z-index: 9999; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(31, 42, 72, .3)); }
+.tray-ghost svg { width: 100%; height: 100%; }
+.play-visitor { margin-top: 14px; text-align: center; }
+.play-visitor p { font-size: 14px; margin-bottom: 10px; }
+.chip-play { background: var(--pink); color: #fff; box-shadow: inset 0 -3px 0 var(--pink-dark); }
+@media (min-width: 960px) { .park { height: 560px; } .play-title { font-size: 36px; } }
+@media (prefers-reduced-motion: reduce) { .wx, .star-dot { animation: none !important; } }
+.park.is-night .pg-prop { filter: brightness(.55) saturate(.8); }
+.park.is-night .pg-prop.prop-lantern { filter: none; }
+.park.is-night .pa:not(.st-2):not(.st-3) .pa-body img { filter: brightness(.82); }

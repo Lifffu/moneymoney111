@@ -108,7 +108,8 @@
   }
   function show(page) {
     state.page = page;
-    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection' }[page]);
+    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection', play: 'play' }[page]);
+    if (page !== 'play' && window.Playground) window.Playground.stop();
     $$('.page').forEach(function (p) { p.classList.remove('active'); });
     $('#page-' + page).classList.add('active');
     window.scrollTo(0, 0);
@@ -1330,8 +1331,7 @@
     }
     html += '<div class="sheet-actions">';
     if (game) {
-      html += '<button class="act" data-act="food">' + ITEM_SVG.cookie + '<span>' + esc(t('actFood')) + '</span></button>' +
-        '<button class="act" data-act="toy">' + ITEM_SVG.yarn + '<span>' + esc(t('actToy')) + '</span></button>' +
+      html += '<button class="act" data-act="play">' + ITEM_SVG.yarn + '<span>' + esc(t('toPlay')) + '</span></button>' +
         '<button class="act" data-act="bg"><span class="bg-swatch bg-' + (cur.bg || 'bg_meadow') + '"></span><span>' + esc(t('actBg')) + '</span></button>';
     }
     if (canName(id, st) && state.api.nameCard) html += '<button class="act" data-act="name"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>' + esc(t('actName')) + '</span></button>';
@@ -1421,6 +1421,7 @@
     if (el.hasAttribute('data-act')) {
       var a = el.getAttribute('data-act');
       if (a === 'preview') { $('#modal-sheet').hidden = true; showTap(cur.doll_id, 'preview', { code: cur.code }); return; }
+      if (a === 'play') { $('#modal-sheet').hidden = true; openPlay(); return; }
       if (s.picker === a) { s.picker = null; $('#sheet-picker').innerHTML = ''; el.classList.remove('on'); return; }
       renderPicker(a); return;
     }
@@ -1581,6 +1582,18 @@
     });
   }
 
+  /* ---------- 乐园（playground.js） ---------- */
+  function openPlay() {
+    show('play');
+    var go = function () { if (state.page === 'play' && window.Playground) window.Playground.start(); };
+    if (state.user && state.api) Promise.all([loadOwned(), loadGame()]).then(go, go); else go();
+  }
+  window.BDD = {
+    t: t, L: L, esc: esc, state: state, persona: persona, ALL: ALL, DOLLS: DOLLS, SECRETS: SECRETS,
+    floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
+    shopList: shopList, ITEM_SVG: ITEM_SVG
+  };
+
   /* ---------------- 事件绑定 ---------------- */
   function bind() {
     $('#btn-start').addEventListener('click', startQuiz);
@@ -1619,6 +1632,7 @@
         else if (to === 'quiz') { startQuiz(); }
         else if (to === 'series') { show('home'); setTimeout(function () { $('#series').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); }
         else if (to === 'collection') { openCollection(); }
+        else if (to === 'play') { openPlay(); }
         else if (to === 'buy') { openBuy('box'); }
         setActiveNav(to);
       });

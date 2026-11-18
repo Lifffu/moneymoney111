@@ -9,13 +9,13 @@
 
   // 合成 / 粉碎 / 积分的规则（真实数字以 Supabase 里 upgrade-03-game.sql 为准，这里给演示模式和界面显示用）
   var RULES = window.GAME_RULES = {
-    activateBonus: 20, checkin: 5,
+    activateBonus: 20, checkin: 5, playLove: 2, playPerDay: 6,
     shred: { 1: 50, 2: 180, 3: 600 },
     coupon: { cost: 600, amount: 3 },
     shop: [
       { id: 'cookie', kind: 'food', price: 10, love: 3 }, { id: 'milk', kind: 'food', price: 20, love: 7 },
-      { id: 'cake', kind: 'food', price: 50, love: 20 }, { id: 'yarn', kind: 'toy', price: 30, love: 10 },
-      { id: 'bubbles', kind: 'toy', price: 30, love: 10 }, { id: 'kite', kind: 'toy', price: 60, love: 22 },
+      { id: 'cake', kind: 'food', price: 50, love: 20 }, { id: 'yarn', kind: 'toy', price: 80, love: 0 },
+      { id: 'bubbles', kind: 'toy', price: 80, love: 0 }, { id: 'kite', kind: 'toy', price: 150, love: 0 },
       { id: 'bg_meadow', kind: 'bg', price: 150, love: 0 }, { id: 'bg_stars', kind: 'bg', price: 200, love: 0 },
       { id: 'bg_beach', kind: 'bg', price: 200, love: 0 }, { id: 'bg_sakura', kind: 'bg', price: 250, love: 0 },
       { id: 'bg_snow', kind: 'bg', price: 250, love: 0 }
@@ -87,6 +87,7 @@
       buyBg: function (item) { return client.rpc('buy_bg', { p_item: item }).then(rpcData); },
       setBg: function (code, item) { return client.rpc('set_bg', { p_code: normCode(code), p_item: item }).then(rpcData); },
       redeemCoupon: function () { return client.rpc('redeem_coupon').then(rpcData); },
+      play: function (code) { return client.rpc('play_with', { p_code: normCode(code) }).then(rpcData); },
       coupons: function () {
         return client.from('coupons').select('code, amount, created_at, redeemed_at').order('created_at', { ascending: false }).then(rpcData);
       },
@@ -281,7 +282,7 @@
       },
       giveItem: function (code, id) {
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
-        var it = item(id); if (!it || it.kind === 'bg') return ok({ status: 'no_item' });
+        var it = item(id); if (!it || it.kind !== 'food') return ok({ status: 'no_item' });
         var c = myActive(db, code); if (!c) return ok({ status: 'not_yours' });
         var w = wallet(db); if (w.points < it.price) return ok({ status: 'not_enough' });
         w.points -= it.price; c.love += it.love; if (it.kind === 'food') c.last_fed = today(); save(db);
@@ -289,7 +290,7 @@
       },
       buyBg: function (id) {
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
-        var it = item(id); if (!it || it.kind !== 'bg') return ok({ status: 'no_item' });
+        var it = item(id); if (!it || (it.kind !== 'bg' && it.kind !== 'toy')) return ok({ status: 'no_item' });
         var w = wallet(db); if (w.bgs.indexOf(id) >= 0) return ok({ status: 'owned' });
         if (w.points < it.price) return ok({ status: 'not_enough' });
         w.points -= it.price; w.bgs.push(id); save(db);
@@ -301,6 +302,14 @@
         var c = myActive(db, code); if (!c) return ok({ status: 'not_yours' });
         c.bg = id || null; save(db);
         return ok({ status: 'ok', bg: c.bg });
+      },
+      play: function (code) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var c = myActive(db, code); if (!c) return ok({ status: 'not_yours' });
+        if (c.play_day !== today()) { c.play_day = today(); c.play_count = 0; }
+        if (c.play_count >= RULES.playPerDay) return ok({ status: 'tired', love: c.love });
+        c.play_count++; c.love += RULES.playLove; save(db);
+        return ok({ status: 'ok', love: c.love, left: RULES.playPerDay - c.play_count });
       },
       redeemCoupon: function () {
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });

@@ -37,7 +37,8 @@
       <button class="nav-link" data-nav="quiz" data-i18n="navQuiz"></button>
       <button class="nav-link" data-nav="series" data-i18n="navSeries"></button>
       <button class="nav-link nav-collection" id="btn-nav-collection" data-nav="collection"><span data-i18n="navCollection"></span><b class="nav-count" id="nav-count" hidden></b></button>
-      <button class="nav-link nav-buy" data-nav="buy" data-i18n="navBuy"></button>
+      <button class="nav-link" data-nav="play" data-i18n="navPlay"></button>
+        <button class="nav-link nav-buy" data-nav="buy" data-i18n="navBuy"></button>
       <div class="lang-bar" role="group" aria-label="Language">
         <button class="lang-btn" data-lang="fr">FR</button>
         <button class="lang-btn" data-lang="en">EN</button>
@@ -128,6 +129,28 @@
     </section>
 
     <!-- ========== 我的图鉴（账户 + NFC 激活） ========== -->
+    <section id="page-play" class="page page-play">
+      <div class="play-top">
+        <div><h1 class="play-title" data-i18n="playTitle"></h1><p class="play-sub" id="play-sub"></p></div>
+        <p class="play-pts" id="play-pts" hidden></p>
+      </div>
+      <div class="park" id="park">
+        <div class="park-sky" id="park-sky"></div>
+        <div class="park-weather" id="park-weather"></div>
+        <div class="park-far" id="park-far"></div>
+        <div class="park-ground" id="park-ground"></div>
+        <div class="park-actors" id="park-actors"></div>
+        <div class="park-fx" id="park-fx"></div>
+        <div class="park-msg" id="park-msg"></div>
+      </div>
+      <div class="play-sel" id="play-sel" hidden></div>
+      <div class="tray" id="tray"></div>
+      <div class="card play-visitor" id="play-visitor" hidden>
+        <p data-i18n="playVisitor"></p>
+        <button class="btn btn-primary" data-nav="collection" data-i18n="playVisitorBtn"></button>
+      </div>
+    </section>
+
     <section id="page-collection" class="page">
       <div class="col-head">
         <h1 data-i18n="colTitle"></h1>
@@ -167,6 +190,7 @@
             <div><span class="wallet-label" data-i18n="walletTitle"></span><b class="wallet-points" id="wallet-points">0</b><span class="wallet-pop" id="wallet-pop"></span></div>
             <div class="wallet-actions">
               <button class="chip-btn" id="btn-checkin" type="button"></button>
+              <button class="chip-btn chip-play" type="button" data-nav="play" data-i18n="navPlay"></button>
               <button class="chip-btn" id="btn-shop" type="button" data-i18n="shop"></button>
               <button class="chip-btn" id="btn-coupon" type="button" data-i18n="couponBtn"></button>
             </div>
@@ -356,5 +380,6 @@
   <script src="persona.js"></script>
   <script src="backend.js"></script>
   <script src="app.js"></script>
+  <script src="playground.js"></script>
 </body>
 </html>
