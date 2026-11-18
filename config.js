@@ -59,8 +59,8 @@ window.SHOP_CONFIG = {
 
   // 下单小提示（显示在购买弹窗里）
   orderTip: {
-    zh: '下单时备注你的测试结果（例如「糯米狗」），有小惊喜哦～',
-    en: 'Mention your quiz result (e.g. “Mochi Pup”) in your order for a little surprise!',
-    fr: 'Indique ton résultat (ex. « Chiot Mochi ») dans ta commande pour une petite surprise !'
+    zh: '下单时备注你的测试结果（例如「白松露」），有小惊喜哦～',
+    en: 'Mention your quiz result (e.g. “White Truffle”) in your order for a little surprise!',
+    fr: 'Indique ton résultat (ex. « Truffe Blanche ») dans ta commande pour une petite surprise !'
   }
 };

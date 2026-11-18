@@ -24,10 +24,10 @@ import sys
 # Crockford Base32：去掉了容易看错的 I L O U
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 KNOWN = {
-    "dog": "糯米狗", "panda": "星星熊猫", "siamese": "可可暹罗", "husky": "二哈哈", "otter": "奶盖獭",
-    "fox": "狐小橘", "penguin": "企鹅绅士", "teddy": "奶茶熊", "redpanda": "团子小熊猫", "elephant": "樱桃象",
-    "piggy": "花花猪", "duck": "奶黄鸭", "bunny": "碎花兔", "monkey": "焦糖猴",
-    "secret_sheep": "【大隐藏】墨绵绵", "secret_cat": "【小隐藏】午夜喵", "secret_bunny": "【小隐藏】黑糖兔",
+    "dog": "白松露", "panda": "芝麻", "siamese": "摩卡", "husky": "伯爵灰", "otter": "拿铁",
+    "fox": "枫糖", "penguin": "浓缩", "teddy": "可可", "redpanda": "肉桂", "elephant": "蓝莓",
+    "piggy": "草莓", "duck": "柠檬", "bunny": "蜜桃", "monkey": "焦糖",
+    "secret_sheep": "【大隐藏】黑森林", "secret_cat": "【小隐藏】黑巧", "secret_bunny": "【小隐藏】黑糖",
 }
 
 

@@ -69,7 +69,7 @@ select doll_id, count(*) as votes, round(100.0 * avg(accurate::int)) as pct_yes
 ```
 
 `pct_yes` 低的那只，说明它的描述不太贴切。去 `data.js` 改它的文案，或者调整相关题目。
-想让某只更容易 / 更难被测出来，改它的 `profile` 就行。随便乱答的话：14 只里 12 只各约 6.3%；企鹅绅士和樱桃象各有一个维度是 0（两边都行），各约 12%。
+想让某只更容易 / 更难被测出来，改它的 `profile` 就行。随便乱答的话：14 只里 12 只各约 6.3%；浓缩（企鹅）和蓝莓（大象）各有一个维度是 0（两边都行），各约 12%。
 隐藏款不会出现在测试结果里，只能靠拆盒。
 
 ## 价格
@@ -100,9 +100,9 @@ python3 -m http.server 8000
 
 | 款式 | 级别 | 概率（每款） | 原型 |
 | --- | --- | --- | --- |
-| 墨绵绵 Black Sheep / Mouton Noir | 大隐藏 👑 | 1/68 | 绵绵羊 |
-| 午夜喵 Midnight Kitty / Chaton Minuit | 小隐藏 | 1/34 | 三花喵 |
-| 黑糖兔 Black Sugar Bunny / Lapin Sucre Noir | 小隐藏 | 1/34 | 碎花兔（常规款也有粉色版） |
+| 黑森林 Black Forest / Forêt-Noire | 大隐藏 👑 | 1/68 | 白色小羊（只出黑色隐藏版） |
+| 黑巧 Dark Chocolate / Chocolat Noir | 小隐藏 | 1/34 | 三花猫（只出黑色隐藏版） |
+| 黑糖 Black Sugar / Sucre Noir | 小隐藏 | 1/34 | 蜜桃（粉兔，常规款里也有） |
 
 - 首页和图鉴里，没解锁的隐藏款只显示黑色剪影 + 「?」，刷卡激活后才露出真面目。
 - 概率在 `config.js` 的 `secretOdds` 改；不想公开就把 `showOdds` 改成 `false`。
