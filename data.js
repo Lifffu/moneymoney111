@@ -32,9 +32,9 @@ window.DOLLS = {
   dog: {
     img: 'images/dog.webp', profile: [1, -1, -1, -1], color: '#cfe1f7', partner: 'siamese',
     name: { zh: '白松露', en: 'White Truffle', fr: 'Truffe Blanche' },
-    title: { zh: '快乐小太阳', en: 'Little Ray of Sunshine', fr: 'Petit rayon de soleil' },
+    title: { zh: '灵感家', en: 'The Spark', fr: 'L\'Étincelle' },
     tagline: { zh: '走到哪里，哪里就有欢呼声', en: 'Wherever you go, the party follows', fr: 'Partout où tu vas, la fête suit' },
-    keywords: { zh: ['热情', '好奇心爆棚', '点子王', '社交小达人'], en: ['Warm', 'Super curious', 'Idea machine', 'Social butterfly'], fr: ['Chaleureux', 'Super curieux', 'Plein d’idées', 'Papillon social'] },
+    keywords: { zh: ['热情', '好奇', '创意', '善于社交'], en: ['Warm', 'Curious', 'Creative', 'Sociable'], fr: ['Chaleureux', 'Curieux', 'Créatif', 'Sociable'] },
     desc: {
       zh: '你就像那颗圆滚滚的黑鼻头，永远在嗅新鲜事。脑子里每天都有一百个点子在开派对，看到喜欢的人和事眼睛会发光。你的热情很有感染力，朋友们难过的时候总想来找你“充个电”。',
       en: 'Like that round little black nose, you’re always sniffing out something new. A hundred ideas throw a party in your head every day, and your eyes light up around the people and things you love. Your energy is contagious — friends come to you when they need a recharge.',
@@ -46,9 +46,9 @@ window.DOLLS = {
   panda: {
     img: 'images/panda.webp', profile: [1, -1, -1, 1], color: '#e0dcf6', partner: 'duck',
     name: { zh: '芝麻', en: 'Sesame', fr: 'Sésame' },
-    title: { zh: '人见人爱主人公', en: 'Everyone’s Favourite Hero', fr: 'Le héros que tout le monde adore' },
+    title: { zh: '领航者', en: 'The Guide', fr: 'Le Guide' },
     tagline: { zh: '天生自带聚光灯，也愿意为你点亮一盏', en: 'Born in the spotlight — and happy to share it', fr: 'Né sous les projecteurs, et heureux de les partager' },
-    keywords: { zh: ['领导力', '暖心', '号召力', '大家的开心果'], en: ['Leader', 'Warm-hearted', 'Inspiring', 'Everyone’s sunshine'], fr: ['Leader', 'Cœur chaleureux', 'Inspirant', 'Le rayon de soleil du groupe'] },
+    keywords: { zh: ['领导力', '温暖', '感召力', '乐观'], en: ['Leader', 'Warm', 'Inspiring', 'Optimistic'], fr: ['Leader', 'Chaleureux', 'Inspirant', 'Optimiste'] },
     desc: {
       zh: '你是朋友圈里的国宝级人物，走到哪都被围着。你很会照顾大家的情绪，也乐于带着大家一起变好。肚子上的满天星，就是你想送给每个人的鼓励。',
       en: 'You’re a national treasure in your friend group — people gather wherever you go. You’re great at reading the room and love helping everyone grow. The stars on your tummy are the encouragement you want to give to everyone.',
@@ -60,7 +60,7 @@ window.DOLLS = {
   siamese: {
     img: 'images/siamese.webp', profile: [-1, -1, -1, 1], color: '#e8dccf', partner: 'dog',
     name: { zh: '摩卡', en: 'Mocha', fr: 'Moka' },
-    title: { zh: '神秘守望者', en: 'Mysterious Guardian', fr: 'Gardien mystérieux' },
+    title: { zh: '洞察者', en: 'The Seer', fr: 'Le Visionnaire' },
     tagline: { zh: '一眼看穿，却温柔地不说破', en: 'Sees right through you — and kindly keeps it quiet', fr: 'Voit tout, mais le garde gentiment pour soi' },
     keywords: { zh: ['洞察力', '神秘感', '有原则', '深度思考'], en: ['Insightful', 'Mysterious', 'Principled', 'Deep thinker'], fr: ['Perspicace', 'Mystérieux', 'A des principes', 'Penseur profond'] },
     desc: {
@@ -74,9 +74,9 @@ window.DOLLS = {
   husky: {
     img: 'images/husky.webp', profile: [1, -1, 1, -1], color: '#dfe5ee', partner: 'fox',
     name: { zh: '伯爵灰', en: 'Earl Grey', fr: 'Earl Grey' },
-    title: { zh: '拆家冒险王', en: 'Chaos Adventurer', fr: 'Aventurier du chaos' },
+    title: { zh: '挑战者', en: 'The Maverick', fr: 'L\'Audacieux' },
     tagline: { zh: '规则？那是用来挑战的', en: 'Rules? Those are just suggestions', fr: 'Des règles ? Ce sont juste des suggestions' },
-    keywords: { zh: ['脑洞大', '行动派', '爱辩论', '精力满格'], en: ['Wild ideas', 'Doer', 'Loves a debate', 'Fully charged'], fr: ['Idées folles', 'Fonceur', 'Aime débattre', 'Batterie pleine'] },
+    keywords: { zh: ['点子多', '行动力', '善辩', '精力充沛'], en: ['Inventive', 'Action-driven', 'Quick debater', 'Energetic'], fr: ['Inventif', 'Passe à l’action', 'Bon débatteur', 'Énergique'] },
     desc: {
       zh: '你精力旺盛、反应超快，永远在找下一件好玩的事。别人还在犹豫，你已经冲出去了。你爱抬杠但不记仇，喜欢挑战一切“本来就该这样”的事——拆家，只是你探索世界的方式。',
       en: 'Full of energy and lightning-fast, you’re always hunting for the next fun thing. While others hesitate, you’re already out the door. You love a good argument but never hold a grudge, and you challenge every “that’s just how it is” — wrecking the house is simply how you explore the world.',
@@ -88,9 +88,9 @@ window.DOLLS = {
   otter: {
     img: 'images/otter.webp', profile: [1, 1, -1, 1], color: '#f1dfc9', partner: 'bunny',
     name: { zh: '拿铁', en: 'Latte', fr: 'Latté' },
-    title: { zh: '暖心小管家', en: 'Caring Organizer', fr: 'Organisateur au grand cœur' },
+    title: { zh: '联结者', en: 'The Connector', fr: 'Le Rassembleur' },
     tagline: { zh: '你的生日，我比你还先记住', en: 'I remember your birthday before you do', fr: 'Je me souviens de ton anniversaire avant toi' },
-    keywords: { zh: ['贴心', '爱热闹', '组织者', '情绪稳定器'], en: ['Thoughtful', 'Loves company', 'Organizer', 'Calm anchor'], fr: ['Attentionné', 'Aime le monde', 'Organisateur', 'Pilier rassurant'] },
+    keywords: { zh: ['贴心', '合群', '有条理', '沉稳'], en: ['Thoughtful', 'Social', 'Organized', 'Steady'], fr: ['Attentionné', 'Sociable', 'Organisé', 'Posé'] },
     desc: {
       zh: '你像会牵着手睡觉的小水獭，最怕身边的人落单。聚会是你张罗的，群消息是你回的，大家的口味你都记得。有你在的地方，总是热热闹闹、暖暖和和的。',
       en: 'Like an otter that holds hands while sleeping, you never want anyone left out. You plan the get-togethers, answer the group chat, and remember everyone’s favourite snacks. Wherever you are, it’s lively and cozy.',
@@ -102,7 +102,7 @@ window.DOLLS = {
   fox: {
     img: 'images/fox.webp', profile: [-1, -1, 1, 1], color: '#f6d8bf', partner: 'husky',
     name: { zh: '枫糖', en: 'Maple', fr: 'Érable' },
-    title: { zh: '冷静谋略家', en: 'Cool Strategist', fr: 'Stratège calme' },
+    title: { zh: '策略家', en: 'The Strategist', fr: 'Le Stratège' },
     tagline: { zh: '下一步怎么走，我早就想好了', en: 'I already know my next move', fr: 'Je sais déjà quel sera mon prochain coup' },
     keywords: { zh: ['聪明', '独立', '有野心', '高标准'], en: ['Clever', 'Independent', 'Ambitious', 'High standards'], fr: ['Futé', 'Indépendant', 'Ambitieux', 'Exigeant'] },
     desc: {
@@ -116,7 +116,7 @@ window.DOLLS = {
   penguin: {
     img: 'images/penguin.webp', profile: [-1, 1, 1, 0], color: '#dde5f0', partner: 'piggy',
     name: { zh: '浓缩', en: 'Espresso', fr: 'Espresso' },
-    title: { zh: '靠谱小绅士', en: 'Dependable Gentleman', fr: 'Gentleman fiable' },
+    title: { zh: '规划师', en: 'The Planner', fr: 'Le Planificateur' },
     tagline: { zh: '说到做到，是我的燕尾服', en: 'Keeping my word is my tuxedo', fr: 'Tenir parole, c’est mon smoking' },
     keywords: { zh: ['稳重', '守时', '有责任心', '细节控'], en: ['Steady', 'Punctual', 'Responsible', 'Detail-lover'], fr: ['Posé', 'Ponctuel', 'Responsable', 'Souci du détail'] },
     desc: {
@@ -130,7 +130,7 @@ window.DOLLS = {
   teddy: {
     img: 'images/teddy.webp', profile: [-1, 1, -1, 1], color: '#efe0d0', partner: 'monkey',
     name: { zh: '可可', en: 'Cocoa', fr: 'Cacao' },
-    title: { zh: '默默守护者', en: 'Quiet Protector', fr: 'Protecteur discret' },
+    title: { zh: '守护者', en: 'The Protector', fr: 'Le Protecteur' },
     tagline: { zh: '不说爱你，但一直都在', en: 'Never says it, but always there', fr: 'Ne le dit jamais, mais toujours là' },
     keywords: { zh: ['温暖', '细心', '忠诚', '安全感'], en: ['Warm', 'Attentive', 'Loyal', 'Comforting'], fr: ['Chaleureux', 'Attentif', 'Loyal', 'Rassurant'] },
     desc: {
@@ -144,9 +144,9 @@ window.DOLLS = {
   redpanda: {
     img: 'images/redpanda.webp', profile: [-1, -1, 1, -1], color: '#f6d6c2', partner: 'elephant',
     name: { zh: '肉桂', en: 'Cinnamon', fr: 'Cannelle' },
-    title: { zh: '奇思研究员', en: 'Curious Researcher', fr: 'Chercheur curieux' },
+    title: { zh: '思考者', en: 'The Thinker', fr: 'Le Penseur' },
     tagline: { zh: '等等，这个问题好有意思！', en: 'Wait — that’s such an interesting question!', fr: 'Attends, c’est une question passionnante !' },
-    keywords: { zh: ['好奇', '爱思考', '独特', '脑回路清奇'], en: ['Curious', 'Thinker', 'One of a kind', 'Unusual mind'], fr: ['Curieux', 'Penseur', 'Unique', 'Esprit original'] },
+    keywords: { zh: ['好奇', '善思考', '独特', '创新'], en: ['Curious', 'Thinker', 'One of a kind', 'Innovative'], fr: ['Curieux', 'Penseur', 'Unique', 'Innovant'] },
     desc: {
       zh: '你对世界充满了“为什么”，可以为了一个冷知识研究到半夜。你的脑回路常常让人惊讶，却总能想到别人想不到的答案。只要给你一点安静的空间，你就能创造奇迹。',
       en: 'Your world is full of “why?” — you’ll stay up past midnight chasing a fun fact. Your mind often surprises people, and you find answers nobody else thought of. Give you a little quiet space and you’ll work wonders.',
@@ -158,7 +158,7 @@ window.DOLLS = {
   elephant: {
     img: 'images/elephant.webp', profile: [1, 0, 1, 1], color: '#dbe2ef', partner: 'redpanda',
     name: { zh: '蓝莓', en: 'Blueberry', fr: 'Bleuet' },
-    title: { zh: '靠谱大队长', en: 'Trusty Captain', fr: 'Capitaine de confiance' },
+    title: { zh: '掌舵人', en: 'The Captain', fr: 'Le Capitaine' },
     tagline: { zh: '跟着我，不会迷路', en: 'Follow me — we won’t get lost', fr: 'Suis-moi, on ne se perdra pas' },
     keywords: { zh: ['领导力', '果断', '记忆力超群', '执行力'], en: ['Leader', 'Decisive', 'Amazing memory', 'Gets it done'], fr: ['Leader', 'Décidé', 'Mémoire d’éléphant', 'Passe à l’action'] },
     desc: {
@@ -172,9 +172,9 @@ window.DOLLS = {
   piggy: {
     img: 'images/piggy.webp', profile: [1, 1, -1, -1], color: '#f9dada', partner: 'penguin',
     name: { zh: '草莓', en: 'Strawberry', fr: 'Fraise' },
-    title: { zh: '快乐表演家', en: 'Happy Performer', fr: 'Artiste du bonheur' },
+    title: { zh: '生活家', en: 'The Bon Vivant', fr: 'Le Bon Vivant' },
     tagline: { zh: '人生苦短，先快乐再说！', en: 'Life’s short — fun comes first!', fr: 'La vie est courte : le plaisir d’abord !' },
-    keywords: { zh: ['开朗', '爱美食', '活在当下', '气氛组组长'], en: ['Cheerful', 'Foodie', 'Lives for today', 'Life of the party'], fr: ['Joyeux', 'Gourmand', 'Vit l’instant', 'L’âme de la fête'] },
+    keywords: { zh: ['开朗', '美食家', '活在当下', '有感染力'], en: ['Cheerful', 'Foodie', 'Lives in the moment', 'Magnetic'], fr: ['Joyeux', 'Gourmand', 'Vit l’instant', 'Rayonnant'] },
     desc: {
       zh: '你是行走的快乐源泉，有你的地方就有笑声。你热爱美食、热爱打扮、热爱一切让人开心的事。烦恼？睡一觉、吃一顿就忘啦，这种乐观是你最大的超能力。',
       en: 'You’re a walking source of joy — wherever you are, there’s laughter. You love good food, cute outfits and anything that makes people smile. Worries? A nap and a snack and they’re gone. That optimism is your superpower.',
@@ -186,9 +186,9 @@ window.DOLLS = {
   duck: {
     img: 'images/duck.webp', profile: [-1, -1, -1, -1], color: '#fbf0c2', partner: 'panda',
     name: { zh: '柠檬', en: 'Lemon', fr: 'Citron' },
-    title: { zh: '小小梦想家', en: 'Little Dreamer', fr: 'Petit rêveur' },
+    title: { zh: '理想家', en: 'The Idealist', fr: 'L\'Idéaliste' },
     tagline: { zh: '心里装着一整片晴天', en: 'Carrying a whole sunny sky inside', fr: 'Un grand ciel bleu dans le cœur' },
-    keywords: { zh: ['温柔', '理想主义', '天马行空', '治愈系'], en: ['Gentle', 'Idealist', 'Imaginative', 'Comforting'], fr: ['Doux', 'Idéaliste', 'Imaginatif', 'Réconfortant'] },
+    keywords: { zh: ['温柔', '理想主义', '想象力', '治愈'], en: ['Gentle', 'Idealist', 'Imaginative', 'Comforting'], fr: ['Doux', 'Idéaliste', 'Imaginatif', 'Réconfortant'] },
     desc: {
       zh: '你像一只刚破壳的小黄鸭，对世界充满好奇和善意。一首歌、一片晚霞就能让你感动好久，心里还藏着很多没说出口的小梦想。你不爱吵闹，却总能用温柔的方式治愈身边的人。',
       en: 'Like a freshly hatched duckling, you meet the world with curiosity and kindness. A song or a sunset can move you for days, and you keep a pocketful of quiet little dreams. You’re not one for noise, but your gentleness heals the people around you.',
@@ -200,9 +200,9 @@ window.DOLLS = {
   bunny: {
     img: 'images/bunny.webp', profile: [-1, 1, -1, -1], color: '#f8dcd6', partner: 'otter',
     name: { zh: '蜜桃', en: 'Peach', fr: 'Pêche' },
-    title: { zh: '温柔艺术家', en: 'Gentle Artist', fr: 'Artiste tout en douceur' },
+    title: { zh: '美学家', en: 'The Aesthete', fr: 'L\'Esthète' },
     tagline: { zh: '慢慢来，生活本身就是一幅画', en: 'Slow down — life itself is a painting', fr: 'Prends ton temps : la vie est un tableau' },
-    keywords: { zh: ['审美在线', '随和', '活在当下', '小清新'], en: ['Great taste', 'Easygoing', 'Lives in the moment', 'Fresh & sweet'], fr: ['Bon goût', 'Facile à vivre', 'Vit le moment présent', 'Frais et mignon'] },
+    keywords: { zh: ['审美', '随和', '活在当下', '清新'], en: ['Great taste', 'Easygoing', 'Lives in the moment', 'Fresh'], fr: ['Bon goût', 'Facile à vivre', 'Vit le moment présent', 'Frais'] },
     desc: {
       zh: '你像那对藏着小碎花的长耳朵，安静又好看。你对颜色、气味、手感都很敏感，喜欢把日子过得有仪式感。你不喜欢被催、被管，按自己的节奏生活才最舒服。',
       en: 'Like those long ears hiding little flowers, you’re quiet and lovely. You notice colours, scents and textures, and you love turning everyday life into little rituals. You don’t like being rushed or bossed around — your own pace feels best.',
@@ -214,9 +214,9 @@ window.DOLLS = {
   monkey: {
     img: 'images/monkey.webp', profile: [1, 1, 1, -1], color: '#f0e0cc', partner: 'teddy',
     name: { zh: '焦糖', en: 'Caramel', fr: 'Caramel' },
-    title: { zh: '机灵行动派', en: 'Quick-Witted Go-Getter', fr: 'Fonceur futé' },
+    title: { zh: '行动派', en: 'The Go-Getter', fr: 'Le Fonceur' },
     tagline: { zh: '想到就去做，边跑边想', en: 'Think it, do it — figure it out on the way', fr: 'Je fonce, et je verrai en chemin' },
-    keywords: { zh: ['机灵', '行动派', '爱冒险', '人来疯'], en: ['Clever', 'Doer', 'Adventurous', 'Life of the room'], fr: ['Futé', 'Fonceur', 'Aventurier', 'Boute-en-train'] },
+    keywords: { zh: ['机敏', '行动派', '爱冒险', '外向'], en: ['Quick-witted', 'Doer', 'Adventurous', 'Outgoing'], fr: ['Vif', 'Fonceur', 'Aventurier', 'Extraverti'] },
     desc: {
       zh: '你像一只停不下来的小猴子，脑子转得快，手脚更快。新鲜事你总是第一个去试，遇到状况也能随机应变。有你在，再无聊的日子也会变得热闹又好玩。',
       en: 'Like a little monkey that never sits still, your mind is quick and your hands are quicker. You’re always first to try something new, and you think on your feet when things go sideways. With you around, even a dull day turns into an adventure.',
@@ -305,7 +305,7 @@ window.SECRETS = {
   secret_sheep: {
     tier: 'big', img: 'images/secret_sheep.webp', color: '#d9d2ec', base: 'lamb',
     name: { zh: '黑森林', en: 'Black Forest', fr: 'Forêt-Noire' },
-    title: { zh: '独一无二的那一个', en: 'The One and Only', fr: 'L’unique en son genre' },
+    title: { zh: '孤品', en: 'The Rare One', fr: 'L\'Exception' },
     tagline: { zh: '不合群？不，是太稀有了', en: 'Not the odd one out — the rare one', fr: 'Pas le mouton noir… le trésor rare' },
     desc: {
       zh: '在一群白绵羊里，总有一只与众不同。英语叫它 black sheep，法语叫它 mouton noir——可在布兜兜的世界里，它是最难遇见的大隐藏。抽到它，说明你本来就不是普通人。',
@@ -316,7 +316,7 @@ window.SECRETS = {
   secret_cat: {
     tier: 'small', img: 'images/secret_cat.webp', color: '#d6dcef', base: 'calico',
     name: { zh: '黑巧', en: 'Dark Chocolate', fr: 'Chocolat Noir' },
-    title: { zh: '幸运黑猫', en: 'Lucky Black Cat', fr: 'Chat noir porte-bonheur' },
+    title: { zh: '幸运符', en: 'The Lucky Charm', fr: 'Le Porte-bonheur' },
     tagline: { zh: '在暗处，偷偷给你好运', en: 'Sneaking luck your way from the shadows', fr: 'Il t’envoie de la chance en cachette' },
     desc: {
       zh: '午夜十二点，一只小猫悄悄换上了一身黑。传说遇见黑猫的人会走运——现在它决定跟你回家，把好运全部留给你。',
@@ -327,7 +327,7 @@ window.SECRETS = {
   secret_bunny: {
     tier: 'small', img: 'images/secret_bunny.webp', color: '#e6dcef', base: 'bunny',
     name: { zh: '黑糖', en: 'Black Sugar', fr: 'Sucre Noir' },
-    title: { zh: '甜酷反差萌', en: 'Sweet & Edgy', fr: 'Douce rebelle' },
+    title: { zh: '甜酷派', en: 'Sweet & Edgy', fr: 'Douce rebelle' },
     tagline: { zh: '外表酷酷，内心碎花', en: 'Cool on the outside, floral on the inside', fr: 'Cool dehors, fleurie dedans' },
     desc: {
       zh: '这只小兔偷偷染了一身黑，耳朵里却还藏着小碎花。看起来酷酷的，其实比谁都甜——就像黑糖一样。',
