@@ -30,8 +30,8 @@ window.SHOP_CONFIG = {
   // ---------- 账户 + NFC 激活（Supabase） ----------
   // 没填 = 演示模式（数据只存在访客自己的浏览器里，用来体验流程）
   // 填法见 README「NFC 激活怎么上线」
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://rvlpbqztocvsgnhhvmah.supabase.co',
+  supabaseAnonKey: 'sb_publishable_4rmutES4RD89eu_2WeHi3w_ML4CP6Ss',
 
   // ---------- 购买方式（至少填一种） ----------
 
