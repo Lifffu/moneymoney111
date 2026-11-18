@@ -13,6 +13,8 @@
   var actors = [], balls = [], foods = [], bubbles = [], kite = null, pods = [], decor = [];
   var running = false, lastT = 0, raf = 0, sel = null, night = false, theme = 'studio', visitor = false, pointerX = null;
   var parX = 0, parY = 0, tgtX = 0, tgtY = 0;
+  // 访客：只有一只来串门，待一会儿就回家；空台子上是还没拥有的剪影
+  var visit = null, ghosts = [], VISIT_SECONDS = 45;
   var G = 1700;
 
   /* ---------- 每一款的性格：精力 / 玩具喜好（-1 讨厌 ~ 1 最爱）/ 最爱和不吃的 / 社交 / 爬高 / 抗甩 / 会不会照顾别人 ---------- */
@@ -180,6 +182,7 @@
       p.el.classList.toggle('is-throne', p === th);
       p.el.style.cssText = 'width:' + g.w + 'px;height:' + g.h + 'px;transform:translate(' + g.left + 'px,' + g.top + 'px);z-index:' + Math.round(10 + (p.d + p.rd) * 1000) + ';filter:' + dof(p.d) + ' drop-shadow(' + (W * .012) + 'px ' + (W * .008) + 'px ' + (W * .014) + 'px rgba(80,60,50,.22))';
     });
+    layoutGhosts();
     if (decor[0]) { var aw = W * .3; decor[0].style.width = aw + 'px'; decor[0].style.height = (GT * .72) + 'px'; decor[0].style.left = (W * .58) + 'px'; decor[0].style.top = (GT * .3) + 'px'; }
     if (decor[1]) { var sw = W * .085; decor[1].style.width = decor[1].style.height = sw + 'px'; decor[1].style.transform = 'translate(' + (sx(.58, .03) - sw / 2) + 'px,' + (fy(.03) - sw) + 'px)'; decor[1].style.zIndex = 12; }
   }
@@ -214,7 +217,7 @@
   }
   function likes(a, toy) { if (toy === 'food') return a.tr.foodie || a.quirk === 'foodie' ? 1 : .4; return a.tr.toy[toy] || 0; }
   function isSecret(a) { return !!B.SECRETS[a.id]; }
-  function throne() { return actors.some(isSecret) ? pods[0] : null; }
+  function throne() { return visitor || actors.some(isSecret) ? pods[0] : null; }
   function climbs(a) { if (isSecret(a)) return 1; if (a.tr.heavy) return 0; var c = a.tr.climb; if (a.quirk === 'climber') c += .5; if (a.quirk === 'scaredy') c -= .6; return clamp(c, 0, 1); }
   function fearsHeight(a) { return !a.tr.heavy && (a.tr.climb <= .1 || a.quirk === 'scaredy'); }
   function brave(a) { return !!(a.tr.brave || a.quirk === 'brave'); }
@@ -279,7 +282,7 @@
     if (r < .25 + e * .5) { if (surfaceAt(a.x, a.d) > 0 && Math.random() < .5) jumpDown(a); else walkTo(a, randomSpot(a, false)); return; }
     a.mode = 'idle'; a.t = rand(1.2, 3.6) * (1.4 - e * .6);
     if (Math.random() < .45) { a.act = pick(['look', 'look', 'hop', 'wiggle']); a.actT = .8; if (a.act === 'hop') hop(a, 150 + e * 130); }
-    if (Math.random() < .12) say(a, line(a, 'idle'));
+    if (Math.random() < .12 && !(visitor && visit && visit.t > VISIT_SECONDS - 7)) say(a, line(a, 'idle'));
     if (a.tr.shy && Math.random() < .35 && actors.filter(function (b) { return b !== a && dist(a, b) < .12; }).length >= 2) walkTo(a, randomSpot(a, false), 1.2);
   }
   // 从台子上下来：往最近的边走，走出去就掉下去
@@ -319,7 +322,7 @@
     park.style.setProperty('--px', parX.toFixed(3)); park.style.setProperty('--py', parY.toFixed(3));
     actors.forEach(function (a) { updateActor(a, dt); });
     balls.forEach(function (b) { updateBall(b, dt); });
-    updateBubbles(dt); updateKite(dt);
+    updateBubbles(dt); updateKite(dt); updateVisit(dt);
     if ((step.pt = (step.pt || 0) + dt) > 1.5) { step.pt = 0; patrolFood(); }
     if (!night && Math.random() < dt * .3) {
       var idle = actors.filter(function (a) { return a.mode === 'idle'; });
@@ -662,7 +665,8 @@
       (visitor ? '' : '<span class="sel-love">' + B.esc(t('loveLv', { lv: li.lv })) + '</span>') +
       (visitor || !sel.code ? '' : '<button class="link-btn" data-sel-more>' + B.esc(t('morePanel')) + '</button>') + '</div>' +
       '<div class="sel-traits"><span>' + B.esc(t('likesLabel')) + ' ' + B.esc(likesTxt) + '</span>' + (noTxt ? '<span>' + B.esc(t('dislikesLabel')) + ' ' + B.esc(noTxt) + '</span>' : '') +
-      '<span class="quirk">' + B.esc(t('quirkLabel')) + ' ' + B.esc(t('q_' + sel.quirk)) + '</span></div>';
+      '<span class="quirk">' + B.esc(t('quirkLabel')) + ' ' + B.esc(visitor ? t('quirkHidden') : t('q_' + sel.quirk)) + '</span></div>' +
+      (visitor ? '<button class="btn btn-buy mini sel-take" data-cta="buy">' + B.esc(t('takeHome')) + '</button>' : '');
   }
 
   /* ---------- 球 / 毛线球：喜欢的追，讨厌的躲 ---------- */
@@ -823,12 +827,12 @@
   function themeName(k) { return k === 'studio' ? t('themeStudio') : t('it_bg_' + k); }
   function renderTray() {
     var foodsHtml = B.shopList().filter(function (it) { return it.kind === 'food'; }).map(function (it) {
-      return '<button class="tray-item" data-food="' + it.id + '">' + B.ITEM_SVG[it.id] + '<small>' + it.price + '</small></button>';
+      return '<button class="tray-item' + (visitor ? ' locked' : '') + '" data-food="' + it.id + '">' + B.ITEM_SVG[it.id] + '<small>' + it.price + '</small></button>';
     }).join('');
     var own = ownedToys(), th = THEMES[theme] || THEMES.studio;
     var toysHtml = '<button class="tray-item" data-toy="ball"><span class="mini-ball"></span><small>' + B.esc(t('ballFree')) + '</small></button>' +
       B.shopList().filter(function (it) { return it.kind === 'toy'; }).map(function (it) {
-        var has = own.indexOf(it.id) >= 0;
+        var has = !visitor && own.indexOf(it.id) >= 0;
         return '<button class="tray-item' + (has ? '' : ' locked') + '" data-toy="' + it.id + '"' + (has ? '' : ' data-price="' + it.price + '"') + '>' + B.ITEM_SVG[it.id] + '<small>' + (has ? B.esc(t('it_' + it.id)) : it.price) + '</small></button>';
       }).join('');
     trayEl.innerHTML = '<div class="tray-group"><span>' + B.esc(t('shopFood')) + '</span><div>' + foodsHtml + '</div></div>' +
@@ -838,7 +842,8 @@
   }
   function updatePts() {
     var el = $('#play-pts'); if (!el) return;
-    el.hidden = visitor || !B.state.game;
+    if (visitor) return;
+    el.hidden = !B.state.game;
     if (B.state.game) el.innerHTML = B.esc(t('walletTitle')) + ' <b>' + B.state.game.points + '</b>';
   }
   function bindTray() {
@@ -846,13 +851,13 @@
     trayEl.addEventListener('pointerdown', function (e) {
       var it = e.target.closest('.tray-item'); if (!it) return;
       e.preventDefault();
-      if (it.hasAttribute('data-theme')) { cycleTheme(); return; }
+      if (it.hasAttribute('data-theme')) { if (visitor) { nudge('ownerTheme'); return; } cycleTheme(); return; }
       var toy = it.getAttribute('data-toy'), food = it.getAttribute('data-food');
-      if (toy && it.hasAttribute('data-price')) { askBuyToy(toy, +it.getAttribute('data-price')); return; }
+      if (toy && it.hasAttribute('data-price')) { if (visitor) { nudge('ownerOnly'); return; } askBuyToy(toy, +it.getAttribute('data-price')); return; }
       if (toy === 'bubbles') { blowBubbles(rand(.3, .7), rand(.6, .9)); return; }
       if (toy === 'kite') { flyKite(); return; }
       if (food) {
-        if (visitor || !B.state.user) { toast(t('playLogin')); return; }
+        if (visitor || !B.state.user) { nudge('ownerOnly'); return; }
         var fi = B.shopList().filter(function (x) { return x.id === food; })[0];
         if (B.state.game && fi && B.state.game.points < fi.price) { toast(t('notEnough')); it.classList.add('shake'); setTimeout(function () { it.classList.remove('shake'); }, 400); return; }
       }
@@ -926,13 +931,77 @@
     GB = H - ((trayEl && trayEl.offsetHeight) || 76) - 22;
     SIZE = clamp(Math.min(W * .26, H * .32), 92, 170);
   }
+  // 空台子上的剪影：还没拥有的布兜兜；宝座上是一只打问号的隐藏款
+  function makeGhosts(guest) {
+    var others = Object.keys(B.DOLLS).filter(function (id) { return id !== guest; }).sort(function () { return Math.random() - .5; });
+    var secs = Object.keys(B.SECRETS);
+    [[0, pick(secs), true], [1, others[0]], [2, others[1]], [3, others[2]]].forEach(function (g) {
+      var el = document.createElement('div');
+      el.className = 'pg-ghost' + (g[2] ? ' is-secret' : '');
+      el.innerHTML = '<img src="images/cutouts-realistic/' + g[1] + '.webp" alt="" draggable="false">' + (g[2] ? '<b>?</b>' : '');
+      actorsEl.appendChild(el);
+      ghosts.push({ pod: g[0], el: el });
+    });
+    layoutGhosts();
+  }
+  function layoutGhosts() {
+    ghosts.forEach(function (g) {
+      var p = pods[g.pod]; if (!p) return;
+      var s = scaleAt(p.d), sz = SIZE * s * (g.el.classList.contains('is-secret') ? 1 : .9);
+      g.el.style.width = g.el.style.height = sz + 'px';
+      g.el.style.transform = 'translate(' + (sx(p.x, p.d) - sz / 2).toFixed(1) + 'px,' + (fy(p.d) - p.h * s - sz).toFixed(1) + 'px)';
+      g.el.style.zIndex = Math.round(10 + (p.d + p.rd) * 1000 + 1);
+    });
+  }
+  function nudge(key) {
+    msgEl.innerHTML = B.esc(t(key || 'ownerOnly')) + ' <button class="btn btn-buy mini" data-cta="buy">' + B.esc(t('visitBuy')) + '</button>';
+    msgEl.classList.remove('on'); void msgEl.offsetWidth; msgEl.classList.add('on');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { msgEl.classList.remove('on'); }, 5000);
+  }
+  function updateVisit(dt) {
+    if (!visitor || !visit || visit.ended) return;
+    var g = actors[0]; if (!g) return;
+    if (!visit.greeted && g.mode !== 'intro' && g.mode !== 'fly') { visit.greeted = true; say(g, t(visit.fromQuiz ? 'visitIntroQuiz' : 'visitIntro', { name: B.L(B.ALL[g.id].name) }), 3200); }
+    visit.t -= dt;
+    if ((visit.tick -= dt) <= 0) { visit.tick = .25; var el = $('#play-pts'); el.hidden = false; el.innerHTML = B.esc(t('visitGuest')) + ' <b>' + Math.max(0, Math.ceil(visit.t)) + '</b><small>s</small>'; }
+    if (!visit.warned && visit.t < 12) { visit.warned = true; say(g, pick(t('visitByeLines')), 3000); }
+    if (visit.t <= 0) endVisit(g);
+  }
+  function endVisit(g) {
+    visit.ended = true; $('#play-pts').hidden = true;
+    if (g.mode === 'held') g.el.dispatchEvent(new Event('pointercancel'));
+    g.mode = 'idle'; g.t = 99; g.dizzy = 0;
+    say(g, pick(t('visitByeLines')), 2000);
+    var dir = g.x < .5 ? -1 : 1;
+    setTimeout(function () { walkTo(g, { x: dir < 0 ? .04 : .96, d: .9 }, 1.4); g.onArrive = null; }, 900);
+    setTimeout(function () {
+      g.el.classList.add('leaving'); if (g.spot) g.spot.style.opacity = 0;
+      setTimeout(function () {
+        var cta = $('#park-cta'), name = B.L(B.ALL[g.id].name);
+        cta.innerHTML = '<b class="cta-title">' + B.esc(t('visitEndTitle', { name: name })) + '</b><p>' + B.esc(t('visitEndText')) + '</p>' +
+          '<div class="cta-row"><button class="btn btn-buy" data-cta="buy">' + B.esc(t('visitBuy')) + '</button><button class="btn btn-ghost" data-cta="again">' + B.esc(t('visitAgain')) + '</button></div>';
+        cta.hidden = false; cta.classList.remove('on'); void cta.offsetWidth; cta.classList.add('on');
+      }, 700);
+    }, 3200);
+  }
+
   function populate() {
     actors.forEach(function (a) { a.el.remove(); a.bub.remove(); if (a.spot) a.spot.remove(); });
     actors = []; sel = null; selEl.hidden = true;
     var cards = (B.state.cards || []).filter(function (c) { return (c.state || 'active') === 'active' && B.ALL[c.doll_id]; })
       .sort(function (a, b) { return (b.stars || 1) - (a.stars || 1); }).slice(0, 14);
     visitor = !B.state.user || !cards.length;
-    if (visitor) cards = Object.keys(B.DOLLS).sort(function () { return Math.random() - .5; }).slice(0, 5).map(function (id) { return { doll_id: id, stars: 1, love: 0 }; });
+    ghosts.forEach(function (g) { g.el.remove(); }); ghosts = [];
+    $('#park-cta').hidden = true;
+    if (visitor) {
+      // 来串门的：测过的话就是测出来的那只
+      var last = B.loadLast && B.loadLast(), prev = visit && visit.guest;
+      var pool = Object.keys(B.DOLLS).filter(function (id) { return id !== prev; });
+      var guest = last && last.doll && last.doll !== prev && B.DOLLS[last.doll] ? last.doll : pick(pool);
+      visit = { guest: guest, fromQuiz: !!(last && last.doll === guest), t: VISIT_SECONDS, warned: false, ended: false, tick: 0 };
+      cards = [{ doll_id: guest, stars: 1, love: 0 }];
+      makeGhosts(guest);
+    } else visit = null;
     $('#play-visitor').hidden = !visitor;
     cards.forEach(function (c, i) { actors.push(makeActor(c, i, cards.length)); });
     // 入场：一只接一只轻轻落下来，隐藏款最后出场
@@ -952,6 +1021,11 @@
       window.addEventListener('resize', function () { if (running) { measure(); layoutScene(); } });
       selEl.addEventListener('click', function (e) { if (e.target.closest('[data-sel-more]') && sel) B.openSheet(sel.id, sel.code); });
       msgEl.addEventListener('click', function (e) { var b = e.target.closest('[data-buy-toy]'); if (b) { msgEl.classList.remove('on'); buyToy(b.getAttribute('data-buy-toy')); } });
+      park.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-cta]'); if (!c) return;
+        if (c.getAttribute('data-cta') === 'buy') { if (B.openBuy) B.openBuy('box'); }
+        else if (c.getAttribute('data-cta') === 'again') { $('#park-cta').hidden = true; populate(); layoutScene(); renderTray(); }
+      });
       park.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pa') && sel) { sel.el.classList.remove('sel'); sel = null; selEl.hidden = true; } });
       park.addEventListener('pointermove', function (e) { var q = parkXY(e); pointerX = q.X; tgtX = clamp(q.X / W * 2 - 1, -1, 1); tgtY = clamp(q.Y / H * 2 - 1, -1, 1); });
       park.addEventListener('pointerdown', function () { ac(); }, true);

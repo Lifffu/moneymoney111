@@ -1603,7 +1603,7 @@
   window.BDD = {
     t: t, L: L, esc: esc, state: state, persona: persona, ALL: ALL, DOLLS: DOLLS, SECRETS: SECRETS,
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
-    shopList: shopList, ITEM_SVG: ITEM_SVG
+    shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast
   };
 
   /* ---------------- 事件绑定 ---------------- */
