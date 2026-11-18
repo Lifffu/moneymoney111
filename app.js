@@ -674,9 +674,10 @@
   function loadOwned() {
     if (!state.user) return Promise.resolve();
     return state.api.collection().then(function (rows) {
-      var owned = {};
-      rows.forEach(function (r) { if (ALL[r.doll_id]) owned[r.doll_id] = (owned[r.doll_id] || 0) + 1; });
+      var owned = {}, codes = {};
+      rows.forEach(function (r) { if (ALL[r.doll_id]) { owned[r.doll_id] = (owned[r.doll_id] || 0) + 1; if (r.code && !codes[r.doll_id]) codes[r.doll_id] = r.code; } });
       state.owned = owned;
+      state.ownedCodes = codes;
       updateNavCount();
     }, function () { /* ignore */ });
   }
@@ -821,7 +822,7 @@
       title.classList.remove('slam'); void title.offsetWidth; if (fresh && sec) title.classList.add('slam');
       $('#reveal-name').innerHTML = (sec ? '<span class="tier-badge tier-' + tier + '">' + esc(secretTierLabel(sec)) + '</span>' : '') + esc(L(d.name) + ' · ' + L(d.title));
       var odds = sec && CFG.secretOdds && CFG.secretOdds[res.doll];
-      $('#reveal-sub').textContent = fresh ? (odds ? t('rarityLine', { o: odds }) : t('actAdded')) : '';
+      $('#reveal-sub').textContent = sec && res.no && res.of ? t('serialLine', { no: res.no, of: res.of }) : fresh ? (odds ? t('rarityLine', { o: odds }) : t('actAdded')) : '';
       go.hidden = false;
       go.textContent = t('toCollection');
       go.onclick = function () { clearFx(); $('#modal-activate').hidden = true; openCollection(); };
@@ -829,7 +830,7 @@
       $('#reveal-hint').textContent = t('stickHint');
       var pv = $('#reveal-preview');
       pv.hidden = false;
-      pv.onclick = function () { clearFx(); $('#modal-activate').hidden = true; showTap(res.doll, 'preview'); };
+      pv.onclick = function () { clearFx(); $('#modal-activate').hidden = true; showTap(res.doll, 'preview', { code: res.code, no: res.no, of: res.of }); };
       if (!fresh) return;
       var p = stagePoint(stage);
       if (tier === 'big') {
@@ -857,6 +858,7 @@
       if (res.status === 'not_signed_in') { setPending(code); $('#modal-activate').hidden = true; state.user = null; openCollection(); return; }
       // 让盒子至少摇 1.4 秒，更有拆盒感
       setTimeout(function () {
+        res.code = code;
         finishReveal(res);
         if (res.status === 'ok') { loadOwned().then(function () { if (state.page === 'collection') renderCollection(); }); loadStats(); }
       }, Math.max(0, 1400 - (Date.now() - started)));
@@ -886,7 +888,7 @@
     };
     if (!state.api.cardStatus) { fallback(); return; }
     state.api.cardStatus(code).then(function (st) {
-      if (st && st.status === 'activated' && ALL[st.doll]) { showTap(st.doll, st.mine ? 'mine' : 'friend'); return; }
+      if (st && st.status === 'activated' && ALL[st.doll]) { showTap(st.doll, st.mine ? 'mine' : 'friend', Object.assign({ code: window.normCode(code) }, st)); return; }
       if (st && st.status === 'invalid') { openCollection(); showReveal(); finishReveal({ status: 'invalid' }); return; }
       fallback(); // new，或者查询出错：走激活流程
     }, fallback);
@@ -919,7 +921,36 @@
     return arr[idx];
   }
   // 见面第一句：主人 / 这台设备以前见过 / 深夜 / 早上 / 普通
+  /* ---- 隐藏款专属：记得你、每日一句、编号、名字 ---- */
+  function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function hashStr(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function secretX(id) { var X = (window.SECRET_EXTRAS || {})[id]; return X ? (X[state.lang] || X.en) : null; }
+  function capFirst(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
+  function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function dailyText(id) {
+    var x = secretX(id); if (!x || !x.daily) return null;
+    var key = dayKey(new Date()), out = x.daily.fmt;
+    x.daily.parts.forEach(function (arr, i) { out = out.replace('{' + i + '}', arr[hashStr(key + '|' + id + '|' + i) % arr.length]); });
+    return { head: x.daily.head, text: out };
+  }
+  function namedLine(id, pet) { var x = secretX(id); return x && pet ? pickOne(x.named).replace('{pet}', pet) : ''; }
+  // 主人碰自己的隐藏款：记得认识几天、几天没来、今天来过几次
+  function memoryLine(id) {
+    var st = state.tap, info = st.info || {}, x = secretX(id);
+    if (!x || !info.code) return null;
+    var now = new Date(), today = dayKey(now), last = null;
+    try { last = localStorage.getItem('bdd_visit_' + info.code); localStorage.setItem('bdd_visit_' + info.code, today); } catch (e) { /* ignore */ }
+    var days = info.since ? Math.floor((dayStart(now) - dayStart(new Date(info.since))) / 864e5) + 1 : 0;
+    var gap = last ? Math.round((dayStart(now) - new Date(last + 'T00:00:00').getTime()) / 864e5) : 0;
+    var pool = !last ? (days > 1 ? x.days : x.first) : last === today ? x.again : gap >= 2 ? x.missed : x.days;
+    var hey = info.me ? info.me + (state.lang === 'zh' ? '，' : ', ') : '';
+    return capFirst(pickOne(pool).replace('{hey}', hey).replace(/\{days\}/g, days || 1).replace(/\{gap\}/g, gap));
+  }
   function greeting(id, mode) {
+    var info = (state.tap && state.tap.info) || {};
+    if (SECRETS[id] && mode === 'mine') { var m = memoryLine(id); if (m) return m; }
+    if (SECRETS[id] && info.pet && Math.random() < .5) return namedLine(id, info.pet);
     if (mode !== 'friend') return line('mine');
     var seen = 0;
     try { seen = Number(localStorage.getItem('bdd_seen_' + id)) || 0; localStorage.setItem('bdd_seen_' + id, String(seen + 1)); } catch (e) { /* ignore */ }
@@ -981,12 +1012,23 @@
     act('startle');
     say(line('wake'));
   }
-  function showTap(id, mode) {
+  function showTap(id, mode, info) {
     var d = ALL[id];
     var sec = SECRETS[id];
     tapClearTimers();
     var p0 = (window.PERSONAS || {})[id] || {};
-    state.tap = { id: id, mode: mode, pokes: 0, taps: [], lastTouch: Date.now(), asleep: false, rub: 0, bags: {}, last: {} };
+    info = info || {};
+    state.tap = { id: id, mode: mode, info: info, pokes: 0, taps: [], lastTouch: Date.now(), asleep: false, rub: 0, bags: {}, last: {} };
+    $('#tap-name-form').hidden = true;
+    // 隐藏款：没有编号 / 名字的话，用卡号去查一次
+    if (sec && info.code && info.no == null && state.api && state.api.cardStatus) {
+      var tapRef = state.tap;
+      state.api.cardStatus(info.code).then(function (r) {
+        if (state.tap !== tapRef || !r || r.status !== 'activated') return;
+        ['no', 'of', 'since', 'pet', 'me'].forEach(function (k) { if (r[k] != null) info[k] = r[k]; });
+        renderTapTexts();
+      }, function () { /* ignore */ });
+    }
     var page = $('#tap-page');
     page.style.setProperty('--doll-bg', d.color);
     page.className = 'tap-page mv-' + (p0.move || 'hop') + (sec ? ' is-secret' + (sec.tier === 'big' ? ' is-big' : '') : '');
@@ -1014,20 +1056,40 @@
     if (!state.tap) return;
     var d = ALL[state.tap.id], sec = SECRETS[state.tap.id], mode = state.tap.mode;
     $('#tap-pre').textContent = mode === 'friend' ? t('tapPre') : (mode === 'mine' ? t('tapMine') : t('tapPreviewNote'));
-    $('#tap-name').textContent = L(d.name);
-    $('#tap-title').textContent = L(d.title) + ' · ' + L(d.tagline);
+    var info = state.tap.info || {};
+    var pet = sec && info.pet;
+    $('#tap-name').textContent = pet || L(d.name);
+    $('#tap-title').textContent = pet ? L(d.name) + ' · ' + L(d.title) : L(d.title) + ' · ' + L(d.tagline);
     var ex = $('#tap-extra');
     ex.hidden = !sec;
+    var hasNo = sec && info.no && info.of;
     if (sec) {
       var odds = CFG.showOdds && CFG.secretOdds && CFG.secretOdds[state.tap.id];
       ex.className = 'tap-extra tier-badge tier-' + sec.tier;
-      ex.textContent = secretTierLabel(sec) + (odds ? ' · ' + odds : '');
+      ex.textContent = secretTierLabel(sec) + (hasNo ? ' · ' + t('serialBadge', { no: info.no, of: info.of }) : odds ? ' · ' + odds : '');
     }
+    var rare = $('#tap-rare');
+    rare.hidden = !(hasNo && mode !== 'mine');
+    if (!rare.hidden) rare.textContent = t('rareNote', { no: info.no, of: info.of });
+    var daily = sec && dailyText(state.tap.id);
+    $('#tap-daily').hidden = !daily;
+    if (daily) { $('#tap-daily-h').textContent = daily.head; $('#tap-daily-t').textContent = daily.text; }
+    var canName = !!(sec && mode !== 'friend' && info.code && state.user && state.api && state.api.nameCard);
+    $('#tap-naming').hidden = !canName;
+    if (canName) {
+      $('#tap-name-btn').textContent = info.pet ? t('nameEdit') : t('nameBtn');
+      $('#tap-pet').placeholder = t('petLabel');
+      $('#tap-me').placeholder = t('mePh');
+      $('#tap-name-save').textContent = t('nameSave');
+      $('#tap-name-note').textContent = t('nameNote');
+    }
+    $('#tap-lock').hidden = !!sec;
     $('#tap-poke').textContent = t('tapPoke');
     if ($('#tap-bubble').classList.contains('shown')) $('#tap-bubble').textContent = line(mode === 'friend' ? 'hi' : 'mine');
   }
   function hideTap() {
     tapClearTimers();
+    $('#tap-name-form').hidden = true;
     $('#tap-page').hidden = true;
     $('#tap-page').classList.remove('asleep');
     document.body.classList.remove('tap-open');
@@ -1102,6 +1164,27 @@
     });
     doll.addEventListener('click', function (e) { e.preventDefault(); });
     $('#tap-page').addEventListener('pointermove', tapLook);
+    // 隐藏款取名字
+    $('#tap-name-btn').addEventListener('click', function () {
+      var f = $('#tap-name-form'), info = (state.tap && state.tap.info) || {};
+      f.hidden = !f.hidden;
+      if (!f.hidden) { $('#tap-pet').value = info.pet || ''; $('#tap-me').value = info.me || ''; $('#tap-name-note').textContent = t('nameNote'); $('#tap-pet').focus(); }
+    });
+    $('#tap-name-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var st = state.tap; if (!st || !st.info.code) return;
+      var btn = $('#tap-name-save'); btn.disabled = true;
+      var fail = function () { btn.disabled = false; $('#tap-name-note').textContent = t('nameFail'); };
+      state.api.nameCard(st.info.code, $('#tap-pet').value, $('#tap-me').value).then(function (r) {
+        btn.disabled = false;
+        if (!r || r.status !== 'ok') { fail(); return; }
+        st.info.pet = r.pet; st.info.me = r.me;
+        $('#tap-name-form').hidden = true;
+        renderTapTexts();
+        say(r.pet ? namedLine(st.id, r.pet) : t('nameSaved'));
+        var pt = stagePoint($('#tap-stage')); tapHearts(pt.x, pt.y - 40, 6, 1.3);
+      }, fail);
+    });
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -1149,7 +1232,7 @@
     $('#tap-all').addEventListener('click', function () { hideTap(); show('home'); setTimeout(function () { $('#gallery').scrollIntoView({ behavior: 'smooth' }); }, 50); });
     document.addEventListener('click', function (e) {
       var pv = e.target.closest('[data-tap-preview]');
-      if (pv) showTap(pv.getAttribute('data-tap-preview'), 'preview');
+      if (pv) { var pid = pv.getAttribute('data-tap-preview'); showTap(pid, 'preview', { code: (state.ownedCodes || {})[pid] }); }
     });
     $('#fb-btns').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-fb]');

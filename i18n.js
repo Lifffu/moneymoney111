@@ -119,7 +119,19 @@ window.I18N = {
     tapInvalid: '这张卡好像不太对…',
     stickHint: '把贴纸贴在手机壳背面，朋友碰一下就能见到它。',
     previewTap: '预览朋友碰一碰时的样子',
-    tapPreviewHint: '点已收集的小崽，预览朋友碰你贴纸时会看到什么'
+    tapPreviewHint: '点已收集的小崽，预览朋友碰你贴纸时会看到什么',
+    serialLine: '第 {no} 只 / 全球 {of} 只 · 已收进你的图鉴',
+    serialBadge: '第 {no} 只 / 共 {of} 只',
+    rareNote: '全世界只有 {of} 只，你碰到的是第 {no} 只',
+    lockTease: '隐藏款会记住你的名字，每天跟你说不一样的话',
+    nameBtn: '给它取个名字',
+    nameEdit: '改名字',
+    petLabel: '它叫什么',
+    mePh: '它怎么叫你（可以不填）',
+    nameSave: '保存',
+    nameSaved: '记住了',
+    nameNote: '朋友碰到它时，会看到它的名字；它怎么叫你，只有你看得到。',
+    nameFail: '没保存上，稍后再试'
   },
   en: {
     docTitle: 'Which {brand} are you? · Plushie Personality Quiz',
@@ -237,7 +249,19 @@ window.I18N = {
     tapInvalid: 'Hmm, this card doesn’t look right…',
     stickHint: 'Stick it on the back of your phone case — friends can tap to say hi.',
     previewTap: 'Preview what friends see',
-    tapPreviewHint: 'Tap a plushie you own to preview what friends see when they tap your sticker'
+    tapPreviewHint: 'Tap a plushie you own to preview what friends see when they tap your sticker',
+    serialLine: 'No. {no} of {of} worldwide · added to your collection',
+    serialBadge: 'No. {no} of {of}',
+    rareNote: 'Only {of} exist. You just met No. {no}.',
+    lockTease: 'Secret editions remember your name and say something new every day',
+    nameBtn: 'Give it a name',
+    nameEdit: 'Rename',
+    petLabel: 'Its name',
+    mePh: 'What it calls you (optional)',
+    nameSave: 'Save',
+    nameSaved: 'Got it',
+    nameNote: 'Friends who tap it will see its name. What it calls you stays between you two.',
+    nameFail: 'Couldn’t save. Try again later'
   },
   fr: {
     docTitle: 'Quel {brand} es-tu ? · Test de personnalité peluche',
@@ -355,6 +379,18 @@ window.I18N = {
     tapInvalid: 'Hum, cette carte ne semble pas valide…',
     stickHint: 'Colle-la au dos de ton étui : tes amis pourront la toucher pour dire coucou.',
     previewTap: 'Aperçu pour tes amis',
-    tapPreviewHint: 'Touche une peluche que tu possèdes pour voir ce que tes amis verront'
+    tapPreviewHint: 'Touche une peluche que tu possèdes pour voir ce que tes amis verront',
+    serialLine: 'N° {no} sur {of} dans le monde · ajoutée à ta collection',
+    serialBadge: 'N° {no} sur {of}',
+    rareNote: 'Il en existe seulement {of}. Tu viens de rencontrer la n° {no}.',
+    lockTease: 'Les éditions secrètes retiennent ton nom et te disent quelque chose de nouveau chaque jour',
+    nameBtn: 'Lui donner un nom',
+    nameEdit: 'Changer le nom',
+    petLabel: 'Son nom',
+    mePh: 'Comment elle t’appelle (facultatif)',
+    nameSave: 'Enregistrer',
+    nameSaved: 'C’est noté',
+    nameNote: 'Tes amis verront son nom en la touchant. Comment elle t’appelle, ça reste entre vous deux.',
+    nameFail: 'Pas pu enregistrer. Réessaie plus tard'
   }
 };

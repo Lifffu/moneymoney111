@@ -349,3 +349,69 @@ window.PERSONAS = {
       sleep: ['Je pars faire un rêve rose', 'Bonne nuit, les fleurs'], wake: ['T’étais dans mon rêve', 'Je viens de rêver d’un jardin'],
       idle: ['Tu sens les fleurs ?', 'Mmh~', 'Je me demande quelle couleur porter', 'Un pétale vient de tomber'], many: ['Tu m’as touchée tellement… c’est ta façon de dire que tu m’aimes bien ?'] } }
 };
+
+/* ============================================================
+ *  隐藏款专属：会记住你 + 每天一句不一样的
+ *  {hey} = 它对你的称呼（主人取了才有，比如“小美，”）  {days} = 认识第几天  {gap} = 几天没来
+ *  {pet} = 主人给它取的名字
+ *  daily：每天按日期自动组合一条，同一天打开都一样，第二天换
+ * ============================================================ */
+window.SECRET_EXTRAS = {
+  secret_sheep: {
+    zh: { days: ['{hey}我们认识第 {days} 天了', '{hey}第 {days} 天。云还是很软'], missed: ['{hey}你 {gap} 天没来了。我在云上等你', '{hey}{gap} 天了……我以为你把我忘了'],
+      again: ['{hey}今天又来了，咩', '{hey}一天来两次，我会被宠坏的'], first: ['{hey}从今天起，我是你的了'], named: ['你好，我叫{pet}。是我的主人取的'],
+      daily: { head: '今天的云', fmt: '今天的云像{0}。\n{1}',
+        parts: [['一只打哈欠的猫', '一块没切的蛋糕', '一封折起来的信', '一只走丢的袜子', '一艘小纸船', '一团毛线', '一只睡着的鲸鱼', '一顶歪帽子', '一个枕头', '一朵快开的花'],
+          ['慢一点也没关系。', '今天适合早点睡。', '有人在偷偷想你。', '喝杯热的东西吧。', '把一件小事做好就够了。', '今天可以不用很厉害。', '给自己买个小东西。', '记得抬头看看天。', '不开心的话，就来摸摸我。', '你比你想的更好。', '今天说一句谢谢吧。', '把手机放下十分钟。', '有些事明天再想。', '你值得被温柔对待。']] } },
+    en: { days: ['{hey}we’ve known each other {days} days now', '{hey}day {days}. The clouds are still soft'], missed: ['{hey}you haven’t come by in {gap} days. I waited on my cloud', '{hey}{gap} days… I thought you forgot me'],
+      again: ['{hey}back again today? Baa', '{hey}twice in one day? You’ll spoil me'], first: ['{hey}from today on, I’m yours'], named: ['Hi, my name is {pet}. My human picked it'],
+      daily: { head: 'Today’s cloud', fmt: 'Today the cloud looks like {0}.\n{1}',
+        parts: [['a yawning cat', 'an uncut cake', 'a folded letter', 'a lost sock', 'a little paper boat', 'a ball of yarn', 'a sleeping whale', 'a crooked hat', 'a pillow', 'a flower about to open'],
+          ['Slow is fine.', 'Go to bed early tonight.', 'Someone’s secretly thinking of you.', 'Have something warm to drink.', 'Doing one small thing well is enough.', 'You don’t have to be amazing today.', 'Buy yourself a little something.', 'Remember to look up at the sky.', 'If you’re sad, come pet me.', 'You’re better than you think.', 'Say thank you to someone today.', 'Put your phone down for ten minutes.', 'Some things can wait till tomorrow.', 'You deserve to be treated gently.']] } },
+    fr: { days: ['{hey}ça fait {days} jours qu’on se connaît', '{hey}jour {days}. Les nuages sont toujours doux'], missed: ['{hey}t’es pas venu depuis {gap} jours. Je t’attendais sur mon nuage', '{hey}{gap} jours… je pensais que tu m’avais oubliée'],
+      again: ['{hey}encore toi aujourd’hui ? Bêê', '{hey}deux fois dans la même journée ? Tu vas me gâter'], first: ['{hey}à partir d’aujourd’hui, je suis à toi'], named: ['Allô, je m’appelle {pet}. C’est mon humain qui l’a choisi'],
+      daily: { head: 'Le nuage du jour', fmt: 'Aujourd’hui, le nuage ressemble à {0}.\n{1}',
+        parts: [['un chat qui bâille', 'un gâteau pas encore coupé', 'une lettre pliée', 'un bas perdu', 'un petit bateau en papier', 'une pelote de laine', 'une baleine endormie', 'un chapeau croche', 'un oreiller', 'une fleur sur le point d’éclore'],
+          ['Lentement, c’est correct.', 'Couche-toi tôt ce soir.', 'Quelqu’un pense à toi en secret.', 'Bois quelque chose de chaud.', 'Bien faire une petite chose, c’est assez.', 'T’as pas besoin d’être incroyable aujourd’hui.', 'Gâte-toi un peu.', 'Pense à regarder le ciel.', 'Si t’es triste, viens me flatter.', 'T’es mieux que tu le penses.', 'Dis merci à quelqu’un aujourd’hui.', 'Lâche ton téléphone dix minutes.', 'Certaines choses peuvent attendre demain.', 'Tu mérites qu’on soit doux avec toi.']] } }
+  },
+  secret_cat: {
+    zh: { days: ['{hey}我给你送运气第 {days} 天了', '{hey}第 {days} 天，好运余额充足'], missed: ['{hey}{gap} 天没来领运气了，都攒着呢', '{hey}你 {gap} 天没来。猫不会说想你的。喵'],
+      again: ['{hey}今天的运气已经领过了。不过……再给你一点', '{hey}又来？贪心。喵'], first: ['{hey}签收成功。以后你的运气归我管'], named: ['喵。我有名字，我叫{pet}'],
+      daily: { head: '今日运势', fmt: '{0} · 幸运色：{1}\n宜：{2}\n忌：{3}',
+        parts: [['大吉', '中吉', '小吉', '吉', '末吉'],
+          ['薄荷绿', '奶油黄', '雾霾蓝', '樱花粉', '焦糖棕', '燕麦白', '橘子橙', '薰衣草紫', '抹茶绿', '可可色'],
+          ['给老朋友发消息', '换个新头像', '吃顿好的', '早点出门', '整理房间', '夸一个人', '散步二十分钟', '试一家新店', '拍一张天空', '许个小愿望', '听一张老专辑', '买束花'],
+          ['熬夜', '翻旧账', '空腹喝咖啡', '冲动下单', '跟人吵架', '刷手机到半夜', '把事情拖到明天', '想太多', '吃太辣', '对自己太凶', '答应不想做的事', '在意别人的眼光']] } },
+    en: { days: ['{hey}day {days} of me delivering your luck', '{hey}day {days}. Luck balance: plenty'], missed: ['{hey}you haven’t picked up your luck in {gap} days. I saved it', '{hey}{gap} days. Cats don’t say they missed you. Meow'],
+      again: ['{hey}you already got today’s luck. Fine… a little extra', '{hey}back again? Greedy. Meow'], first: ['{hey}signed and delivered. I’m in charge of your luck now'], named: ['Meow. I have a name. It’s {pet}'],
+      daily: { head: 'Today’s fortune', fmt: '{0} · Lucky colour: {1}\nGood for: {2}\nAvoid: {3}',
+        parts: [['Great luck', 'Good luck', 'Some luck', 'Decent luck', 'Luck’s on its way'],
+          ['mint green', 'butter yellow', 'misty blue', 'cherry pink', 'caramel', 'oat white', 'tangerine', 'lavender', 'matcha', 'cocoa'],
+          ['texting an old friend', 'a new profile pic', 'a really good meal', 'leaving early', 'tidying up', 'complimenting someone', 'a 20-minute walk', 'trying a new café', 'a photo of the sky', 'a small wish', 'an old album', 'buying flowers'],
+          ['staying up late', 'bringing up old fights', 'coffee on an empty stomach', 'impulse buying', 'arguing', 'scrolling till midnight', 'putting things off', 'overthinking', 'very spicy food', 'being hard on yourself', 'saying yes when you mean no', 'worrying what others think']] } },
+    fr: { days: ['{hey}jour {days} que je te livre de la chance', '{hey}jour {days}. Solde de chance : en masse'], missed: ['{hey}t’es pas venu chercher ta chance depuis {gap} jours. Je l’ai gardée', '{hey}{gap} jours. Un chat dit pas qu’il s’ennuie. Miaou'],
+      again: ['{hey}t’as déjà eu ta chance du jour. Bon… un petit extra', '{hey}encore ? Gourmand. Miaou'], first: ['{hey}livraison signée. C’est moi qui gère ta chance maintenant'], named: ['Miaou. J’ai un nom. C’est {pet}'],
+      daily: { head: 'La chance du jour', fmt: '{0} · Couleur chanceuse : {1}\nBon pour : {2}\nÀ éviter : {3}',
+        parts: [['Grande chance', 'Belle chance', 'Petite chance', 'Bonne chance', 'La chance arrive'],
+          ['vert menthe', 'jaune beurre', 'bleu brume', 'rose cerise', 'caramel', 'blanc avoine', 'mandarine', 'lavande', 'matcha', 'cacao'],
+          ['écrire à un vieil ami', 'changer ta photo de profil', 'un bon repas', 'partir tôt', 'faire du rangement', 'complimenter quelqu’un', 'marcher 20 minutes', 'essayer un nouveau café', 'photographier le ciel', 'faire un petit vœu', 'réécouter un vieil album', 'acheter des fleurs'],
+          ['veiller tard', 'ressortir les vieilles chicanes', 'le café à jeun', 'les achats impulsifs', 'te chicaner', 'scroller jusqu’à minuit', 'tout remettre à demain', 'trop réfléchir', 'la bouffe trop épicée', 'être dur avec toi-même', 'dire oui quand tu penses non', 't’en faire pour l’opinion des autres']] } }
+  },
+  secret_bunny: {
+    zh: { days: ['{hey}今天是我们认识的第 {days} 天，要记住哦', '{hey}第 {days} 天。我耳朵里的花又多开了一朵'], missed: ['{hey}你 {gap} 天没来了。我写了 {gap} 封信给你', '{hey}{gap} 天……花都等得有点蔫了'],
+      again: ['{hey}今天第二次见面，心跳加速', '{hey}你又来了，今天真好'], first: ['{hey}从今天开始，每天都是纪念日'], named: ['你好呀，我叫{pet}，是很喜欢我的人取的'],
+      daily: { head: '今日情话', fmt: '{0}\n今天适合：{1}',
+        parts: [['你出现的时候，连路灯都亮得刚刚好。', '想把今天的晚霞折起来送你。', '你是我今天最想说晚安的人。', '世界很吵，你很安静，我很喜欢。', '如果想念有声音，你那边一定很吵。', '我把喜欢藏在耳朵里，被你看见了。', '今天的风是甜的，因为路过了你。', '你笑的时候，花会开得快一点。', '想跟你一起慢慢走路。', '有你的日子，都像周五晚上。', '我喜欢你，比昨天多一点，比明天少一点。', '你是我收集过最好看的东西。', '今天也想被你碰一下。', '春天来的时候，我想第一个告诉你。'],
+          ['写一张小纸条', '去看日落', '穿那件好看的衣服', '买一束花', '给喜欢的人发消息', '听一首老情歌', '慢慢吃一顿饭', '拍一张合照', '早点回家', '说一句我想你']] } },
+    en: { days: ['{hey}today is day {days} since we met. Remember it', '{hey}day {days}. Another flower opened in my ear'], missed: ['{hey}you haven’t come in {gap} days. I wrote you {gap} letters', '{hey}{gap} days… the flowers are starting to droop'],
+      again: ['{hey}second time today. My heart’s racing', '{hey}you came back. What a good day'], first: ['{hey}from today on, every day is an anniversary'], named: ['Hi, I’m {pet}. Someone who really likes me picked that name'],
+      daily: { head: 'Today’s love note', fmt: '{0}\nGood day for: {1}',
+        parts: [['When you show up, even the streetlights look just right.', 'I want to fold up tonight’s sunset and give it to you.', 'You’re the one I most want to say goodnight to.', 'The world is loud. You’re quiet. I like that.', 'If missing someone made noise, it’d be loud where you are.', 'I hid my crush in my ears. You found it.', 'The wind is sweet today. It passed by you.', 'Flowers open a little faster when you smile.', 'I want to walk slowly with you.', 'Days with you feel like Friday night.', 'I like you more than yesterday, less than tomorrow.', 'You’re the prettiest thing I’ve ever collected.', 'I hope you tap me again today.', 'When spring comes, I want to tell you first.'],
+          ['writing a little note', 'watching the sunset', 'wearing that nice outfit', 'buying flowers', 'texting someone you like', 'an old love song', 'a slow dinner', 'a photo together', 'going home early', 'saying “I miss you”']] } },
+    fr: { days: ['{hey}aujourd’hui, ça fait {days} jours qu’on se connaît. Souviens-t’en', '{hey}jour {days}. Une autre fleur a éclos dans mon oreille'], missed: ['{hey}t’es pas venu depuis {gap} jours. Je t’ai écrit {gap} lettres', '{hey}{gap} jours… les fleurs commencent à faner'],
+      again: ['{hey}deuxième fois aujourd’hui. Mon cœur s’emballe', '{hey}t’es revenu. Quelle belle journée'], first: ['{hey}à partir d’aujourd’hui, chaque jour est un anniversaire'], named: ['Allô, moi c’est {pet}. Quelqu’un qui m’aime beaucoup a choisi ce nom'],
+      daily: { head: 'Le mot doux du jour', fmt: '{0}\nBon jour pour : {1}',
+        parts: [['Quand t’arrives, même les lampadaires sont parfaits.', 'J’aimerais plier le coucher de soleil et te le donner.', 'C’est à toi que j’ai le plus envie de dire bonne nuit.', 'Le monde est bruyant. Toi, t’es calme. J’aime ça.', 'Si l’ennui faisait du bruit, ce serait bruyant chez vous.', 'J’ai caché mon béguin dans mes oreilles. Tu l’as trouvé.', 'Le vent est sucré aujourd’hui. Il est passé près de toi.', 'Les fleurs s’ouvrent plus vite quand tu souris.', 'J’ai envie de marcher lentement avec toi.', 'Les jours avec toi ressemblent à un vendredi soir.', 'Je t’aime plus qu’hier, moins que demain.', 'T’es la plus belle chose que j’ai collectionnée.', 'J’espère que tu vas me toucher encore aujourd’hui.', 'Quand le printemps arrivera, je veux te le dire en premier.'],
+          ['écrire un petit mot', 'regarder le coucher de soleil', 'porter ton beau kit', 'acheter des fleurs', 'écrire à quelqu’un que t’aimes', 'une vieille chanson d’amour', 'un souper tranquille', 'une photo à deux', 'rentrer tôt', 'dire « tu me manques »']] } }
+  }
+};

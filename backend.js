@@ -53,7 +53,7 @@
         });
       },
       collection: function () {
-        return client.from('cards').select('doll_id, activated_at').then(function (r) {
+        return client.from('cards').select('code, doll_id, activated_at').then(function (r) {
           if (r.error) throw r.error;
           return r.data || [];
         });
@@ -61,6 +61,13 @@
       // 碰一碰：查卡片状态（不用登录）。new = 没激活（不透露是哪只），activated = 已激活
       cardStatus: function (code) {
         return client.rpc('card_status', { p_code: normCode(code) }).then(function (r) {
+          if (r.error) throw r.error;
+          return r.data;
+        });
+      },
+      // 隐藏款取名字（需要先在 Supabase 跑 upgrade-02-secret-extras.sql）
+      nameCard: function (code, pet, me) {
+        return client.rpc('name_card', { p_code: normCode(code), p_pet: pet, p_me: me }).then(function (r) {
           if (r.error) throw r.error;
           return r.data;
         });
@@ -88,6 +95,15 @@
       catch (e) { return { users: {}, session: null, cards: {} }; }
     }
     function save(db) { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* ignore */ } }
+    // 隐藏款编号：同一款按激活时间排第几（演示模式每款只有 3 张卡）
+    function demoRank(db, c) {
+      var doll = demoCards[c];
+      if (!/^secret/.test(doll)) return {};
+      var me = db.cards[c];
+      var no = Object.keys(db.cards).filter(function (k) { var x = db.cards[k]; return x.doll === doll && (x.at < me.at || (x.at === me.at && k <= c)); }).length;
+      var of = Object.keys(demoCards).filter(function (k) { return demoCards[k] === doll; }).length;
+      return { no: no, of: of };
+    }
     var demoCards = {};
     allIds.forEach(function (id) {
       for (var i = 1; i <= 3; i++) demoCards[normCode('DEMO-' + id + '-' + i)] = id;
@@ -139,15 +155,15 @@
         var doll = demoCards[c];
         if (!doll) return Promise.resolve({ status: 'invalid' });
         var used = db.cards[c];
-        if (used) return Promise.resolve(used.by === db.session ? { status: 'already_mine', doll: doll } : { status: 'already_used' });
+        if (used) return Promise.resolve(used.by === db.session ? Object.assign({ status: 'already_mine', doll: doll }, demoRank(db, c)) : { status: 'already_used' });
         db.cards[c] = { by: db.session, doll: doll, at: new Date().toISOString() };
         save(db);
-        return Promise.resolve({ status: 'ok', doll: doll });
+        return Promise.resolve(Object.assign({ status: 'ok', doll: doll }, demoRank(db, c)));
       },
       collection: function () {
         var db = load();
         return Promise.resolve(Object.keys(db.cards).filter(function (c) { return db.cards[c].by === db.session; })
-          .map(function (c) { return { doll_id: db.cards[c].doll, activated_at: db.cards[c].at }; }));
+          .map(function (c) { return { code: c, doll_id: db.cards[c].doll, activated_at: db.cards[c].at }; }));
       },
       cardStatus: function (code) {
         var db = load();
@@ -156,7 +172,18 @@
         if (!doll) return Promise.resolve({ status: 'invalid' });
         var used = db.cards[c];
         if (!used) return Promise.resolve({ status: 'new' });
-        return Promise.resolve({ status: 'activated', doll: doll, mine: !!db.session && used.by === db.session });
+        var mine = !!db.session && used.by === db.session;
+        var out = { status: 'activated', doll: doll, mine: mine };
+        if (/^secret/.test(doll)) Object.assign(out, demoRank(db, c), { since: used.at, pet: used.pet || null, me: mine ? (used.me || null) : null });
+        return Promise.resolve(out);
+      },
+      nameCard: function (code, pet, me) {
+        var db = load(); var c = normCode(code); var used = db.cards[c];
+        if (!db.session) return Promise.resolve({ status: 'not_signed_in' });
+        if (!used || used.by !== db.session || !/^secret/.test(used.doll)) return Promise.resolve({ status: 'denied' });
+        var clean = function (v) { v = String(v || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 20); return v || null; };
+        used.pet = clean(pet); used.me = clean(me); save(db);
+        return Promise.resolve({ status: 'ok', pet: used.pet, me: used.me });
       },
       feedback: function (row) {
         try {
