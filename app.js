@@ -780,7 +780,7 @@
     if (!((res.status === 'ok' || res.status === 'already_mine') && d)) {
       go.hidden = false;
       box.classList.add('is-fail');
-      $('#reveal-stage').innerHTML = '<div class="reveal-fail">🙈</div>';
+      $('#reveal-stage').innerHTML = '<div class="reveal-fail"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg></div>';
       $('#reveal-title').textContent = res.status === 'already_used' ? t('actUsed') : (res.status === 'invalid' ? t('actInvalid') : t('netError'));
       go.textContent = t('close');
       go.onclick = function () { $('#modal-activate').hidden = true; };
@@ -804,7 +804,7 @@
       box.classList.add(sec ? 'is-secret' : 'is-ok');
       if (tier === 'big') box.classList.add('is-big');
       var stage = $('#reveal-stage');
-      stage.innerHTML = (tier === 'big' ? '<div class="rays"></div><span class="crown">👑</span>' : '') +
+      stage.innerHTML = (tier === 'big' ? '<div class="rays"></div><span class="crown"><svg class="ico" aria-hidden="true"><use href="#i-crown"/></svg></span>' : '') +
         (tier === 'small' ? '<div class="rays rays-small"></div>' : '') +
         dollImg(d, 'reveal-img');
       var title = $('#reveal-title');
@@ -823,12 +823,12 @@
       pv.onclick = function () { clearFx(); $('#modal-activate').hidden = true; showTap(res.doll, 'preview'); };
       if (!fresh) return;
       if (tier === 'big') {
-        burst(stage, 40, ['#f7d774', '#ffe9a3', '#fff', '#e0b84a'], ['✦', '★', '✧']);
+        burst(stage, 40, ['#e7c46a', '#f3dc9b', '#fffdf8'], ['✦', '✧', '•']);
         rain(box, 70, ['#f7d774', '#e0b84a', '#fff4c2', '#ffffff', '#c9a227']);
       } else if (tier === 'small') {
-        burst(stage, 34, ['#e7dcff', '#b9a6ff', '#ffffff', '#cfc6e6'], ['✦', '✧', '★']);
+        burst(stage, 30, ['#d9cff0', '#fffdf8', '#bfb2e0'], ['✦', '✧', '•']);
       } else {
-        burst(stage, 26, ['#f4a8a8', '#f7d774', '#9cc4f0', '#b8e0c2', '#ec7c86']);
+        burst(stage, 22, ['#d2566b', '#e7c46a', '#3a2c24', '#e88a9a'], ['✦', '•', '\u2665\uFE0E']);
       }
     }, suspense);
   }
@@ -898,7 +898,7 @@
       stage.insertBefore(rays, stage.firstChild);
       if (sec.tier === 'big') {
         var crown = document.createElement('span');
-        crown.className = 'crown'; crown.textContent = '👑';
+        crown.className = 'crown'; crown.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-crown"/></svg>';
         stage.appendChild(crown);
       }
     }
@@ -911,10 +911,10 @@
     clearTimeout(showTap._t);
     showTap._t = setTimeout(function () {
       if (sec) {
-        burst(stage, sec.tier === 'big' ? 36 : 26, sec.tier === 'big' ? ['#f7d774', '#ffe9a3', '#fff'] : ['#e7dcff', '#b9a6ff', '#fff'], ['✦', '★', '✧']);
+        burst(stage, sec.tier === 'big' ? 36 : 26, sec.tier === 'big' ? ['#e7c46a', '#f3dc9b', '#fffdf8'] : ['#d9cff0', '#fffdf8', '#bfb2e0'], ['✦', '✧', '•']);
         if (sec.tier === 'big') rain(page, 50, ['#f7d774', '#e0b84a', '#fff4c2', '#ffffff']);
       } else {
-        burst(stage, 18, ['#ff8fa3', '#f7d774', '#9cc4f0'], ['💗', '✨', '💛']);
+        burst(stage, 16, ['#d2566b', '#e7c46a', '#3a2c24'], ['\u2665\uFE0E', '✦', '•']);
       }
     }, 750);
   }
@@ -940,7 +940,7 @@
     if (!state.tap) return;
     var doll = $('#tap-doll');
     doll.classList.remove('poked'); void doll.offsetWidth; doll.classList.add('poked');
-    burst($('#tap-stage'), 10, ['#ff8fa3', '#ffb3c1', '#f7d774'], ['💗', '💖', '💛', '✨']);
+    burst($('#tap-stage'), 9, ['#d2566b', '#e88a9a', '#e7c46a'], ['\u2665\uFE0E', '\u2665\uFE0E', '✦']);
     var lines = t('tapHello');
     pokeCount = (pokeCount % (lines.length - 1)) + 1;
     var b = $('#tap-bubble');

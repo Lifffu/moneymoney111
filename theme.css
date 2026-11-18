@@ -1,0 +1,238 @@
+/* ============================================================
+ *  Budoudou 视觉 v2 · 温柔奶油风 + 手作感
+ *  - 三个主色：奶油白 / 深棕 / 莓果红（金色只给隐藏款）
+ *  - 字体：标题 Fraunces（柔和衬线）+ 站酷小薇；正文 Nunito
+ *  - 去掉渐变按钮、跳动动画、粗描边卡片和 emoji
+ *  这个文件放在 style.css 后面加载，只覆盖视觉，不改结构
+ * ============================================================ */
+:root {
+  --bg: #f8f1e6;
+  --paper: #fffcf6;
+  --ink: #3a2c24;
+  --ink-soft: #85735f;
+  --line: #eadfcd;
+  --berry: #c9506a;
+  --berry-dark: #a93f57;
+  --berry-tint: #f8e4e5;
+  --butter: #f1d48a;
+  --night: #2a2438;
+  --gold: #e2bf63;
+  --accent: #f3e3d3;
+  --pink-deep: var(--berry);
+  --yellow: var(--butter);
+  --radius: 22px;
+  --shadow: 0 1px 0 rgba(58, 44, 36, .05), 0 14px 32px -20px rgba(58, 44, 36, .35);
+  --toon-border: 0 solid transparent;
+  --toon-shadow: var(--shadow);
+  --f-display: "Fraunces", "ZCOOL XiaoWei", "Songti SC", "STSong", Georgia, serif;
+  --f-body: "Nunito", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+
+/* ---------- 底色：纸张纹理，不再用格子 ---------- */
+html, body { background: var(--bg); }
+body {
+  font-family: var(--f-body);
+  color: var(--ink);
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+.app { background: transparent; box-shadow: none !important; }
+.ico { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; flex: none; }
+h1, h2, h3, .section-title, .result-name, .tap-name, .quiz-q, .col-head h1, .modal-box h3, .card-title {
+  font-family: var(--f-display);
+  font-variation-settings: "SOFT" 100, "opsz" 72;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+/* ---------- 按钮：实色、安静，不跳 ---------- */
+.btn { font-family: var(--f-body); font-weight: 800; letter-spacing: .01em; transition: transform .15s, background .15s, box-shadow .15s; }
+.btn-primary { background: var(--ink); color: var(--paper); box-shadow: none; }
+.btn-primary:hover { background: #2a1f19; transform: translateY(-1px); }
+.btn-primary:active { box-shadow: none; transform: translateY(1px); }
+.btn-buy, .sticky-buy .btn { background: var(--berry); color: #fff; box-shadow: none; animation: none !important; }
+.btn-buy:hover { background: var(--berry-dark); transform: translateY(-1px); }
+.btn-buy:active { box-shadow: none; transform: translateY(1px); }
+.btn-outline { background: transparent; border: 1.5px solid var(--ink); color: var(--ink); }
+.btn-ghost { color: var(--ink-soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.btn-stack .price, .price { background: rgba(255, 255, 255, .18); }
+.price-old { opacity: .75; }
+.icon-btn { background: var(--paper); box-shadow: none; border: 1px solid var(--line); display: grid; place-items: center; font-size: 18px; color: var(--ink); }
+
+/* ---------- 顶部：语言切换 + 我的图鉴 ---------- */
+.lang-bar, .nav-collection { background: rgba(255, 252, 246, .92); backdrop-filter: blur(6px); border: 1px solid var(--line); box-shadow: 0 6px 18px -12px rgba(58, 44, 36, .4); }
+.lang-globe { color: var(--ink-soft); display: inline-flex; }
+.lang-btn { font-weight: 700; color: var(--ink-soft); }
+.lang-btn.active { background: var(--ink); color: var(--paper); }
+.nav-collection { color: var(--ink); font-weight: 700; }
+.nav-collection:active { box-shadow: none; transform: translateY(1px); }
+.nav-count { background: var(--berry); }
+
+/* ---------- 首页 ---------- */
+.hero-badge { background: none; padding: 0; color: var(--berry); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; }
+.hero-badge::before { content: ""; display: inline-block; width: 18px; height: 1.5px; background: currentColor; vertical-align: middle; margin-right: 8px; }
+.hero h1 { font-size: 40px; line-height: 1.12; font-weight: 600; }
+.hero h1 .brand-name { color: var(--berry); font-style: italic; position: relative; white-space: nowrap; }
+.hero h1 .brand-name::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -.12em; height: .3em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8c9-6 17 4 26-1s17-5 26 0 17 5 26 0 17-5 26 0 9 3 12 1' fill='none' stroke='%23e2bf63' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+}
+.hero-sub { font-size: 15px; color: var(--ink-soft); }
+.hero-stack .doll-img { border: 0; box-shadow: none; border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%; }
+.hero-stack .doll-img:nth-child(2) { border-radius: 52% 48% 46% 54% / 46% 54% 48% 52%; }
+.hero-stack .doll-img:nth-child(3) { border-radius: 50% 50% 54% 46% / 54% 48% 52% 46%; }
+
+/* 小崽卡片：去掉粗描边，小崽站在一团柔和色块上 */
+.doll-img { background: var(--doll-bg, var(--accent)); border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%; }
+.doll-img::after { display: none; }
+.doll-img img { filter: drop-shadow(0 6px 6px rgba(58, 44, 36, .14)); }
+.g-item { background: transparent; border: 0; box-shadow: none; padding: 0 2px; }
+.g-item:hover { transform: translateY(-3px) rotate(-1.2deg); }
+.g-item:nth-child(even):hover { transform: translateY(-3px) rotate(1.2deg); }
+.g-item b { font-family: var(--f-display); font-variation-settings: "SOFT" 100; font-weight: 600; font-size: 15px; margin-top: 8px; }
+.g-item small { color: var(--ink-soft); font-size: 11.5px; letter-spacing: .02em; }
+.section-title { font-size: 26px; }
+.section-sub { color: var(--ink-soft); }
+.section-title + .section-sub::after { content: ""; display: block; width: 90px; height: 10px; margin: 10px auto 0; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M2 8c9-6 17 4 26-1s17-5 26 0 17 5 26 0 17-5 26 0 9 3 12 1' fill='none' stroke='%23c9506a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain; }
+.buy-strip { background: var(--paper); border: 0; box-shadow: var(--shadow); }
+.footer { color: var(--ink-soft); }
+
+/* 隐藏款剪影：深夜色 + 金色问号，去掉呼吸光 */
+.secret-item, .secret-item.is-big { animation: none !important; background: transparent; border: 0; }
+.doll-img.silhouette { background: var(--night); }
+.secret-item.is-big .doll-img.silhouette { background: radial-gradient(circle at 50% 42%, #4a3e2a, var(--night) 72%); }
+.doll-img .q { font-family: var(--f-display); font-style: italic; font-weight: 600; color: var(--gold); text-shadow: none; animation: none; }
+.secret-item.is-big b::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 4px; vertical-align: -2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c99a2e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.1 17.4L3 8.3l5.3 4.2L12 5.2l3.8 7.3L21 8.3l-1.1 9.1c-5.3.4-10.6.4-15.8 0z'/%3E%3C/svg%3E") no-repeat center / contain; animation: none; }
+
+/* ---------- 答题 ---------- */
+.progress { background: var(--line); box-shadow: none; height: 6px; }
+.progress-bar { background: var(--berry); }
+.quiz-card { background: var(--paper); border: 0; box-shadow: var(--shadow); }
+.quiz-num { background: none; padding: 0; color: var(--berry); font-family: var(--f-display); font-style: italic; font-size: 16px; }
+.quiz-q { font-size: 23px; line-height: 1.4; }
+.opt { background: var(--bg); border: 1.5px solid var(--line); box-shadow: none; }
+.opt:hover { border-color: var(--ink-soft); }
+.opt.selected { border-color: var(--berry); background: var(--berry-tint); }
+.opt .opt-key { background: var(--paper); color: var(--ink-soft); font-family: var(--f-display); }
+.opt.selected .opt-key { background: var(--berry); }
+.dot { border-width: 2px; }
+.dot.d0, .dot.d1 { border-color: var(--berry); }
+.dot.d3, .dot.d4 { border-color: #6b87a8; }
+.dot.selected.d0, .dot.selected.d1 { background: var(--berry); }
+.dot.selected.d3, .dot.selected.d4 { background: #6b87a8; }
+.dot.selected { box-shadow: 0 0 0 4px rgba(201, 80, 106, .14); }
+.lik-caps span:first-child { color: var(--berry); }
+.lik-caps span:last-child { color: #6b87a8; }
+.lik-opt[data-k="4"].selected { border-color: #6b87a8; background: #eaf0f6; }
+.lik-opt[data-k="4"].selected .opt-key { background: #6b87a8; }
+.quiz-peek .doll-img { border: 0; box-shadow: none; }
+
+/* 拆盒动画：牛皮纸盒 */
+.box-body { background: #e3cba7; box-shadow: inset 0 -10px 0 rgba(0, 0, 0, .05); }
+.box-body span { color: var(--paper); text-shadow: none; font-family: var(--f-display); font-style: italic; }
+.box-lid { background: #d4b88f; }
+.box-lid::after { border-color: var(--berry); }
+.loading-text { font-family: var(--f-display); font-style: italic; }
+
+/* ---------- 结果页 ---------- */
+.result-head { background: var(--accent); border: 0; box-shadow: none; }
+.result-head::before, .result-head::after { display: none; }
+.result-img-wrap::before { background: radial-gradient(circle, rgba(255, 252, 246, .9), rgba(255, 252, 246, 0) 70%); }
+.result-type { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); font-weight: 700; letter-spacing: .04em; }
+.result-name { font-size: 44px; font-weight: 600; }
+.result-tagline { color: var(--ink-soft); font-style: italic; font-family: var(--f-display); font-size: 16px; }
+.tag { background: rgba(255, 252, 246, .7); border: 0; color: var(--ink-soft); }
+.card { background: var(--paper); border: 0; box-shadow: var(--shadow); }
+.card-title { font-size: 19px; }
+.card-title::before { display: none; }
+.buy-card { background: var(--berry-tint); border: 0; box-shadow: none; }
+.buy-save { color: var(--berry-dark); }
+.dim-labels .on { color: var(--berry); }
+.dim-bar { background: var(--line); height: 8px; }
+.dim-fill { background: var(--berry); }
+.partner .doll-img { border: 0; }
+.partner b { color: var(--berry); }
+.fb { border-top: 1px solid var(--line); }
+.fb-btn { border: 1.5px solid var(--line); box-shadow: none; background: var(--paper); display: inline-flex; align-items: center; gap: 6px; }
+.fb-btn:hover { border-color: var(--ink-soft); }
+.fb-btn .ico { color: var(--berry); }
+.sticky-buy { background: rgba(255, 252, 246, .95); box-shadow: 0 -1px 0 var(--line); }
+.sticky-info img { background: var(--accent); }
+.sticky-info b { color: var(--berry); }
+
+/* ---------- 弹窗 / 表单 ---------- */
+.modal-mask { background: rgba(42, 31, 25, .45); backdrop-filter: blur(2px); }
+.modal-box { background: var(--paper); border-radius: 26px; }
+.modal-close { display: grid; place-items: center; color: var(--ink-soft); }
+.modal-price { color: var(--berry); font-family: var(--f-display); }
+.buy-row { background: var(--bg); }
+.field { border: 1.5px solid var(--line); background: var(--paper); }
+.field:focus { outline: none; border-color: var(--berry); box-shadow: 0 0 0 4px rgba(201, 80, 106, .12); }
+.demo-banner { background: #fbf1d8; border: 1px dashed #d9b766; }
+.auth-pending { background: var(--berry-tint); color: var(--berry-dark); }
+.link-btn, .col-tap-hint { color: var(--berry) !important; }
+.confirm-icon { color: var(--berry); font-size: 46px; animation: none; }
+.toast { background: var(--ink); }
+
+/* 图鉴 */
+.col-head h1 { font-size: 32px; }
+.g-item.missing .doll-img { background: var(--line); }
+.g-item.missing .doll-img img { filter: grayscale(1) opacity(.22); }
+.own-count { background: var(--ink); }
+.secret-tag { background: var(--night); color: var(--gold); }
+.secret-found { background: transparent; color: var(--ink); }
+.secret-found small { color: var(--ink-soft); }
+.secret-found .doll-img { background: var(--night); }
+.secret-found.is-big { box-shadow: none; }
+.secret-found.is-big .doll-img { box-shadow: inset 0 0 0 3px var(--gold); }
+
+/* ---------- 揭晓弹窗 ---------- */
+.reveal-img { border: 0; box-shadow: none; }
+.reveal-fail { color: var(--ink-soft); font-size: 64px; }
+.reveal-box.is-secret { background: var(--night); }
+.reveal-box.is-secret .reveal-img { box-shadow: 0 0 0 3px #cfc3ef; }
+.reveal-box.is-big { background: radial-gradient(circle at 50% 30%, #4a3e2a, #1d1824 75%); }
+.reveal-box.is-big .reveal-img { box-shadow: 0 0 0 3px var(--gold), 0 0 50px rgba(226, 191, 99, .55); }
+.reveal-box h3 { font-size: 24px; }
+.crown { color: var(--gold); font-size: 54px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.crown .ico { stroke-width: 1.4; fill: rgba(226, 191, 99, .25); }
+
+/* ---------- 碰一碰展示页 ---------- */
+.tap-page { background: var(--doll-bg, var(--accent)); }
+.tap-floaters .fl { position: absolute; bottom: -40px; width: 22px; height: 22px; color: rgba(58, 44, 36, .28); animation: floatUp 11s linear infinite; z-index: 1; }
+.tap-floaters .fl:nth-child(1) { left: 6%; animation-delay: 0s; }
+.tap-floaters .fl:nth-child(2) { left: 20%; animation-delay: -3s; width: 16px; }
+.tap-floaters .fl:nth-child(3) { left: 34%; animation-delay: -6s; }
+.tap-floaters .fl:nth-child(4) { left: 50%; animation-delay: -1.5s; width: 28px; }
+.tap-floaters .fl:nth-child(5) { left: 64%; animation-delay: -4.5s; }
+.tap-floaters .fl:nth-child(6) { left: 76%; animation-delay: -7.5s; width: 15px; }
+.tap-floaters .fl:nth-child(7) { left: 86%; animation-delay: -2.2s; }
+.tap-floaters .fl:nth-child(8) { left: 94%; animation-delay: -5.2s; width: 18px; }
+.tap-page.is-secret { background: var(--night); }
+.tap-page.is-big { background: radial-gradient(circle at 50% 35%, #4a3e2a 0%, #1d1824 72%); }
+.tap-page.is-secret .tap-floaters .fl { color: rgba(226, 191, 99, .35); }
+.tap-close { background: var(--paper); border: 1px solid var(--line); box-shadow: none; display: grid; place-items: center; }
+.tap-bubble { border: 1.5px solid var(--ink); box-shadow: none; font-family: var(--f-display); font-weight: 600; }
+.tap-bubble::after { border-top-color: var(--ink); }
+.tap-name { font-size: 46px; font-weight: 600; }
+.tap-title { color: var(--berry); font-family: var(--f-display); font-style: italic; }
+.tap-page.is-big .tap-title, .tap-page.is-big .tap-name { color: var(--gold); }
+.tap-page.is-secret .tap-actions .btn-primary { background: var(--paper); color: var(--ink); box-shadow: none; }
+
+/* 动画只留在关键时刻：拆盒、揭晓、碰一碰。首页小崽漂浮放慢 */
+.hero-stack .doll-img { animation-duration: 6s; }
+
+@media (min-width: 960px) {
+  .hero h1 { font-size: 62px; }
+  .section-title { font-size: 34px; }
+  .quiz-q { font-size: 30px; }
+  .result-name { font-size: 52px; }
+}
+
+/* 中文不用斜体（中文字体没有真斜体，会被硬拉歪） */
+html[lang^="zh"] .hero h1 .brand-name, html[lang^="zh"] .result-tagline, html[lang^="zh"] .tap-title,
+html[lang^="zh"] .quiz-num, html[lang^="zh"] .loading-text { font-style: normal; }
+.hero h1 { margin-bottom: 18px; }
