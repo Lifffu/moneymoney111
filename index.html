@@ -7,7 +7,7 @@
   <meta name="description" content="Plushie personality quiz · Test de personnalité peluche · 小崽人格测试" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Nunito:wght@400;600;700;800&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="theme.css" />
 </head>
@@ -28,21 +28,33 @@
       <symbol id="i-squiggle" viewBox="0 0 120 12"><path d="M2 8c9-6 17 4 26-1s17-5 26 0 17 5 26 0 17-5 26 0 9 3 12 1"/></symbol>
     </defs>
   </svg>
-  <!-- 语言切换：固定在顶部，所有页面都看得到 -->
-  <div class="lang-bar" role="group" aria-label="Language">
-    <span class="lang-globe"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg></span>
-    <button class="lang-btn" data-lang="fr">FR</button>
-    <button class="lang-btn" data-lang="en">EN</button>
-    <button class="lang-btn" data-lang="zh">中文</button>
-  </div>
-  <!-- 我的图鉴 / 账户 -->
-  <button class="nav-collection" id="btn-nav-collection"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg> <span data-i18n="navCollection"></span><b class="nav-count" id="nav-count" hidden></b></button>
+  <!-- 顶部导航：每一页都有 -->
+  <header class="topbar" id="topbar">
+    <button class="logo" data-nav="home" aria-label="Budoudou"><span class="logo-word">budoudou</span></button>
+    <nav class="topnav" id="topnav">
+      <button class="nav-link" data-nav="home" data-i18n="navHome"></button>
+      <button class="nav-link" data-nav="quiz" data-i18n="navQuiz"></button>
+      <button class="nav-link" data-nav="series" data-i18n="navSeries"></button>
+      <button class="nav-link nav-collection" id="btn-nav-collection" data-nav="collection"><span data-i18n="navCollection"></span><b class="nav-count" id="nav-count" hidden></b></button>
+      <button class="nav-link nav-buy" data-nav="buy" data-i18n="navBuy"></button>
+      <div class="lang-bar" role="group" aria-label="Language">
+        <button class="lang-btn" data-lang="fr">FR</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="zh">中文</button>
+      </div>
+    </nav>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </header>
 
   <div class="app">
 
     <!-- ========== 首页 ========== -->
     <section id="page-home" class="page active">
       <header class="hero">
+        <svg class="doodle d1" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>
+        <svg class="doodle d2" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg>
+        <svg class="doodle d3" viewBox="0 0 120 12" aria-hidden="true"><use href="#i-squiggle"/></svg>
+        <svg class="doodle d4" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>
         <div class="hero-text">
           <div class="hero-badge" data-i18n="badge"></div>
           <h1 id="hero-title"></h1>
@@ -55,7 +67,9 @@
         </div>
       </header>
 
-      <section class="section">
+      <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee-track"></div></div>
+
+      <section class="section" id="series">
         <h2 class="section-title" id="gallery-title"></h2>
         <p class="section-sub" data-i18n="gallerySub"></p>
         <div class="gallery" id="gallery"></div>
@@ -261,21 +275,21 @@
 
   <!-- 碰一碰：朋友碰到已激活的贴纸时弹出的可爱动画 -->
   <div class="tap-page" id="tap-page" hidden>
-    <div class="tap-floaters" aria-hidden="true">
-      <svg class="ico fl" aria-hidden="true"><use href="#i-heart"/></svg><svg class="ico fl" aria-hidden="true"><use href="#i-star"/></svg><svg class="ico fl" aria-hidden="true"><use href="#i-heart"/></svg><svg class="ico fl" aria-hidden="true"><use href="#i-cloud"/></svg><svg class="ico fl" aria-hidden="true"><use href="#i-star"/></svg><svg class="ico fl" aria-hidden="true"><use href="#i-heart"/></svg><svg class="ico fl" aria-hidden="true"><use href="#i-star"/></svg><svg class="ico fl" aria-hidden="true"><use href="#i-cloud"/></svg>
-    </div>
+    <div class="tap-floaters" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="lang-bar tap-lang" role="group" aria-label="Language"><button class="lang-btn" data-lang="fr">FR</button><button class="lang-btn" data-lang="en">EN</button><button class="lang-btn" data-lang="zh">中文</button></div>
     <button class="tap-close" id="tap-close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     <div class="tap-inner">
       <p class="tap-pre" id="tap-pre"></p>
       <div class="tap-stage" id="tap-stage">
         <div class="tap-bubble" id="tap-bubble"></div>
-        <button class="tap-doll" id="tap-doll"><img id="tap-img" alt="" /></button>
+        <button class="tap-doll" id="tap-doll"><span class="tap-look" id="tap-look"><span class="tap-act" id="tap-act"><img id="tap-img" alt="" draggable="false" /></span></span></button>
+        <div class="tap-zzz" aria-hidden="true"><b>z</b><b>z</b><b>Z</b></div>
         <div class="tap-shadow"></div>
       </div>
       <p class="tap-poke" id="tap-poke"></p>
       <h2 class="tap-name" id="tap-name"></h2>
       <p class="tap-title" id="tap-title"></p>
-      <p class="tap-extra" id="tap-extra"></p>
+      <p class="tap-extra" id="tap-extra" hidden></p>
       <div class="tap-actions">
         <button class="btn btn-primary" id="tap-quiz" data-i18n="tapQuiz"></button>
         <button class="btn btn-buy" id="tap-buy" data-i18n="tapBuy"></button>
@@ -289,6 +303,7 @@
   <script src="config.js"></script>
   <script src="i18n.js"></script>
   <script src="data.js"></script>
+  <script src="persona.js"></script>
   <script src="backend.js"></script>
   <script src="app.js"></script>
 </body>

@@ -87,6 +87,8 @@
     $$('.brand-name').forEach(function (el) { el.textContent = b; });
     $('#hero-title').innerHTML = esc(t('heroLine1')) + '<br><span class="brand-name">' + esc(b) + '</span>' + esc(t('heroLine2'));
     $('#gallery-title').textContent = t('galleryTitle', { n: Object.keys(DOLLS).length });
+    var mq = t('marquee').map(function (x) { return '<span>' + esc(x) + '</span><i>✦</i>'; }).join('');
+    $('#marquee-track').innerHTML = mq + mq + mq;
     $('#btn-back').setAttribute('aria-label', t('back'));
     $$('.price').forEach(function (el) { el.innerHTML = priceHtml(); el.hidden = !CFG.blindBoxPrice; });
     $('#buy-save').hidden = !onSale();
@@ -101,8 +103,12 @@
   }
 
   /* ---------------- 通用 ---------------- */
+  function setActiveNav(to) {
+    $$('.nav-link').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-nav') === to); });
+  }
   function show(page) {
     state.page = page;
+    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection' }[page]);
     $$('.page').forEach(function (p) { p.classList.remove('active'); });
     $('#page-' + page).classList.add('active');
     window.scrollTo(0, 0);
@@ -737,41 +743,46 @@
   /* ---- 揭晓动画：常规 / 小隐藏 / 大隐藏 三种等级 ---- */
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function rand(a, b) { return a + Math.random() * (b - a); }
-  // 从中心炸开的粒子
-  function burst(host, n, colors, chars) {
+  // 小爱心/星星：从某个点往上飘，左右轻轻晃，不是从正中心炸开
+  function floatUp(host, x, y, n, opt) {
     if (reduceMotion) return;
+    opt = opt || {};
+    var icon = opt.icon || 'i-heart', color = opt.color || '#ff7aa2';
     for (var i = 0; i < n; i++) {
       var el = document.createElement('span');
-      el.className = 'fx-burst';
-      var ang = rand(0, Math.PI * 2), dist = rand(90, 190);
-      el.style.setProperty('--x', Math.cos(ang) * dist + 'px');
-      el.style.setProperty('--y', Math.sin(ang) * dist + 'px');
-      el.style.setProperty('--r', rand(-200, 200) + 'deg');
-      el.style.color = colors[i % colors.length];
-      el.style.background = chars ? 'none' : colors[i % colors.length];
-      if (chars) el.textContent = chars[i % chars.length];
-      el.style.animationDelay = rand(0, 0.15) + 's';
+      el.className = 'fx-up';
+      el.innerHTML = '<svg aria-hidden="true"><use href="#' + (opt.mix && i % 3 === 2 ? 'i-star' : icon) + '"/></svg>';
+      el.style.left = (x + rand(-14, 14)) + 'px';
+      el.style.top = (y + rand(-8, 8)) + 'px';
+      el.style.color = Array.isArray(color) ? color[i % color.length] : color;
+      el.style.setProperty('--dx', rand(-60, 60) + 'px');
+      el.style.setProperty('--dy', -rand(opt.h || 110, (opt.h || 110) + 90) + 'px');
+      el.style.setProperty('--s', rand(.6, 1.15));
+      el.style.setProperty('--r', rand(-25, 25) + 'deg');
+      el.style.animationDuration = rand(1.1, 1.8) * (opt.slow || 1) + 's';
+      el.style.animationDelay = (i * (opt.gap || .07)) + 's';
       host.appendChild(el);
-      setTimeout(function (x) { return function () { x.remove(); }; }(el), 1700);
+      setTimeout(function (x) { return function () { x.remove(); }; }(el), 4200 * (opt.slow || 1));
     }
   }
-  // 从顶部落下的彩纸
-  function rain(host, n, colors) {
+  // 慢慢飘落的金粉（只给隐藏款）
+  function glitter(host, n, colors) {
     if (reduceMotion) return;
     for (var i = 0; i < n; i++) {
       var el = document.createElement('span');
-      el.className = 'fx-rain';
+      el.className = 'fx-glitter';
       el.style.left = rand(0, 100) + '%';
       el.style.background = colors[i % colors.length];
-      el.style.setProperty('--r', rand(360, 1080) + 'deg');
-      el.style.setProperty('--sway', rand(-40, 40) + 'px');
-      el.style.animationDuration = rand(1.8, 3.2) + 's';
-      el.style.animationDelay = rand(0, 1.2) + 's';
+      el.style.setProperty('--sway', rand(-50, 50) + 'px');
+      el.style.setProperty('--sz', rand(3, 7) + 'px');
+      el.style.animationDuration = rand(3.5, 6) + 's';
+      el.style.animationDelay = rand(0, 2.5) + 's';
       host.appendChild(el);
-      setTimeout(function (x) { return function () { x.remove(); }; }(el), 4800);
+      setTimeout(function (x) { return function () { x.remove(); }; }(el), 9000);
     }
   }
-  function clearFx() { $$('#reveal-box .fx-burst, #reveal-box .fx-rain').forEach(function (e) { e.remove(); }); }
+  function clearFx() { $$('#reveal-box .fx-up, #reveal-box .fx-glitter').forEach(function (e) { e.remove(); }); }
+  function stagePoint(stage) { return { x: stage.clientWidth / 2, y: stage.clientHeight * 0.62 }; }
 
   function finishReveal(res) {
     var box = $('#reveal-box');
@@ -804,13 +815,11 @@
       box.classList.add(sec ? 'is-secret' : 'is-ok');
       if (tier === 'big') box.classList.add('is-big');
       var stage = $('#reveal-stage');
-      stage.innerHTML = (tier === 'big' ? '<div class="rays"></div><span class="crown"><svg class="ico" aria-hidden="true"><use href="#i-crown"/></svg></span>' : '') +
-        (tier === 'small' ? '<div class="rays rays-small"></div>' : '') +
-        dollImg(d, 'reveal-img');
+      stage.innerHTML = (sec ? '<div class="halo halo-' + tier + '"></div>' : '') + dollImg(d, 'reveal-img');
       var title = $('#reveal-title');
       title.textContent = !fresh ? t('actMine') : tier === 'big' ? t('actOkBig') : tier === 'small' ? t('actOkSmall') : t('actOk');
       title.classList.remove('slam'); void title.offsetWidth; if (fresh && sec) title.classList.add('slam');
-      $('#reveal-name').textContent = L(d.name) + ' · ' + L(d.title);
+      $('#reveal-name').innerHTML = (sec ? '<span class="tier-badge tier-' + tier + '">' + esc(secretTierLabel(sec)) + '</span>' : '') + esc(L(d.name) + ' · ' + L(d.title));
       var odds = sec && CFG.secretOdds && CFG.secretOdds[res.doll];
       $('#reveal-sub').textContent = fresh ? (odds ? t('rarityLine', { o: odds }) : t('actAdded')) : '';
       go.hidden = false;
@@ -822,13 +831,15 @@
       pv.hidden = false;
       pv.onclick = function () { clearFx(); $('#modal-activate').hidden = true; showTap(res.doll, 'preview'); };
       if (!fresh) return;
+      var p = stagePoint(stage);
       if (tier === 'big') {
-        burst(stage, 40, ['#e7c46a', '#f3dc9b', '#fffdf8'], ['✦', '✧', '•']);
-        rain(box, 70, ['#f7d774', '#e0b84a', '#fff4c2', '#ffffff', '#c9a227']);
+        floatUp(stage, p.x, p.y, 14, { icon: 'i-star', color: ['#ffc83d', '#fff1b8', '#ffffff'], gap: .12, slow: 1.4, h: 150 });
+        glitter(box, 46, ['#ffd84d', '#fff1b8', '#ffffff', '#ffc83d']);
       } else if (tier === 'small') {
-        burst(stage, 30, ['#d9cff0', '#fffdf8', '#bfb2e0'], ['✦', '✧', '•']);
+        floatUp(stage, p.x, p.y, 10, { icon: 'i-star', color: ['#d9cff0', '#ffffff', '#ffd84d'], gap: .12, slow: 1.2, h: 130 });
+        glitter(box, 22, ['#e7dcff', '#ffffff']);
       } else {
-        burst(stage, 22, ['#d2566b', '#e7c46a', '#3a2c24', '#e88a9a'], ['✦', '•', '\u2665\uFE0E']);
+        floatUp(stage, p.x, p.y, 8, { color: ['#ff7aa2', '#ffd84d'], mix: true, gap: .1 });
       }
     }, suspense);
   }
@@ -882,41 +893,93 @@
   }
 
   // mode: friend（朋友碰到）/ mine（主人自己碰）/ preview（主人在图鉴里预览）
+  // 每只的台词和动作在 persona.js
+  var tapT = {};
+  function persona(id) {
+    var P = window.PERSONAS || {};
+    var p = P[id] || P.dog;
+    return { move: p.move, heart: p.heart, sparkle: p.sparkle, say: p[state.lang] || p.en };
+  }
+  function tapClearTimers() { Object.keys(tapT).forEach(function (k) { clearTimeout(tapT[k]); }); tapT = {}; }
+  function say(text, hold) {
+    var b = $('#tap-bubble');
+    b.textContent = text;
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop', 'shown');
+    clearTimeout(tapT.bubble);
+    if (hold !== true) tapT.bubble = setTimeout(function () { b.classList.remove('shown', 'pop'); }, 4200);
+  }
+  function act(name) {
+    var a = $('#tap-act');
+    a.className = 'tap-act';
+    void a.offsetWidth;
+    a.classList.add('do-' + name);
+  }
+  function tapHearts(x, y, n, slow) {
+    var st = state.tap; if (!st) return;
+    var p = persona(st.id);
+    floatUp($('#tap-stage'), x, y, n, p.sparkle
+      ? { icon: 'i-star', color: [p.heart, '#ffd84d', '#ffffff'], mix: false, slow: slow }
+      : { color: [p.heart, p.heart, '#ffd84d'], mix: true, slow: slow });
+  }
+  // 没人理它：隔几秒自己做点小动作，偶尔自言自语；太久没人理就睡着
+  function tapScheduleIdle() {
+    clearTimeout(tapT.idle); clearTimeout(tapT.sleep);
+    var st = state.tap; if (!st || st.asleep) return;
+    tapT.idle = setTimeout(function () {
+      if (!state.tap || state.tap.asleep) return;
+      var p = persona(state.tap.id);
+      var look = ['l', 'r', 'up'][Math.floor(Math.random() * 3)];
+      if (Math.random() < .5) act('look-' + look); else act('idle');
+      if (Math.random() < .45) say(p.say.idle[Math.floor(Math.random() * p.say.idle.length)]);
+      tapScheduleIdle();
+    }, rand(4200, 7500));
+    tapT.sleep = setTimeout(tapSleep, 16000 - (Date.now() - st.lastTouch) );
+  }
+  function tapSleep() {
+    var st = state.tap; if (!st) return;
+    if (Date.now() - st.lastTouch < 15000) { tapScheduleIdle(); return; }
+    st.asleep = true;
+    clearTimeout(tapT.idle);
+    $('#tap-page').classList.add('asleep');
+    $('#tap-act').className = 'tap-act';
+    say(persona(st.id).say.sleep, true);
+  }
+  function tapWake() {
+    var st = state.tap;
+    st.asleep = false;
+    $('#tap-page').classList.remove('asleep');
+    act('startle');
+    say(persona(st.id).say.wake);
+  }
   function showTap(id, mode) {
     var d = ALL[id];
     var sec = SECRETS[id];
-    state.tap = { id: id, mode: mode };
+    tapClearTimers();
+    var p0 = (window.PERSONAS || {})[id] || {};
+    state.tap = { id: id, mode: mode, pokes: 0, taps: [], lastTouch: Date.now(), asleep: false, rub: 0 };
     var page = $('#tap-page');
     page.style.setProperty('--doll-bg', d.color);
-    page.className = 'tap-page' + (sec ? ' is-secret' + (sec.tier === 'big' ? ' is-big' : '') : '');
+    page.className = 'tap-page mv-' + (p0.move || 'hop') + (sec ? ' is-secret' + (sec.tier === 'big' ? ' is-big' : '') : '');
+    $('#tap-act').className = 'tap-act';
+    $('#tap-look').style.cssText = '';
+    $('#tap-bubble').classList.remove('shown', 'pop');
+    $$('#tap-stage .fx-up, #tap-page .fx-glitter').forEach(function (e) { e.remove(); });
     renderTapTexts();
-    var stage = $('#tap-stage');
-    $$('#tap-stage .rays, #tap-stage .crown, #tap-stage .fx-burst').forEach(function (e) { e.remove(); });
-    if (sec) {
-      var rays = document.createElement('div');
-      rays.className = 'rays' + (sec.tier === 'big' ? '' : ' rays-small');
-      stage.insertBefore(rays, stage.firstChild);
-      if (sec.tier === 'big') {
-        var crown = document.createElement('span');
-        crown.className = 'crown'; crown.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-crown"/></svg>';
-        stage.appendChild(crown);
-      }
-    }
     $('#tap-img').src = d.img;
     $('#tap-img').alt = L(d.name);
     page.hidden = false;
     document.body.classList.add('tap-open');
     // 重新播放入场动画
     page.classList.remove('play'); void page.offsetWidth; page.classList.add('play');
-    clearTimeout(showTap._t);
-    showTap._t = setTimeout(function () {
-      if (sec) {
-        burst(stage, sec.tier === 'big' ? 36 : 26, sec.tier === 'big' ? ['#e7c46a', '#f3dc9b', '#fffdf8'] : ['#d9cff0', '#fffdf8', '#bfb2e0'], ['✦', '✧', '•']);
-        if (sec.tier === 'big') rain(page, 50, ['#f7d774', '#e0b84a', '#fff4c2', '#ffffff']);
-      } else {
-        burst(stage, 16, ['#d2566b', '#e7c46a', '#3a2c24'], ['\u2665\uFE0E', '✦', '•']);
-      }
-    }, 750);
+    tapT.hello = setTimeout(function () {
+      if (!state.tap) return;
+      var pp = persona(id);
+      say(mode === 'friend' ? pp.say.hi : pp.say.mine);
+      var stg = $('#tap-stage'), pt = stagePoint(stg);
+      tapHearts(pt.x, pt.y - 40, sec ? 8 : 5, 1.3);
+      if (sec) glitter(page, sec.tier === 'big' ? 40 : 20, sec.tier === 'big' ? ['#ffd84d', '#fff1b8', '#ffffff'] : ['#e7dcff', '#ffffff']);
+      tapScheduleIdle();
+    }, 1000);
   }
   function renderTapTexts() {
     if (!state.tap) return;
@@ -924,29 +987,93 @@
     $('#tap-pre').textContent = mode === 'friend' ? t('tapPre') : (mode === 'mine' ? t('tapMine') : t('tapPreviewNote'));
     $('#tap-name').textContent = L(d.name);
     $('#tap-title').textContent = L(d.title) + ' · ' + L(d.tagline);
-    $('#tap-extra').textContent = sec ? (sec.tier === 'big' ? t('tapSecretBig') : t('tapSecretSmall')) : '';
+    var ex = $('#tap-extra');
+    ex.hidden = !sec;
+    if (sec) {
+      var odds = CFG.showOdds && CFG.secretOdds && CFG.secretOdds[state.tap.id];
+      ex.className = 'tap-extra tier-badge tier-' + sec.tier;
+      ex.textContent = secretTierLabel(sec) + (odds ? ' · ' + odds : '');
+    }
     $('#tap-poke').textContent = t('tapPoke');
-    $('#tap-bubble').textContent = t('tapHello')[0].replace('{name}', L(d.name));
+    if ($('#tap-bubble').classList.contains('shown')) $('#tap-bubble').textContent = persona(state.tap.id).say[mode === 'friend' ? 'hi' : 'mine'];
   }
   function hideTap() {
+    tapClearTimers();
     $('#tap-page').hidden = true;
+    $('#tap-page').classList.remove('asleep');
     document.body.classList.remove('tap-open');
-    $$('#tap-page .fx-rain, #tap-stage .fx-burst').forEach(function (e) { e.remove(); });
+    $$('#tap-page .fx-glitter, #tap-stage .fx-up').forEach(function (e) { e.remove(); });
     state.tap = null;
   }
-  // 戳一戳：小崽缩一下、冒爱心、换一句话
-  var pokeCount = 0;
-  function pokeDoll() {
-    if (!state.tap) return;
-    var doll = $('#tap-doll');
-    doll.classList.remove('poked'); void doll.offsetWidth; doll.classList.add('poked');
-    burst($('#tap-stage'), 9, ['#d2566b', '#e88a9a', '#e7c46a'], ['\u2665\uFE0E', '\u2665\uFE0E', '✦']);
-    var lines = t('tapHello');
-    pokeCount = (pokeCount % (lines.length - 1)) + 1;
-    var b = $('#tap-bubble');
-    b.textContent = lines[pokeCount].replace('{name}', L(ALL[state.tap.id].name));
-    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-    if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) { /* ignore */ } }
+  // 戳一戳：每只有自己的反应和台词；狂戳会晕；摸（按住来回蹭）会害羞
+  function pokeDoll(x, y) {
+    var st = state.tap; if (!st) return;
+    var p = persona(st.id);
+    var now = Date.now();
+    st.lastTouch = now;
+    st.taps = st.taps.filter(function (t0) { return now - t0 < 1800; }).concat(now);
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* ignore */ } }
+    if (st.asleep) { tapWake(); tapScheduleIdle(); return; }
+    if (st.taps.length >= 6) {
+      st.taps = [];
+      act('dizzy'); say(p.say.spam);
+      tapScheduleIdle(); return;
+    }
+    act('poke');
+    tapHearts(x, y, 3);
+    var lines = p.say.pokes;
+    say(lines[st.pokes % lines.length]);
+    st.pokes++;
+    tapScheduleIdle();
+  }
+  function petDoll(x, y) {
+    var st = state.tap; if (!st) return;
+    st.lastTouch = Date.now();
+    if (st.asleep) { tapWake(); }
+    act('pet');
+    tapHearts(x, y, 5, 1.5);
+    say(persona(st.id).say.pet);
+    if (navigator.vibrate) { try { navigator.vibrate([8, 40, 8]); } catch (e) { /* ignore */ } }
+    tapScheduleIdle();
+  }
+  // 手指 / 鼠标在页面上移动时，小崽会稍微朝那边看
+  function tapLook(e) {
+    var st = state.tap; if (!st || st.asleep || reduceMotion) return;
+    var r = $('#tap-doll').getBoundingClientRect();
+    var dx = (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2);
+    var dy = (e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2);
+    dx = Math.max(-1, Math.min(1, dx)); dy = Math.max(-1, Math.min(1, dy));
+    $('#tap-look').style.transform = 'translate(' + (dx * 10).toFixed(1) + 'px,' + (dy * 6).toFixed(1) + 'px) rotate(' + (dx * 7).toFixed(1) + 'deg)';
+  }
+  function bindTapDoll() {
+    var doll = $('#tap-doll'), down = null;
+    function local(e) { var r = $('#tap-stage').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    doll.addEventListener('pointerdown', function (e) {
+      down = { x: e.clientX, y: e.clientY, dist: 0, petted: false, t: Date.now() };
+      try { doll.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    doll.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      down.dist += Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y);
+      down.x = e.clientX; down.y = e.clientY;
+      if (state.tap) state.tap.lastTouch = Date.now();
+      if (down.dist > 220 && !down.petted) { down.petted = true; var q = local(e); petDoll(q.x, q.y); }
+      else if (down.petted && down.dist > 220 + 260) { down.dist = 220; var q2 = local(e); tapHearts(q2.x, q2.y, 2, 1.5); }
+    });
+    function up(e) {
+      if (!down) return;
+      var wasPet = down.petted || down.dist > 40;
+      down = null;
+      if (!wasPet) { var q = local(e); pokeDoll(q.x, q.y); }
+    }
+    doll.addEventListener('pointerup', up);
+    doll.addEventListener('pointercancel', function () { down = null; });
+    // 键盘：回车 / 空格 也能戳
+    doll.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); var p = stagePoint($('#tap-stage')); pokeDoll(p.x, p.y - 40); }
+    });
+    doll.addEventListener('click', function (e) { e.preventDefault(); });
+    $('#tap-page').addEventListener('pointermove', tapLook);
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -966,9 +1093,29 @@
       if (btn) answer(Number(btn.getAttribute('data-k')));
     });
     $('#btn-share').addEventListener('click', makeShareCard);
-    $('#btn-nav-collection').addEventListener('click', function () { hideTap(); openCollection(); });
+    // 顶部导航
+    function closeMenu() { $('#topbar').classList.remove('menu-open'); $('#menu-toggle').setAttribute('aria-expanded', 'false'); }
+    $('#menu-toggle').addEventListener('click', function () {
+      var open = !$('#topbar').classList.contains('menu-open');
+      $('#topbar').classList.toggle('menu-open', open);
+      this.setAttribute('aria-expanded', String(open));
+    });
+    $$('[data-nav]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var to = el.getAttribute('data-nav');
+        closeMenu();
+        hideTap();
+        $$('.modal').forEach(function (m) { m.hidden = true; });
+        if (to === 'home') { show('home'); }
+        else if (to === 'quiz') { startQuiz(); }
+        else if (to === 'series') { show('home'); setTimeout(function () { $('#series').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); }
+        else if (to === 'collection') { openCollection(); }
+        else if (to === 'buy') { openBuy('box'); }
+        setActiveNav(to);
+      });
+    });
     $('#tap-close').addEventListener('click', hideTap);
-    $('#tap-doll').addEventListener('click', pokeDoll);
+    bindTapDoll();
     $('#tap-quiz').addEventListener('click', function () { hideTap(); startQuiz(); });
     $('#tap-buy').addEventListener('click', function () { openBuy('box'); });
     $('#tap-all').addEventListener('click', function () { hideTap(); show('home'); setTimeout(function () { $('#gallery').scrollIntoView({ behavior: 'smooth' }); }, 50); });
@@ -1070,4 +1217,7 @@
   // 预览某只小崽的结果页：index.html?doll=fox
   var m = /[?&]doll=([a-z]+)/i.exec(location.search);
   if (m && DOLLS[m[1].toLowerCase()]) renderResult(m[1].toLowerCase(), null);
+  // 预览碰一碰画面：index.html?tap=fox （隐藏款：?tap=secret_sheep）
+  var tp = /[?&]tap=([a-z_]+)/i.exec(location.search);
+  if (tp && ALL[tp[1].toLowerCase()]) showTap(tp[1].toLowerCase(), 'friend');
 })();

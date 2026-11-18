@@ -17,9 +17,9 @@ window.SHOP_CONFIG = {
 
   // 盲盒说明（显示在购买按钮上方）
   blindBoxNote: {
-    zh: '全系列 17 款：14 款常规 + 3 款隐藏 · 你会抽到哪一只？',
-    en: '17 in the series: 14 regular + 3 secret editions — which one will you get?',
-    fr: '17 dans la série : 14 modèles + 3 éditions secrètes — lequel vas-tu recevoir ?'
+    zh: '一共 17 只，其中 3 只是隐藏款。拆到哪只，看运气。',
+    en: '17 in total, 3 of them secret. Which one you get is down to luck.',
+    fr: '17 en tout, dont 3 secrètes. Laquelle tu reçois ? Question de chance.'
   },
 
   // ---------- 隐藏款概率 ----------
@@ -59,8 +59,8 @@ window.SHOP_CONFIG = {
 
   // 下单小提示（显示在购买弹窗里）
   orderTip: {
-    zh: '下单时备注你的测试结果（例如「白松露」），有小惊喜哦～',
-    en: 'Mention your quiz result (e.g. “White Truffle”) in your order for a little surprise!',
-    fr: 'Indique ton résultat (ex. « Truffe Blanche ») dans ta commande pour une petite surprise !'
+    zh: '下单时写一下你测出来是哪只（比如「白松露」），会有个小惊喜。',
+    en: 'Put your quiz result in the order note (like “White Truffle”) and we’ll add a little surprise.',
+    fr: 'Indique ton résultat dans la commande (genre « Truffe Blanche ») et on ajoutera une petite surprise.'
   }
 };

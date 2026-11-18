@@ -33,197 +33,197 @@ window.DOLLS = {
     img: 'images/dog.webp', profile: [1, -1, -1, -1], color: '#cfe1f7', partner: 'siamese',
     name: { zh: '白松露', en: 'White Truffle', fr: 'Truffe Blanche' },
     title: { zh: '灵感家', en: 'The Spark', fr: 'L\'Étincelle' },
-    tagline: { zh: '走到哪里，哪里就有欢呼声', en: 'Wherever you go, the party follows', fr: 'Partout où tu vas, la fête suit' },
+    tagline: { zh: '群聊里那个永远在线的人', en: 'The one who’s always online in the group chat', fr: 'Toujours en ligne dans le groupe de discussion' },
     keywords: { zh: ['热情', '好奇', '创意', '善于社交'], en: ['Warm', 'Curious', 'Creative', 'Sociable'], fr: ['Chaleureux', 'Curieux', 'Créatif', 'Sociable'] },
     desc: {
-      zh: '你就像那颗圆滚滚的黑鼻头，永远在嗅新鲜事。脑子里每天都有一百个点子在开派对，看到喜欢的人和事眼睛会发光。你的热情很有感染力，朋友们难过的时候总想来找你“充个电”。',
-      en: 'Like that round little black nose, you’re always sniffing out something new. A hundred ideas throw a party in your head every day, and your eyes light up around the people and things you love. Your energy is contagious — friends come to you when they need a recharge.',
-      fr: 'Comme ce petit nez noir tout rond, tu flaires toujours la nouveauté. Cent idées font la fête dans ta tête chaque jour, et tes yeux brillent devant ce que tu aimes. Ton enthousiasme est contagieux : tes amis viennent te voir quand ils ont besoin de recharger leurs batteries.'
+      zh: '群聊冷了，是你把它捞起来的。你一天能冒出十个计划，真做完的大概一个半，但谁在乎，好玩就行。你对喜欢的东西会一头扎进去，对喜欢的人也是。朋友心情不好，第一个想找的通常是你。',
+      en: 'When the group chat goes quiet, you’re the one who brings it back. You come up with ten plans a day and finish maybe one and a half, but honestly, the fun was in the planning. You dive headfirst into the things you like, and the people too. When a friend has a rough day, you’re usually the first one they text.',
+      fr: 'Quand le groupe de discussion meurt, c’est toi qui le ressuscites. T’as dix plans par jour, t’en finis peut-être un et demi, mais bon, le fun était dans le plan. Tu plonges tête première dans ce que t’aimes, et dans les gens aussi. Quand un ami file pas, c’est souvent à toi qu’il écrit en premier.'
     },
-    pros: { zh: ['超强感染力', '创意无限', '真诚待人'], en: ['Contagious joy', 'Endless creativity', 'Genuine'], fr: ['Joie contagieuse', 'Créativité sans fin', 'Sincère'] },
-    cons: { zh: ['三分钟热度', '计划总在变'], en: ['Short attention span', 'Plans always change'], fr: ['Vite lassé', 'Plans qui changent sans cesse'] }
+    pros: { zh: ['冷场救星', '点子多到用不完', '真心，不装'], en: ['Fixes any awkward silence', 'Never out of ideas', 'Real, no act'], fr: ['Brise n’importe quel malaise', 'Jamais à court d’idées', 'Vrai, pas de façade'] },
+    cons: { zh: ['三分钟热度', '计划改得比天气还快'], en: ['Hobbies last about a week', 'Plans change faster than the weather'], fr: ['Passions d’une semaine', 'Plans qui changent plus vite que la météo'] },
   },
   panda: {
     img: 'images/panda.webp', profile: [1, -1, -1, 1], color: '#e0dcf6', partner: 'duck',
     name: { zh: '芝麻', en: 'Sesame', fr: 'Sésame' },
     title: { zh: '领航者', en: 'The Guide', fr: 'Le Guide' },
-    tagline: { zh: '天生自带聚光灯，也愿意为你点亮一盏', en: 'Born in the spotlight — and happy to share it', fr: 'Né sous les projecteurs, et heureux de les partager' },
+    tagline: { zh: '朋友圈里那个“家长”', en: 'The friend group’s unofficial parent', fr: 'Le parent officieux de la gang' },
     keywords: { zh: ['领导力', '温暖', '感召力', '乐观'], en: ['Leader', 'Warm', 'Inspiring', 'Optimistic'], fr: ['Leader', 'Chaleureux', 'Inspirant', 'Optimiste'] },
     desc: {
-      zh: '你是朋友圈里的国宝级人物，走到哪都被围着。你很会照顾大家的情绪，也乐于带着大家一起变好。肚子上的满天星，就是你想送给每个人的鼓励。',
-      en: 'You’re a national treasure in your friend group — people gather wherever you go. You’re great at reading the room and love helping everyone grow. The stars on your tummy are the encouragement you want to give to everyone.',
-      fr: 'Tu es un vrai trésor national dans ton groupe d’amis : tout le monde se rassemble autour de toi. Tu sens l’ambiance et tu aimes aider chacun à grandir. Les étoiles sur ton ventre, ce sont les encouragements que tu offres à tous.'
+      zh: '聚餐是你订的位，生日是你记的，谁最近不对劲，也是你先发现的。你喜欢看身边的人一点点变好，为此愿意多操一份心。只是你照顾了所有人，常常忘了问自己累不累。',
+      en: 'You booked the restaurant, you remembered the birthday, and you were the first to notice someone was off. You like watching the people around you get a little better, and you’ll worry a bit extra to make that happen. You just forget to check whether you’re tired too.',
+      fr: 'C’est toi qui as réservé le resto, toi qui as pensé à la fête, toi qui as remarqué que quelqu’un allait pas bien. T’aimes voir les gens autour de toi aller un peu mieux, et t’es prêt à t’inquiéter un peu plus pour ça. Tu oublies juste de vérifier si toi, t’es fatigué.'
     },
-    pros: { zh: ['超会鼓励人', '有号召力', '真心为别人好'], en: ['Great motivator', 'Natural leader', 'Truly cares'], fr: ['Super motivateur', 'Leader né', 'Se soucie vraiment des autres'] },
-    cons: { zh: ['总把别人放第一', '不太会说“不”'], en: ['Always puts others first', 'Can’t say “no”'], fr: ['Pense aux autres avant soi', 'N’arrive pas à dire « non »'] }
+    pros: { zh: ['看得出谁不开心', '一句话能让人振作', '说到做到'], en: ['Notices when someone’s down', 'Knows what to say', 'Follows through'], fr: ['Voit quand quelqu’un file pas', 'Trouve les bons mots', 'Tient parole'] },
+    cons: { zh: ['总把自己排最后', '“不”字很难说出口'], en: ['Puts themselves last', 'Can’t say no'], fr: ['Se met toujours en dernier', 'Incapable de dire non'] },
   },
   siamese: {
     img: 'images/siamese.webp', profile: [-1, -1, -1, 1], color: '#e8dccf', partner: 'dog',
     name: { zh: '摩卡', en: 'Mocha', fr: 'Moka' },
     title: { zh: '洞察者', en: 'The Seer', fr: 'Le Visionnaire' },
-    tagline: { zh: '一眼看穿，却温柔地不说破', en: 'Sees right through you — and kindly keeps it quiet', fr: 'Voit tout, mais le garde gentiment pour soi' },
+    tagline: { zh: '话不多，但什么都看在眼里', en: 'Doesn’t say much. Notices everything.', fr: 'Parle peu. Remarque tout.' },
     keywords: { zh: ['洞察力', '神秘感', '有原则', '深度思考'], en: ['Insightful', 'Mysterious', 'Principled', 'Deep thinker'], fr: ['Perspicace', 'Mystérieux', 'A des principes', 'Penseur profond'] },
     desc: {
-      zh: '那双清澈的蓝眼睛，好像能看透人心。你话不多，但每一句都说到点子上。你有自己坚定的信念，愿意默默为在乎的人付出，是朋友眼中最靠谱的“树洞”。',
-      en: 'Those clear blue eyes seem to read people’s hearts. You don’t talk much, but every word hits the mark. You hold strong beliefs, quietly give your all for the people you care about, and you’re the friend everyone trusts with their secrets.',
-      fr: 'Ces yeux bleus limpides semblent lire dans les cœurs. Tu parles peu, mais chaque mot vise juste. Tu as des convictions solides, tu te donnes en silence pour ceux que tu aimes, et tu es l’ami à qui l’on confie tous ses secrets.'
+      zh: '你话不多，但别人一开口，你大概就知道他想说什么。你对人挑，熟起来慢，可一旦认定了，就是很多年。你心里有一套很清楚的对错，世界不按这套来的时候，你会有点失望。',
+      en: 'You don’t talk much, but you usually know where someone’s going before they finish the sentence. You’re picky about people and slow to warm up, but once you’re in, it’s for years. You carry a clear sense of right and wrong, and when the world ignores it, it gets to you.',
+      fr: 'Tu parles peu, mais tu sais souvent où quelqu’un s’en va avant qu’il finisse sa phrase. T’es difficile avec le monde et lent à t’ouvrir, mais une fois que c’est fait, c’est pour des années. T’as un sens très clair du bien et du mal, et quand le monde l’ignore, ça te décourage.'
     },
-    pros: { zh: ['洞察人心', '有远见', '值得信赖'], en: ['Reads people well', 'Visionary', 'Trustworthy'], fr: ['Lit dans les cœurs', 'Visionnaire', 'Digne de confiance'] },
-    cons: { zh: ['想太多', '不轻易敞开心扉'], en: ['Overthinks', 'Slow to open up'], fr: ['Réfléchit trop', 'Lent à s’ouvrir'] }
+    pros: { zh: ['直觉准得吓人', '很会听人说话', '对朋友特别长情'], en: ['Scarily good intuition', 'A real listener', 'Loyal for years'], fr: ['Intuition troublante', 'Sait vraiment écouter', 'Fidèle pour des années'] },
+    cons: { zh: ['半夜想太多', '很难跟人交心'], en: ['Overthinks at 2 a.m.', 'Hard to open up'], fr: ['Réfléchit trop à 2 h du matin', 'Difficile à approcher'] },
   },
   husky: {
     img: 'images/husky.webp', profile: [1, -1, 1, -1], color: '#dfe5ee', partner: 'fox',
     name: { zh: '伯爵灰', en: 'Earl Grey', fr: 'Earl Grey' },
     title: { zh: '挑战者', en: 'The Maverick', fr: 'L\'Audacieux' },
-    tagline: { zh: '规则？那是用来挑战的', en: 'Rules? Those are just suggestions', fr: 'Des règles ? Ce sont juste des suggestions' },
+    tagline: { zh: '“谁规定的？”', en: '“Says who?”', fr: '« Qui a dit ça ? »' },
     keywords: { zh: ['点子多', '行动力', '善辩', '精力充沛'], en: ['Inventive', 'Action-driven', 'Quick debater', 'Energetic'], fr: ['Inventif', 'Passe à l’action', 'Bon débatteur', 'Énergique'] },
     desc: {
-      zh: '你精力旺盛、反应超快，永远在找下一件好玩的事。别人还在犹豫，你已经冲出去了。你爱抬杠但不记仇，喜欢挑战一切“本来就该这样”的事——拆家，只是你探索世界的方式。',
-      en: 'Full of energy and lightning-fast, you’re always hunting for the next fun thing. While others hesitate, you’re already out the door. You love a good argument but never hold a grudge, and you challenge every “that’s just how it is” — wrecking the house is simply how you explore the world.',
-      fr: 'Plein d’énergie et vif comme l’éclair, tu cherches toujours la prochaine aventure. Pendant que les autres hésitent, tu es déjà parti. Tu adores argumenter mais tu ne gardes jamais rancune, et tu remets en question chaque « c’est comme ça » : mettre la maison sens dessus dessous, c’est ta façon d’explorer le monde.'
+      zh: '别人说“一直都是这么做的”，你第一反应是：为什么？你爱抬杠，不是为了赢，是觉得吵着吵着就能吵出新东西。点子来得快，耐心走得也快，重复的事会让你坐立难安。',
+      en: 'When someone says “that’s how it’s always been done,” your first thought is: why? You argue for fun, not to win, but because good ideas tend to fall out of a decent argument. Ideas come fast, patience leaves fast, and anything repetitive makes you restless.',
+      fr: 'Quand quelqu’un dit « on a toujours fait comme ça », ta première pensée c’est : pourquoi ? T’argumentes pour le plaisir, pas pour gagner, mais parce que les bonnes idées sortent souvent d’un bon débat. Les idées arrivent vite, la patience repart vite, et la routine te rend fou.'
     },
-    pros: { zh: ['反应快', '胆子大', '超有梗'], en: ['Quick thinker', 'Fearless', 'Hilarious'], fr: ['Esprit vif', 'Intrépide', 'Hilarant'] },
-    cons: { zh: ['坐不住', '偶尔嘴比脑子快'], en: ['Can’t sit still', 'Mouth sometimes beats brain'], fr: ['Ne tient pas en place', 'Parle parfois avant de réfléchir'] }
+    pros: { zh: ['反应快', '敢试新东西', '嘴上功夫一流'], en: ['Quick on your feet', 'Not afraid to try', 'Wins most debates'], fr: ['Vif d’esprit', 'Ose essayer', 'Gagne presque tous les débats'] },
+    cons: { zh: ['坐不住', '嘴比脑子快'], en: ['Can’t sit still', 'Mouth sometimes beats brain'], fr: ['Tient pas en place', 'La bouche va plus vite que la tête'] },
   },
   otter: {
     img: 'images/otter.webp', profile: [1, 1, -1, 1], color: '#f1dfc9', partner: 'bunny',
     name: { zh: '拿铁', en: 'Latte', fr: 'Latté' },
     title: { zh: '联结者', en: 'The Connector', fr: 'Le Rassembleur' },
-    tagline: { zh: '你的生日，我比你还先记住', en: 'I remember your birthday before you do', fr: 'Je me souviens de ton anniversaire avant toi' },
+    tagline: { zh: '你一来，人就齐了', en: 'Once you show up, everyone’s here', fr: 'T’arrives, et tout le monde est là' },
     keywords: { zh: ['贴心', '合群', '有条理', '沉稳'], en: ['Thoughtful', 'Social', 'Organized', 'Steady'], fr: ['Attentionné', 'Sociable', 'Organisé', 'Posé'] },
     desc: {
-      zh: '你像会牵着手睡觉的小水獭，最怕身边的人落单。聚会是你张罗的，群消息是你回的，大家的口味你都记得。有你在的地方，总是热热闹闹、暖暖和和的。',
-      en: 'Like an otter that holds hands while sleeping, you never want anyone left out. You plan the get-togethers, answer the group chat, and remember everyone’s favourite snacks. Wherever you are, it’s lively and cozy.',
-      fr: 'Comme une loutre qui dort en se tenant la main, tu ne veux jamais laisser personne de côté. C’est toi qui organises les soirées, réponds dans le groupe et te souviens des goûts de chacun. Là où tu es, c’est toujours animé et chaleureux.'
+      zh: '你认识的人多到离谱，而且记得每个人的咖啡加不加糖。谁跟谁还没见过，你都想拉到一桌。你很在意大家处得好不好，有人闹别扭，你比当事人还着急。',
+      en: 'You know a ridiculous number of people and remember how each of them takes their coffee. If two people haven’t met yet, you want them at the same table. You care a lot about everyone getting along. When two friends fight, you’re more stressed than they are.',
+      fr: 'Tu connais un nombre ridicule de personnes, et tu te souviens comment chacune prend son café. Si deux personnes se connaissent pas encore, tu veux les asseoir à la même table. Tu tiens à ce que tout le monde s’entende. Quand deux amis se chicanent, t’es plus stressé qu’eux.'
     },
-    pros: { zh: ['超级贴心', '人缘好', '靠谱又周到'], en: ['Super thoughtful', 'Well-liked', 'Reliable'], fr: ['Super attentionné', 'Apprécié de tous', 'Fiable'] },
-    cons: { zh: ['太在意别人评价', '容易累到自己'], en: ['Cares too much what others think', 'Wears yourself out'], fr: ['Trop sensible au regard des autres', 'S’épuise facilement'] }
+    pros: { zh: ['记人特别准', '会张罗', '让人有归属感'], en: ['Never forgets a face', 'Great host', 'Makes everyone feel included'], fr: ['N’oublie jamais un visage', 'Super hôte', 'Inclut tout le monde'] },
+    cons: { zh: ['太在意别人的看法', '一个人待着会慌'], en: ['Cares too much what people think', 'Gets antsy alone'], fr: ['Trop soucieux de l’opinion des autres', 'Mal à l’aise seul'] },
   },
   fox: {
     img: 'images/fox.webp', profile: [-1, -1, 1, 1], color: '#f6d8bf', partner: 'husky',
     name: { zh: '枫糖', en: 'Maple', fr: 'Érable' },
     title: { zh: '策略家', en: 'The Strategist', fr: 'Le Stratège' },
-    tagline: { zh: '下一步怎么走，我早就想好了', en: 'I already know my next move', fr: 'Je sais déjà quel sera mon prochain coup' },
+    tagline: { zh: '别人还在想，你已经想好三步', en: 'Three moves ahead, quietly', fr: 'Trois coups d’avance, en silence' },
     keywords: { zh: ['聪明', '独立', '有野心', '高标准'], en: ['Clever', 'Independent', 'Ambitious', 'High standards'], fr: ['Futé', 'Indépendant', 'Ambitieux', 'Exigeant'] },
     desc: {
-      zh: '你是那只看起来乖巧、其实心里早有一盘大棋的小狐狸。你喜欢独立思考，讨厌低效和废话。别人觉得你高冷，其实你只是把温柔留给了少数真正懂你的人。',
-      en: 'You’re the little fox who looks sweet but already has a master plan. You think for yourself and can’t stand wasted time or small talk. People may think you’re aloof, but you simply save your softness for the few who truly get you.',
-      fr: 'Tu es le petit renard à l’air sage qui a déjà un grand plan en tête. Tu penses par toi-même et tu détestes perdre ton temps. On te croit distant, mais tu réserves simplement ta douceur à ceux qui te comprennent vraiment.'
+      zh: '做事之前，你会先在脑子里跑一遍，哪里会出问题，你早就看到了。闲聊让你觉得浪费时间，可聊到感兴趣的东西，你能一口气讲一个小时。你看起来冷，其实只是懒得解释。',
+      en: 'Before you do anything, you run it in your head first, and you’ve already spotted where it’ll go wrong. Small talk feels like a waste of time, but get you on a topic you care about and you’ll talk for an hour. You come across as cold. Really, you just can’t be bothered explaining.',
+      fr: 'Avant de faire quoi que ce soit, tu le simules dans ta tête, et t’as déjà vu où ça va accrocher. Le small talk, pour toi, c’est du temps perdu, mais lance-toi sur un sujet qui t’intéresse et tu parles une heure. T’as l’air froid. En vrai, t’as juste pas envie d’expliquer.'
     },
-    pros: { zh: ['逻辑超强', '目标清晰', '执行力高'], en: ['Sharp logic', 'Clear goals', 'Gets things done'], fr: ['Logique implacable', 'Objectifs clairs', 'Efficace'] },
-    cons: { zh: ['有点毒舌', '对自己太严格'], en: ['A bit sharp-tongued', 'Too hard on yourself'], fr: ['Langue un peu acérée', 'Trop dur avec toi-même'] }
+    pros: { zh: ['看得远', '效率高', '判断靠得住'], en: ['Sees the long game', 'Gets things done', 'Solid judgement'], fr: ['Voit loin', 'Efficace', 'Jugement solide'] },
+    cons: { zh: ['看不惯低效率', '不太会说软话'], en: ['No patience for inefficiency', 'Bad at soft words'], fr: ['Peu de patience pour l’inefficacité', 'Pas doué pour les mots doux'] },
   },
   penguin: {
     img: 'images/penguin.webp', profile: [-1, 1, 1, 0], color: '#dde5f0', partner: 'piggy',
     name: { zh: '浓缩', en: 'Espresso', fr: 'Espresso' },
     title: { zh: '规划师', en: 'The Planner', fr: 'Le Planificateur' },
-    tagline: { zh: '说到做到，是我的燕尾服', en: 'Keeping my word is my tuxedo', fr: 'Tenir parole, c’est mon smoking' },
+    tagline: { zh: '日历上每一格都有安排', en: 'Every square on the calendar is filled in', fr: 'Chaque case du calendrier est remplie' },
     keywords: { zh: ['稳重', '守时', '有责任心', '细节控'], en: ['Steady', 'Punctual', 'Responsible', 'Detail-lover'], fr: ['Posé', 'Ponctuel', 'Responsable', 'Souci du détail'] },
     desc: {
-      zh: '你永远穿着整整齐齐的“燕尾服”，做事一板一眼、有条有理。答应别人的事一定办到，是团队里最让人放心的那一位。别看你一本正经，其实偷偷藏着很冷的笑话。',
-      en: 'Always in a neat little tuxedo, you do things properly and in order. When you promise something, it gets done — you’re the one the team relies on. You look serious, but you secretly keep a stash of very dry jokes.',
-      fr: 'Toujours en smoking impeccable, tu fais les choses dans les règles et avec méthode. Quand tu promets, c’est fait : tu es celui sur qui l’équipe compte. Tu as l’air sérieux, mais tu caches une réserve de blagues pince-sans-rire.'
+      zh: '出门前你会检查三遍钥匙，行李提前两天就收好。有人嫌你死板，但真出了事，大家第一个想到的还是你。你不爱说感受，你在乎一个人的方式，是默默帮他把事情办好。',
+      en: 'You check your keys three times before leaving and pack two days early. People call you rigid, but when something actually goes wrong, you’re the first one they call. You’re not big on talking about feelings. Your way of caring is quietly getting things done for someone.',
+      fr: 'Tu vérifies tes clés trois fois avant de partir et tu fais ta valise deux jours d’avance. On te trouve rigide, mais quand ça va vraiment mal, c’est toi qu’on appelle en premier. T’es pas du genre à parler de tes émotions. Ta façon d’aimer, c’est de régler les choses pour l’autre, sans bruit.'
     },
-    pros: { zh: ['超级靠谱', '认真负责', '做事有条理'], en: ['Super reliable', 'Conscientious', 'Well organized'], fr: ['Super fiable', 'Consciencieux', 'Bien organisé'] },
-    cons: { zh: ['有点固执', '不爱突然的变化'], en: ['A bit stubborn', 'Dislikes sudden changes'], fr: ['Un peu têtu', 'N’aime pas les imprévus'] }
+    pros: { zh: ['靠谱', '准时', '交给你就放心'], en: ['Reliable', 'Always on time', 'Safe pair of hands'], fr: ['Fiable', 'Toujours à l’heure', 'On peut te confier n’importe quoi'] },
+    cons: { zh: ['计划被打乱会烦', '不太会表达感情'], en: ['Hates last-minute changes', 'Feelings stay inside'], fr: ['Déteste les changements de dernière minute', 'Garde ses émotions pour soi'] },
   },
   teddy: {
     img: 'images/teddy.webp', profile: [-1, 1, -1, 1], color: '#efe0d0', partner: 'monkey',
     name: { zh: '可可', en: 'Cocoa', fr: 'Cacao' },
     title: { zh: '守护者', en: 'The Protector', fr: 'Le Protecteur' },
-    tagline: { zh: '不说爱你，但一直都在', en: 'Never says it, but always there', fr: 'Ne le dit jamais, mais toujours là' },
+    tagline: { zh: '你随口说的小事，它都记得', en: 'Remembers every little thing you said', fr: 'Se souvient de chaque petite chose que tu dis' },
     keywords: { zh: ['温暖', '细心', '忠诚', '安全感'], en: ['Warm', 'Attentive', 'Loyal', 'Comforting'], fr: ['Chaleureux', 'Attentif', 'Loyal', 'Rassurant'] },
     desc: {
-      zh: '你就像一杯温温的奶茶，不张扬却让人安心。你会记住朋友随口说的小事，在对方需要的时候默默出现。你不擅长表达，但你的爱藏在每一个细节里。',
-      en: 'You’re like a warm cup of milk tea — not flashy, but so comforting. You remember the little things friends mention in passing and quietly show up when they need you. Words aren’t your thing, but your love is in every detail.',
-      fr: 'Tu es comme un thé au lait bien chaud : pas tape-à-l’œil, mais tellement réconfortant. Tu retiens les petits détails que tes amis mentionnent et tu es là quand ils en ont besoin. Les mots, ce n’est pas ton fort, mais ton amour est dans chaque détail.'
+      zh: '朋友随口提过一句喜欢什么，下次见面，你就把它带来了。你很少主动讲自己的事，但别人需要的时候，你总是刚好在。你最大的问题是太好说话，受了委屈也不吭声。',
+      en: 'A friend mentions once that they like something, and next time you meet, you’ve brought it. You rarely talk about yourself, but somehow you’re always there right when someone needs you. Biggest problem: you’re too easygoing, and you swallow things that hurt.',
+      fr: 'Un ami dit une fois qu’il aime quelque chose, et la fois suivante, tu le lui apportes. Tu parles rarement de toi, mais t’es toujours là pile quand quelqu’un en a besoin. Ton plus gros défaut : t’es trop accommodant, et tu ravales ce qui te fait mal.'
     },
-    pros: { zh: ['细心体贴', '忠诚可靠', '很有耐心'], en: ['Considerate', 'Loyal', 'Very patient'], fr: ['Prévenant', 'Loyal', 'Très patient'] },
-    cons: { zh: ['委屈自己', '不好意思拒绝'], en: ['Puts yourself last', 'Too shy to say no'], fr: ['S’oublie soi-même', 'Trop gêné pour refuser'] }
+    pros: { zh: ['细心', '温柔', '说过的话都记得'], en: ['Thoughtful', 'Gentle', 'Remembers everything'], fr: ['Attentionné', 'Doux', 'Se souvient de tout'] },
+    cons: { zh: ['受了委屈不说', '很难拒绝别人'], en: ['Keeps hurt to themselves', 'Struggles to say no'], fr: ['Garde sa peine pour soi', 'A du mal à dire non'] },
   },
   redpanda: {
     img: 'images/redpanda.webp', profile: [-1, -1, 1, -1], color: '#f6d6c2', partner: 'elephant',
     name: { zh: '肉桂', en: 'Cinnamon', fr: 'Cannelle' },
     title: { zh: '思考者', en: 'The Thinker', fr: 'Le Penseur' },
-    tagline: { zh: '等等，这个问题好有意思！', en: 'Wait — that’s such an interesting question!', fr: 'Attends, c’est une question passionnante !' },
+    tagline: { zh: '脑子一直在后台运行', en: 'Brain always running in the background', fr: 'Le cerveau toujours en arrière-plan' },
     keywords: { zh: ['好奇', '善思考', '独特', '创新'], en: ['Curious', 'Thinker', 'One of a kind', 'Innovative'], fr: ['Curieux', 'Penseur', 'Unique', 'Innovant'] },
     desc: {
-      zh: '你对世界充满了“为什么”，可以为了一个冷知识研究到半夜。你的脑回路常常让人惊讶，却总能想到别人想不到的答案。只要给你一点安静的空间，你就能创造奇迹。',
-      en: 'Your world is full of “why?” — you’ll stay up past midnight chasing a fun fact. Your mind often surprises people, and you find answers nobody else thought of. Give you a little quiet space and you’ll work wonders.',
-      fr: 'Ton monde est rempli de « pourquoi ? » : tu peux veiller jusqu’à minuit pour une anecdote. Ta façon de penser surprend souvent, et tu trouves des réponses auxquelles personne n’avait pensé. Donne-toi un peu de calme et tu feras des merveilles.'
+      zh: '你能为一个奇怪的问题查资料查到凌晨三点，第二天也说不清为什么要查。你想知道事情到底是怎么运作的，“大家都这么说”对你没什么说服力。别人以为你在走神，其实你只是在想别的。',
+      en: 'You’ll research a weird question until 3 a.m. and the next day you can’t explain why. You want to know how things actually work, and “everyone says so” doesn’t convince you. People think you’re zoning out. You’re just thinking about something else.',
+      fr: 'Tu peux fouiller une question bizarre jusqu’à 3 h du matin, et le lendemain, impossible d’expliquer pourquoi. Tu veux comprendre comment les choses marchent vraiment, et « tout le monde le dit » te convainc pas. On pense que t’es dans la lune. Tu penses juste à autre chose.'
     },
-    pros: { zh: ['思维独特', '求知欲强', '客观冷静'], en: ['Original thinker', 'Thirsty for knowledge', 'Calm and objective'], fr: ['Pensée originale', 'Soif de savoir', 'Calme et objectif'] },
-    cons: { zh: ['生活有点迷糊', '容易拖延'], en: ['A bit scatterbrained', 'Procrastinates'], fr: ['Un peu tête en l’air', 'Procrastine'] }
+    pros: { zh: ['好奇心无底', '想问题很透', '不随大流'], en: ['Bottomless curiosity', 'Thinks things through', 'Doesn’t follow the crowd'], fr: ['Curiosité sans fond', 'Va au fond des choses', 'Suit pas le troupeau'] },
+    cons: { zh: ['消息老忘回', '想得多，做得少'], en: ['Forgets to reply', 'More thinking than doing'], fr: ['Oublie de répondre', 'Pense plus qu’il agit'] },
   },
   elephant: {
     img: 'images/elephant.webp', profile: [1, 0, 1, 1], color: '#dbe2ef', partner: 'redpanda',
     name: { zh: '蓝莓', en: 'Blueberry', fr: 'Bleuet' },
     title: { zh: '掌舵人', en: 'The Captain', fr: 'Le Capitaine' },
-    tagline: { zh: '跟着我，不会迷路', en: 'Follow me — we won’t get lost', fr: 'Suis-moi, on ne se perdra pas' },
+    tagline: { zh: '有你在，事情乱不了', en: 'With you around, nothing falls apart', fr: 'Avec toi, rien ne déraille' },
     keywords: { zh: ['领导力', '果断', '记忆力超群', '执行力'], en: ['Leader', 'Decisive', 'Amazing memory', 'Gets it done'], fr: ['Leader', 'Décidé', 'Mémoire d’éléphant', 'Passe à l’action'] },
     desc: {
-      zh: '大象是象群的领袖，你也是朋友里天生的带头人。遇到问题你最先站出来，定方向、做分工、推进度，一气呵成。你看起来很强大，其实对自己人特别护短。',
-      en: 'Elephants lead the herd, and you’re the natural leader among your friends. When problems come up, you step forward first — setting the direction, splitting the work and keeping things moving. You look tough, but you’re fiercely protective of your people.',
-      fr: 'L’éléphant guide le troupeau, et tu es le leader naturel de ta bande. Face à un problème, tu es le premier à agir : tu fixes le cap, tu répartis les tâches et tu fais avancer les choses. Tu as l’air fort, mais tu protèges les tiens avec ardeur.'
+      zh: '小组作业里，分工表是你做的，最后熬夜收尾的也是你。你说话直，不绕弯子，听起来有时有点凶，但大家知道你只是想把事办好。答应过的事你不会忘，别人答应你的，你也不会忘。',
+      en: 'In every group project, you made the task list, and you stayed up to finish it. You’re direct and don’t sugarcoat, which can sound a bit harsh, but everyone knows you just want it done right. You never forget a promise you made, or one someone made to you.',
+      fr: 'Dans chaque travail d’équipe, c’est toi qui as fait la liste des tâches, et toi qui as veillé tard pour finir. T’es direct, tu tournes pas autour du pot, ce qui peut sonner un peu sec, mais tout le monde sait que tu veux juste que ce soit bien fait. T’oublies jamais une promesse, ni les tiennes ni celles qu’on t’a faites.'
     },
-    pros: { zh: ['果断高效', '有担当', '组织力强'], en: ['Decisive & efficient', 'Takes responsibility', 'Great organizer'], fr: ['Décidé et efficace', 'Responsable', 'Grand organisateur'] },
-    cons: { zh: ['有时太强势', '急性子'], en: ['Can be bossy', 'Impatient'], fr: ['Parfois autoritaire', 'Impatient'] }
+    pros: { zh: ['执行力强', '说话算数', '关键时候扛得住'], en: ['Gets it done', 'Keeps their word', 'Steps up under pressure'], fr: ['Passe à l’action', 'Tient parole', 'Solide sous pression'] },
+    cons: { zh: ['有点急性子', '总觉得自己的办法最好'], en: ['A bit impatient', 'Thinks their way is best'], fr: ['Un peu impatient', 'Pense que sa méthode est la meilleure'] },
   },
   piggy: {
     img: 'images/piggy.webp', profile: [1, 1, -1, -1], color: '#f9dada', partner: 'penguin',
     name: { zh: '草莓', en: 'Strawberry', fr: 'Fraise' },
     title: { zh: '生活家', en: 'The Bon Vivant', fr: 'Le Bon Vivant' },
-    tagline: { zh: '人生苦短，先快乐再说！', en: 'Life’s short — fun comes first!', fr: 'La vie est courte : le plaisir d’abord !' },
+    tagline: { zh: '今天开心最重要，明天再说', en: 'Fun today. Tomorrow can wait.', fr: 'Le fun d’aujourd’hui d’abord. Demain attendra.' },
     keywords: { zh: ['开朗', '美食家', '活在当下', '有感染力'], en: ['Cheerful', 'Foodie', 'Lives in the moment', 'Magnetic'], fr: ['Joyeux', 'Gourmand', 'Vit l’instant', 'Rayonnant'] },
     desc: {
-      zh: '你是行走的快乐源泉，有你的地方就有笑声。你热爱美食、热爱打扮、热爱一切让人开心的事。烦恼？睡一觉、吃一顿就忘啦，这种乐观是你最大的超能力。',
-      en: 'You’re a walking source of joy — wherever you are, there’s laughter. You love good food, cute outfits and anything that makes people smile. Worries? A nap and a snack and they’re gone. That optimism is your superpower.',
-      fr: 'Tu es une source de joie ambulante : là où tu es, on rit. Tu adores la bonne bouffe, les jolies tenues et tout ce qui rend heureux. Des soucis ? Une sieste et une collation, et c’est oublié. Cet optimisme, c’est ton super-pouvoir.'
+      zh: '你知道城里哪家甜品店最好吃，哪条街周末有市集。你对生活胃口很好，衣服、音乐、吃的，什么都想试一下。你能把一个普通的周二晚上过成节日，就是钱包常常不太同意。',
+      en: 'You know the best dessert spot in town and which street has a market on weekends. You’ve got a big appetite for life: clothes, music, food, you’ll try anything once. You can make a regular Tuesday night feel like a holiday. Your bank account doesn’t always agree.',
+      fr: 'Tu connais la meilleure pâtisserie en ville et la rue où il y a un marché la fin de semaine. T’as un gros appétit pour la vie : vêtements, musique, bouffe, tu essaies tout au moins une fois. Tu peux transformer un mardi soir ordinaire en fête. Ton compte de banque est pas toujours d’accord.'
     },
-    pros: { zh: ['乐观开朗', '超会活跃气氛', '享受生活'], en: ['Optimistic', 'Brightens any room', 'Enjoys life'], fr: ['Optimiste', 'Met l’ambiance', 'Profite de la vie'] },
-    cons: { zh: ['存不住钱', '不爱想太远'], en: ['Money slips away', 'Doesn’t plan ahead'], fr: ['L’argent file vite', 'Ne pense pas à demain'] }
+    pros: { zh: ['会生活', '气氛担当', '活在当下'], en: ['Knows how to live', 'Brings the vibe', 'Lives in the moment'], fr: ['Sait vivre', 'Met l’ambiance', 'Vit le moment présent'] },
+    cons: { zh: ['存不住钱', '不爱想太远的事'], en: ['Money doesn’t stay long', 'Hates thinking too far ahead'], fr: ['L’argent reste pas longtemps', 'Déteste penser trop loin'] },
   },
   duck: {
     img: 'images/duck.webp', profile: [-1, -1, -1, -1], color: '#fbf0c2', partner: 'panda',
     name: { zh: '柠檬', en: 'Lemon', fr: 'Citron' },
     title: { zh: '理想家', en: 'The Idealist', fr: 'L\'Idéaliste' },
-    tagline: { zh: '心里装着一整片晴天', en: 'Carrying a whole sunny sky inside', fr: 'Un grand ciel bleu dans le cœur' },
+    tagline: { zh: '心里有个只有自己知道的小世界', en: 'A whole little world only you know about', fr: 'Un petit monde que toi seul connais' },
     keywords: { zh: ['温柔', '理想主义', '想象力', '治愈'], en: ['Gentle', 'Idealist', 'Imaginative', 'Comforting'], fr: ['Doux', 'Idéaliste', 'Imaginatif', 'Réconfortant'] },
     desc: {
-      zh: '你像一只刚破壳的小黄鸭，对世界充满好奇和善意。一首歌、一片晚霞就能让你感动好久，心里还藏着很多没说出口的小梦想。你不爱吵闹，却总能用温柔的方式治愈身边的人。',
-      en: 'Like a freshly hatched duckling, you meet the world with curiosity and kindness. A song or a sunset can move you for days, and you keep a pocketful of quiet little dreams. You’re not one for noise, but your gentleness heals the people around you.',
-      fr: 'Comme un caneton tout juste éclos, tu accueilles le monde avec curiosité et bienveillance. Une chanson ou un coucher de soleil peut te toucher longtemps, et tu gardes plein de petits rêves secrets. Tu n’aimes pas le bruit, mais ta douceur réconforte tout le monde.'
+      zh: '你耳机里的歌，比你说出口的话多得多。一部电影能让你难过好几天，路边一朵花也能让你开心一下午。你心里装了很多东西，只是不常讲，怕讲了别人也不懂。',
+      en: 'Your playlists say more than you ever say out loud. A movie can make you sad for days, and a flower on the sidewalk can make your whole afternoon. There’s a lot going on inside. You just don’t share it often, partly because you worry no one will get it.',
+      fr: 'Tes listes de lecture en disent plus que tout ce que tu dis à voix haute. Un film peut te rendre triste pendant des jours, et une fleur sur le trottoir peut faire ta journée. Il se passe beaucoup de choses en dedans. Tu les partages pas souvent, un peu par peur qu’on comprenne pas.'
     },
-    pros: { zh: ['温柔善良', '想象力丰富', '忠于自我'], en: ['Kind-hearted', 'Rich imagination', 'True to yourself'], fr: ['Bon cœur', 'Imagination débordante', 'Fidèle à toi-même'] },
-    cons: { zh: ['容易内耗', '有点玻璃心'], en: ['Overthinks', 'A little fragile'], fr: ['Rumine beaucoup', 'Un peu fragile'] }
+    pros: { zh: ['特别能共情', '有自己的审美', '对喜欢的事很执着'], en: ['Feels deeply with others', 'Has their own taste', 'Loyal to what they love'], fr: ['Grande empathie', 'A ses propres goûts', 'Fidèle à ce qu’il aime'] },
+    cons: { zh: ['容易内耗', '现实总让你有点失望'], en: ['Gets stuck in their head', 'Reality often disappoints'], fr: ['Se perd dans sa tête', 'La réalité déçoit souvent'] },
   },
   bunny: {
     img: 'images/bunny.webp', profile: [-1, 1, -1, -1], color: '#f8dcd6', partner: 'otter',
     name: { zh: '蜜桃', en: 'Peach', fr: 'Pêche' },
     title: { zh: '美学家', en: 'The Aesthete', fr: 'L\'Esthète' },
-    tagline: { zh: '慢慢来，生活本身就是一幅画', en: 'Slow down — life itself is a painting', fr: 'Prends ton temps : la vie est un tableau' },
+    tagline: { zh: '相册里全是光线很好的照片', en: 'Camera roll full of good lighting', fr: 'Une pellicule pleine de belle lumière' },
     keywords: { zh: ['审美', '随和', '活在当下', '清新'], en: ['Great taste', 'Easygoing', 'Lives in the moment', 'Fresh'], fr: ['Bon goût', 'Facile à vivre', 'Vit le moment présent', 'Frais'] },
     desc: {
-      zh: '你像那对藏着小碎花的长耳朵，安静又好看。你对颜色、气味、手感都很敏感，喜欢把日子过得有仪式感。你不喜欢被催、被管，按自己的节奏生活才最舒服。',
-      en: 'Like those long ears hiding little flowers, you’re quiet and lovely. You notice colours, scents and textures, and you love turning everyday life into little rituals. You don’t like being rushed or bossed around — your own pace feels best.',
-      fr: 'Comme ces longues oreilles qui cachent de petites fleurs, tu es discret et charmant. Tu remarques les couleurs, les odeurs et les textures, et tu aimes transformer le quotidien en petits rituels. Tu détestes être pressé : ton propre rythme te va à merveille.'
+      zh: '你的相册里全是天空、影子和咖啡杯。你不爱解释自己，更愿意让做出来的东西说话：一张照片，一身搭配，房间的一个角落。你很温和，但有自己的底线，被踩到了会默默走开。',
+      en: 'Your camera roll is all skies, shadows and coffee cups. You don’t like explaining yourself. You’d rather let the things you make do the talking: a photo, an outfit, one corner of your room. You’re gentle, but you have lines, and if someone crosses one you’ll quietly walk away.',
+      fr: 'Ta pellicule, c’est juste des ciels, des ombres et des tasses de café. T’aimes pas t’expliquer. Tu préfères laisser parler ce que tu fais : une photo, un kit, un coin de ta chambre. T’es doux, mais t’as tes limites, et si quelqu’un en franchit une, tu t’en vas sans bruit.'
     },
-    pros: { zh: ['审美满分', '温和包容', '懂得享受生活'], en: ['Perfect taste', 'Kind and accepting', 'Knows how to enjoy life'], fr: ['Goût impeccable', 'Doux et ouvert', 'Sait profiter de la vie'] },
-    cons: { zh: ['不爱做计划', '遇到冲突就想躲'], en: ['Avoids planning', 'Runs from conflict'], fr: ['Évite de planifier', 'Fuit les conflits'] }
+    pros: { zh: ['审美在线', '温柔不强势', '活得很真'], en: ['Great eye', 'Gentle, never pushy', 'True to yourself'], fr: ['L’œil pour le beau', 'Doux, jamais insistant', 'Fidèle à soi-même'] },
+    cons: { zh: ['不爱做计划', '有事闷在心里'], en: ['Hates making plans', 'Bottles things up'], fr: ['Déteste planifier', 'Garde tout en dedans'] },
   },
   monkey: {
     img: 'images/monkey.webp', profile: [1, 1, 1, -1], color: '#f0e0cc', partner: 'teddy',
     name: { zh: '焦糖', en: 'Caramel', fr: 'Caramel' },
     title: { zh: '行动派', en: 'The Go-Getter', fr: 'Le Fonceur' },
-    tagline: { zh: '想到就去做，边跑边想', en: 'Think it, do it — figure it out on the way', fr: 'Je fonce, et je verrai en chemin' },
+    tagline: { zh: '想到了，人已经在路上了', en: 'Thought of it? Already on the way.', fr: 'T’y as pensé ? T’es déjà en route.' },
     keywords: { zh: ['机敏', '行动派', '爱冒险', '外向'], en: ['Quick-witted', 'Doer', 'Adventurous', 'Outgoing'], fr: ['Vif', 'Fonceur', 'Aventurier', 'Extraverti'] },
     desc: {
-      zh: '你像一只停不下来的小猴子，脑子转得快，手脚更快。新鲜事你总是第一个去试，遇到状况也能随机应变。有你在，再无聊的日子也会变得热闹又好玩。',
-      en: 'Like a little monkey that never sits still, your mind is quick and your hands are quicker. You’re always first to try something new, and you think on your feet when things go sideways. With you around, even a dull day turns into an adventure.',
-      fr: 'Comme un petit singe qui ne tient pas en place, ton esprit est vif et tes mains encore plus. Tu es toujours le premier à essayer du nouveau et tu sais improviser quand ça tourne mal. Avec toi, même une journée ennuyeuse devient une aventure.'
+      zh: '大家还在群里讨论去不去，你已经到了。你喜欢动手，不喜欢开会；喜欢试一试，不喜欢想太久。出了状况你反而最冷静，因为随机应变正是你最擅长的。',
+      en: 'While everyone’s still debating in the group chat, you’ve already arrived. You’d rather do than discuss, try than overthink. When things go sideways you’re weirdly the calmest one, because improvising is what you do best.',
+      fr: 'Pendant que tout le monde débat encore dans le groupe, toi t’es déjà arrivé. Tu préfères faire plutôt que jaser, essayer plutôt que trop réfléchir. Quand ça dérape, t’es bizarrement le plus calme, parce qu’improviser, c’est ta spécialité.'
     },
-    pros: { zh: ['反应超快', '随机应变', '超会玩'], en: ['Lightning reflexes', 'Great improviser', 'So much fun'], fr: ['Réflexes éclair', 'Sait improviser', 'Super amusant'] },
-    cons: { zh: ['三分钟热度', '偶尔太冒险'], en: ['Gets bored fast', 'Sometimes too daring'], fr: ['Se lasse vite', 'Parfois trop téméraire'] }
+    pros: { zh: ['行动快', '临场反应好', '胆子大'], en: ['Fast mover', 'Great in a pinch', 'Bold'], fr: ['Agit vite', 'Excellent sous pression', 'Audacieux'] },
+    cons: { zh: ['没耐心', '先做再说，常常后悔'], en: ['Zero patience', 'Acts first, regrets later'], fr: ['Zéro patience', 'Agit d’abord, regrette après'] },
   }
 
 };
@@ -308,9 +308,9 @@ window.SECRETS = {
     title: { zh: '孤品', en: 'The Rare One', fr: 'L’Exception' },
     tagline: { zh: '整个系列里，最难遇见的那一朵云', en: 'The hardest cloud to catch in the whole series', fr: 'Le nuage le plus difficile à attraper de toute la série' },
     desc: {
-      zh: '一团软绵绵的白色小羊，是整个系列里最难遇见的大隐藏。它安静、柔软，却总是出现在最幸运的人身边。抽到它，说明你本来就不普通。',
-      en: 'A soft, cloud-white little lamb — the rarest secret in the whole series. Quiet and gentle, it only shows up for the luckiest people. If it found you, you were never ordinary.',
-      fr: 'Un petit agneau blanc tout doux comme un nuage — le secret le plus rare de toute la série. Calme et tendre, il n’apparaît qu’aux plus chanceux. S’il t’a trouvé, c’est que tu n’as jamais été ordinaire.'
+      zh: '整个系列里最难遇到的一只。它不吵不闹，也不太露面，一年里大半时间都待在云里。你能拆到它，大概是攒了很久的运气，今天一次用掉了。',
+      en: 'The hardest one to find in the whole series. Quiet, rarely seen, spends most of the year up in the clouds. If you got this one, you probably saved up a lot of luck and just spent it all at once.',
+      fr: 'La plus difficile à trouver de toute la série. Tranquille, rarement vue, elle passe la plupart de l’année dans les nuages. Si tu l’as eue, t’avais sûrement accumulé beaucoup de chance, et tu viens de tout dépenser d’un coup.'
     }
   },
   secret_cat: {
@@ -319,9 +319,9 @@ window.SECRETS = {
     title: { zh: '幸运符', en: 'The Lucky Charm', fr: 'Le Porte-bonheur' },
     tagline: { zh: '悄悄把好运留给你', en: 'Quietly leaving good luck with you', fr: 'Il te laisse un peu de chance, en douce' },
     desc: {
-      zh: '三花猫在很多地方都被当作幸运的象征。它慢悠悠、软乎乎，却总能在你最需要的时候出现，把好运悄悄留给你。',
-      en: 'In many places, calico cats are seen as a sign of good luck. Slow and soft, this one always shows up right when you need it — and quietly leaves its luck with you.',
-      fr: 'Dans bien des endroits, le chat calico est un symbole de chance. Lent et tout doux, il arrive toujours au bon moment — et te laisse sa chance en douce.'
+      zh: '在很多地方，三花猫都被当成好运的兆头。这只走路慢、睡得多，但该来的时候一定会来。抽到它的人，接下来一阵子运气应该都不会差。',
+      en: 'In a lot of places, calico cats are considered good luck. This one walks slow and sleeps a lot, but it always shows up when it counts. Whoever pulls it should be in for a decent run of luck.',
+      fr: 'Dans bien des endroits, le chat calico porte chance. Celui-ci marche lentement et dort beaucoup, mais il arrive toujours au bon moment. Celui qui le tire devrait avoir une belle série de chance.'
     }
   },
   secret_bunny: {
@@ -330,9 +330,9 @@ window.SECRETS = {
     title: { zh: '浪漫派', en: 'The Romantic', fr: 'Le Romantique' },
     tagline: { zh: '把日子过成一首小诗', en: 'Turning everyday life into a little poem', fr: 'Faire de chaque jour un petit poème' },
     desc: {
-      zh: '耳朵里藏着一片小碎花的粉色长耳兔，是系列里难得一见的小隐藏。它浪漫、细腻，总能在平凡的日子里发现美好的小细节。',
-      en: 'A pink long-eared bunny with little flowers hidden inside its ears — a rare secret in the series. Romantic and delicate, it always finds something beautiful in an ordinary day.',
-      fr: 'Un lapin rose aux longues oreilles qui cachent de petites fleurs — un secret rare de la série. Romantique et délicat, il trouve toujours un petit détail magnifique dans une journée ordinaire.'
+      zh: '耳朵里藏着一小片碎花，不凑近看发现不了。一封手写信能让它高兴好多天。它觉得，日子再普通，也值得认真过。',
+      en: 'There’s a little patch of flowers hidden inside its ears. You’d miss it if you didn’t look closely. A handwritten letter can keep it happy for days. It thinks even an ordinary day deserves to be lived properly.',
+      fr: 'Il y a un petit motif de fleurs caché dans ses oreilles. Faut regarder de près. Une lettre écrite à la main peut la rendre heureuse pendant des jours. Elle pense que même une journée ordinaire mérite d’être bien vécue.'
     }
   }
 };
