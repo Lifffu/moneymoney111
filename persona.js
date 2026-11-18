@@ -415,3 +415,13 @@ window.SECRET_EXTRAS = {
           ['écrire un petit mot', 'regarder le coucher de soleil', 'porter ton beau kit', 'acheter des fleurs', 'écrire à quelqu’un que t’aimes', 'une vieille chanson d’amour', 'un souper tranquille', 'une photo à deux', 'rentrer tôt', 'dire « tu me manques »']] } }
   }
 };
+
+/* 普通款升到 2★ 以后也会「记得你」：通用的几句（隐藏款用上面各自的） */
+window.MEMORY_GENERIC = {
+  zh: { days: ['{hey}我们认识第 {days} 天了', '{hey}第 {days} 天了，你还记得我们第一次见面吗'], missed: ['{hey}你 {gap} 天没来看我了', '{hey}{gap} 天不见，我数着呢'],
+    again: ['{hey}今天又来啦', '{hey}一天来两次？我好开心'], first: ['{hey}从今天起，我会记住你的'], named: ['我有名字了，我叫{pet}', '叫我{pet}就好'] },
+  en: { days: ['{hey}we’ve known each other {days} days now', '{hey}day {days}. Remember when we first met?'], missed: ['{hey}you haven’t visited in {gap} days', '{hey}{gap} days. I was counting'],
+    again: ['{hey}back again today', '{hey}twice in one day? Yay'], first: ['{hey}from today on, I’ll remember you'], named: ['I have a name now. It’s {pet}', 'Just call me {pet}'] },
+  fr: { days: ['{hey}ça fait {days} jours qu’on se connaît', '{hey}jour {days}. Tu te souviens de notre première fois ?'], missed: ['{hey}t’es pas venu depuis {gap} jours', '{hey}{gap} jours. Je comptais'],
+    again: ['{hey}encore toi aujourd’hui', '{hey}deux fois dans la même journée ? Youpi'], first: ['{hey}à partir d’aujourd’hui, je vais me souvenir de toi'], named: ['J’ai un nom maintenant : {pet}', 'Appelle-moi {pet}'] }
+};

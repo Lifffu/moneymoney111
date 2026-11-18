@@ -672,7 +672,7 @@
   function setUser(u) {
     var was = state.user;
     state.user = u;
-    if (!u) { state.owned = {}; updateNavCount(); }
+    if (!u) { state.owned = {}; state.dex = {}; state.cards = []; state.game = null; updateNavCount(); }
     if (state.page === 'collection') refreshCollection();
     // 刚登录且有待激活的卡：自动激活
     if (u && !was && getPending()) activateCode(getPending());
@@ -690,9 +690,18 @@
   function loadOwned() {
     if (!state.user) return Promise.resolve();
     return state.api.collection().then(function (rows) {
-      var owned = {}, codes = {};
-      rows.forEach(function (r) { if (ALL[r.doll_id]) { owned[r.doll_id] = (owned[r.doll_id] || 0) + 1; if (r.code && !codes[r.doll_id]) codes[r.doll_id] = r.code; } });
+      var owned = {}, codes = {}, dex = {};
+      state.cards = rows;
+      state.gameCols = !rows.length || rows[0].stars !== undefined;
+      rows.forEach(function (r) {
+        if (!ALL[r.doll_id]) return;
+        dex[r.doll_id] = true;
+        if ((r.state || 'active') !== 'active') return;
+        owned[r.doll_id] = (owned[r.doll_id] || 0) + 1;
+      });
+      Object.keys(owned).forEach(function (id) { var best = myCards(id)[0]; if (best) codes[id] = best.code; });
       state.owned = owned;
+      state.dex = dex;
       state.ownedCodes = codes;
       updateNavCount();
     }, function () { /* ignore */ });
@@ -713,27 +722,30 @@
     $('#auth-pending').hidden = !getPending();
     renderAuthTexts();
     if (!signedIn) return;
-    Promise.all([loadOwned(), loadStats()]).then(renderCollection);
+    Promise.all([loadOwned(), loadStats()]).then(function () { renderCollection(); return loadGame(); });
     renderCollection();
   }
   function renderCollection() {
     if (!state.user) return;
     var ids = Object.keys(DOLLS), sids = Object.keys(SECRETS);
     var total = ids.length + sids.length;
-    var have = Object.keys(state.owned).length;
+    var dex = state.dex || state.owned;
+    var have = Object.keys(dex).length;
     $('#col-progress').textContent = t('progress', { n: have, total: total });
     $('#col-progress-bar').style.width = (have / total * 100) + '%';
     $('#col-user').textContent = t('signedInAs', { email: state.user.email || '' });
     $('#col-grid').innerHTML = ids.map(function (id) {
-      var d = DOLLS[id], n = state.owned[id];
-      return '<div class="g-item ' + (n ? 'owned' : 'missing') + '"' + (n ? ' data-tap-preview="' + id + '"' : '') + '>' + dollImg(d) +
-        (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') +
-        '<b>' + esc(L(d.name)) + '</b><small>' + esc(n ? L(d.title) : t('missing')) + '</small></div>';
+      var d = DOLLS[id], n = state.owned[id], seen = dex[id], best = n ? myCards(id)[0] : null;
+      var cls = n ? 'owned' : seen ? 'owned gone' : 'missing';
+      return '<div class="g-item ' + cls + '"' + (seen ? ' data-sheet="' + id + '"' : '') + '>' + dollImg(d) +
+        (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') + (best ? starTag(best.stars || 1) : '') +
+        '<b>' + esc((best && best.pet_name) || L(d.name)) + '</b><small>' + esc(n ? L(d.title) : seen ? t('goneTile') : t('missing')) + '</small></div>';
     }).join('');
     $('#col-secret-grid').innerHTML = sids.map(function (id) {
       var sec = SECRETS[id], n = state.owned[id];
       if (!n) return lockedSecretTile(id);
-      return '<div class="g-item owned secret-found ' + (sec.tier === 'big' ? 'is-big' : '') + '" data-tap-preview="' + id + '">' + dollImg(sec) +
+      var bs = myCards(id)[0];
+      return '<div class="g-item owned secret-found ' + (sec.tier === 'big' ? 'is-big' : '') + '" data-sheet="' + id + '">' + dollImg(sec) + (bs ? starTag(bs.stars || 1) : '') +
         '<span class="secret-tag">' + esc(secretTierLabel(sec)) + '</span>' +
         (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') +
         '<b>' + esc(L(sec.name)) + '</b><small>' + esc(L(sec.title)) + '</small></div>';
@@ -838,7 +850,8 @@
       title.classList.remove('slam'); void title.offsetWidth; if (fresh && sec) title.classList.add('slam');
       $('#reveal-name').innerHTML = (sec ? '<span class="tier-badge tier-' + tier + '">' + esc(secretTierLabel(sec)) + '</span>' : '') + esc(L(d.name) + ' · ' + L(d.title));
       var odds = sec && CFG.secretOdds && CFG.secretOdds[res.doll];
-      $('#reveal-sub').textContent = sec && res.no && res.of ? t('serialLine', { no: res.no, of: res.of }) : fresh ? (odds ? t('rarityLine', { o: odds }) : t('actAdded')) : '';
+      $('#reveal-sub').textContent = (sec && res.no && res.of ? t('serialLine', { no: res.no, of: res.of }) : fresh ? (odds ? t('rarityLine', { o: odds }) : t('actAdded')) : '') +
+        (fresh && res.bonus ? ' · ' + t('bonusLine', { n: res.bonus }) : '');
       go.hidden = false;
       go.textContent = t('toCollection');
       go.onclick = function () { clearFx(); $('#modal-activate').hidden = true; openCollection(); };
@@ -876,7 +889,7 @@
       setTimeout(function () {
         res.code = code;
         finishReveal(res);
-        if (res.status === 'ok') { loadOwned().then(function () { if (state.page === 'collection') renderCollection(); }); loadStats(); }
+        if (res.status === 'ok') { loadOwned().then(function () { if (state.page === 'collection') renderCollection(); }); loadStats(); if (res.points != null && state.game) setPoints(res.points); }
       }, Math.max(0, 1400 - (Date.now() - started)));
     });
   }
@@ -904,7 +917,7 @@
     };
     if (!state.api.cardStatus) { fallback(); return; }
     state.api.cardStatus(code).then(function (st) {
-      if (st && st.status === 'activated' && ALL[st.doll]) { showTap(st.doll, st.mine ? 'mine' : 'friend', Object.assign({ code: window.normCode(code) }, st)); return; }
+      if (st && st.status === 'activated' && ALL[st.doll]) { showTap(st.doll, st.mine ? 'mine' : 'friend', Object.assign({}, st, { code: st.final_code || window.normCode(code) })); return; }
       if (st && st.status === 'invalid') { openCollection(); showReveal(); finishReveal({ status: 'invalid' }); return; }
       fallback(); // new，或者查询出错：走激活流程
     }, fallback);
@@ -950,10 +963,14 @@
     x.daily.parts.forEach(function (arr, i) { out = out.replace('{' + i + '}', arr[hashStr(key + '|' + id + '|' + i) % arr.length]); });
     return { head: x.daily.head, text: out };
   }
-  function namedLine(id, pet) { var x = secretX(id); return x && pet ? pickOne(x.named).replace('{pet}', pet) : ''; }
+  function namedLine(id, pet) {
+    var x = secretX(id); if (!x) { var G = window.MEMORY_GENERIC || {}; x = G[state.lang] || G.en; }
+    return x && pet ? pickOne(x.named).replace('{pet}', pet) : '';
+  }
   // 主人碰自己的隐藏款：记得认识几天、几天没来、今天来过几次
   function memoryLine(id) {
     var st = state.tap, info = st.info || {}, x = secretX(id);
+    if (!x && (info.stars || 1) >= 2) { var G = window.MEMORY_GENERIC || {}; x = G[state.lang] || G.en; }
     if (!x || !info.code) return null;
     var now = new Date(), today = dayKey(now), last = null;
     try { last = localStorage.getItem('bdd_visit_' + info.code); localStorage.setItem('bdd_visit_' + info.code, today); } catch (e) { /* ignore */ }
@@ -965,8 +982,9 @@
   }
   function greeting(id, mode) {
     var info = (state.tap && state.tap.info) || {};
-    if (SECRETS[id] && mode === 'mine') { var m = memoryLine(id); if (m) return m; }
-    if (SECRETS[id] && info.pet && Math.random() < .5) return namedLine(id, info.pet);
+    if (info.card_state === 'shredded') return pickOne(t('goneLines'));
+    if (canName(id, info.stars) && mode === 'mine') { var m = memoryLine(id); if (m) return m; }
+    if (canName(id, info.stars) && info.pet && Math.random() < .5) return namedLine(id, info.pet);
     if (mode !== 'friend') return line('mine');
     var seen = 0;
     try { seen = Number(localStorage.getItem('bdd_seen_' + id)) || 0; localStorage.setItem('bdd_seen_' + id, String(seen + 1)); } catch (e) { /* ignore */ }
@@ -1028,6 +1046,15 @@
     act('startle');
     say(line('wake'));
   }
+  // 星级光环、背景、告别
+  function applyTapLook() {
+    var st = state.tap; if (!st) return;
+    var info = st.info || {}, page = $('#tap-page');
+    page.className = page.className.replace(/\s(st-\d|bg-\S+|is-gone)/g, '');
+    if ((info.stars || 1) > 1) page.classList.add('st-' + info.stars);
+    if (info.bg) page.classList.add('bg-' + info.bg);
+    if (info.card_state === 'shredded') page.classList.add('is-gone');
+  }
   function showTap(id, mode, info) {
     var d = ALL[id];
     var sec = SECRETS[id];
@@ -1036,13 +1063,13 @@
     info = info || {};
     state.tap = { id: id, mode: mode, info: info, pokes: 0, taps: [], lastTouch: Date.now(), asleep: false, rub: 0, bags: {}, last: {} };
     $('#tap-name-form').hidden = true;
-    // 隐藏款：没有编号 / 名字的话，用卡号去查一次
-    if (sec && info.code && info.no == null && state.api && state.api.cardStatus) {
+    // 有卡号但还不知道星级 / 编号 / 名字：用卡号去查一次
+    if (info.code && (info.stars == null || (sec && info.no == null)) && state.api && state.api.cardStatus) {
       var tapRef = state.tap;
       state.api.cardStatus(info.code).then(function (r) {
         if (state.tap !== tapRef || !r || r.status !== 'activated') return;
-        ['no', 'of', 'since', 'pet', 'me'].forEach(function (k) { if (r[k] != null) info[k] = r[k]; });
-        renderTapTexts();
+        ['no', 'of', 'since', 'pet', 'me', 'stars', 'love', 'bg', 'fed_today'].forEach(function (k) { if (r[k] != null) info[k] = r[k]; });
+        applyTapLook(); renderTapTexts();
       }, function () { /* ignore */ });
     }
     var page = $('#tap-page');
@@ -1052,6 +1079,7 @@
     $('#tap-look').style.cssText = '';
     $('#tap-bubble').classList.remove('shown', 'pop');
     $$('#tap-stage .fx-up, #tap-page .fx-glitter').forEach(function (e) { e.remove(); });
+    applyTapLook();
     renderTapTexts();
     $('#tap-img').src = d.img;
     $('#tap-img').alt = L(d.name);
@@ -1071,10 +1099,14 @@
   function renderTapTexts() {
     if (!state.tap) return;
     var d = ALL[state.tap.id], sec = SECRETS[state.tap.id], mode = state.tap.mode;
-    $('#tap-pre').textContent = mode === 'friend' ? t('tapPre') : (mode === 'mine' ? t('tapMine') : t('tapPreviewNote'));
     var info = state.tap.info || {};
-    var pet = sec && info.pet;
-    $('#tap-name').textContent = pet || L(d.name);
+    $('#tap-pre').textContent = info.card_state === 'shredded' ? t('tapGone') : info.card_state === 'merged' ? t('tapMerged', { s: info.stars || 2 }) :
+      mode === 'friend' ? t('tapPre') : (mode === 'mine' ? t('tapMine') : t('tapPreviewNote'));
+    var pet = canName(state.tap.id, info.stars) && info.pet;
+    $('#tap-name').innerHTML = esc(pet || L(d.name)) + ((info.stars || 1) > 1 ? ' ' + starTag(info.stars) : '');
+    var lv = $('#tap-love');
+    lv.hidden = !(info.love > 0) || info.card_state === 'shredded';
+    if (!lv.hidden) lv.textContent = t('loveLv', { lv: loveInfo(info.love).lv });
     $('#tap-title').textContent = pet ? L(d.name) + ' · ' + L(d.title) : L(d.title) + ' · ' + L(d.tagline);
     var ex = $('#tap-extra');
     ex.hidden = !sec;
@@ -1090,16 +1122,16 @@
     var daily = sec && dailyText(state.tap.id);
     $('#tap-daily').hidden = !daily;
     if (daily) { $('#tap-daily-h').textContent = daily.head; $('#tap-daily-t').textContent = daily.text; }
-    var canName = !!(sec && mode !== 'friend' && info.code && state.user && state.api && state.api.nameCard);
-    $('#tap-naming').hidden = !canName;
-    if (canName) {
+    var nameOk = !!(canName(state.tap.id, info.stars) && mode !== 'friend' && info.code && state.user && state.api && state.api.nameCard && info.card_state !== 'shredded');
+    $('#tap-naming').hidden = !nameOk;
+    if (nameOk) {
       $('#tap-name-btn').textContent = info.pet ? t('nameEdit') : t('nameBtn');
       $('#tap-pet').placeholder = t('petLabel');
       $('#tap-me').placeholder = t('mePh');
       $('#tap-name-save').textContent = t('nameSave');
       $('#tap-name-note').textContent = t('nameNote');
     }
-    $('#tap-lock').hidden = !!sec;
+    $('#tap-lock').hidden = !!sec || (info.stars || 1) >= 2 || info.card_state === 'shredded';
     $('#tap-poke').textContent = t('tapPoke');
     if ($('#tap-bubble').classList.contains('shown')) $('#tap-bubble').textContent = line(mode === 'friend' ? 'hi' : 'mine');
   }
@@ -1127,6 +1159,7 @@
       tapScheduleIdle(); return;
     }
     act('poke');
+    if (st.info && st.info.card_state === 'shredded') { say(pickOne(t('goneLines'))); tapScheduleIdle(); return; }
     tapHearts(x, y, 3);
     st.pokes++;
     say(st.pokes === 20 ? (line('many') || line('pokes')) : line('pokes'));
@@ -1203,6 +1236,351 @@
     });
   }
 
+  /* ================= 合成 / 粉碎 / 积分 / 养成 =================
+   *  规则在数据库（upgrade-03-game.sql）里判断，这里只负责显示和动画
+   * ============================================================ */
+  var LOVE_STEPS = [0, 15, 40, 80, 140, 220, 320, 450, 600, 800];
+  function loveInfo(love) {
+    love = love || 0;
+    var lv = 1;
+    for (var i = 0; i < LOVE_STEPS.length; i++) if (love >= LOVE_STEPS[i]) lv = i + 1;
+    var lo = LOVE_STEPS[lv - 1], hi = LOVE_STEPS[lv];
+    return { lv: lv, pct: hi ? Math.round((love - lo) / (hi - lo) * 100) : 100 };
+  }
+  function stars(n) { return new Array((n || 1) + 1).join('★'); }
+  function starTag(n) { return n > 1 ? '<span class="star-tag s' + n + '">' + stars(n) + '</span>' : ''; }
+  function gameOn() { return !!(state.api && state.api.gameState && state.game && state.gameCols); }
+  function canName(id, st) { return !!SECRETS[id] || (st || 1) >= 2; }
+  function canChat(id, st) { return SECRETS[id] ? (st || 1) >= 2 : (st || 1) >= 3; }
+  function rowState(r) { return r.state || 'active'; }
+  function myCards(id) {
+    return (state.cards || []).filter(function (r) { return r.doll_id === id && rowState(r) === 'active'; })
+      .sort(function (a, b) { return (b.stars || 1) - (a.stars || 1) || (b.love || 0) - (a.love || 0) || (a.activated_at < b.activated_at ? -1 : 1); });
+  }
+  var ITEM_SVG = {
+    cookie: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#e9b26b"/><circle cx="20" cy="20" r="15" fill="none" stroke="#c98a44" stroke-width="2"/><circle cx="14" cy="15" r="2.4" fill="#6b3f22"/><circle cx="24" cy="13" r="2" fill="#6b3f22"/><circle cx="25" cy="24" r="2.6" fill="#6b3f22"/><circle cx="15" cy="25" r="2" fill="#6b3f22"/></svg>',
+    milk: '<svg viewBox="0 0 40 40"><path d="M14 9h12v5l3 5v15a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V19l3-5z" fill="#fff" stroke="#1f2a48" stroke-width="2" stroke-linejoin="round"/><path d="M11 23h18v11a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="#ff9fbd"/><rect x="14" y="5" width="12" height="5" rx="1.5" fill="#ff7aa2"/></svg>',
+    cake: '<svg viewBox="0 0 40 40"><path d="M7 22 33 15v16H7z" fill="#ffe9c7" stroke="#1f2a48" stroke-width="2" stroke-linejoin="round"/><path d="M7 22 33 15v5L7 27z" fill="#fff"/><path d="M7 27h26" stroke="#ff7aa2" stroke-width="3"/><circle cx="27" cy="11" r="3.5" fill="#ec4f7c"/></svg>',
+    yarn: '<svg viewBox="0 0 40 40"><circle cx="19" cy="20" r="13" fill="#9fc5ff" stroke="#1f2a48" stroke-width="2"/><path d="M9 14c6 2 13 9 15 18M12 28c4-6 11-12 19-12M17 7c-2 7 0 16 7 24" fill="none" stroke="#5b8def" stroke-width="2"/><path d="M31 27c4 2 4 6 2 9" fill="none" stroke="#1f2a48" stroke-width="2" stroke-linecap="round"/></svg>',
+    bubbles: '<svg viewBox="0 0 40 40"><circle cx="15" cy="22" r="9" fill="#e1f1ff" stroke="#7fb6ff" stroke-width="2"/><circle cx="28" cy="13" r="6" fill="#ffe2eb" stroke="#ff9fbd" stroke-width="2"/><circle cx="29" cy="29" r="4" fill="#fff6c9" stroke="#ffd84d" stroke-width="2"/><circle cx="12" cy="19" r="2" fill="#fff"/></svg>',
+    kite: '<svg viewBox="0 0 40 40"><path d="M20 4 32 16 20 28 8 16z" fill="#ffd84d" stroke="#1f2a48" stroke-width="2" stroke-linejoin="round"/><path d="M20 4v24M8 16h24" stroke="#ec4f7c" stroke-width="1.6"/><path d="M20 28c-2 3 2 4 0 7s2 3 1 4" fill="none" stroke="#1f2a48" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  };
+  function itemIcon(it) { return it.kind === 'bg' ? '<span class="bg-swatch bg-' + it.id + '"></span>' : ITEM_SVG[it.id] || ''; }
+  function shopList() { return state.shop || window.GAME_RULES.shop; }
+
+  function loadGame() {
+    if (!state.user || !state.api || !state.api.gameState) { state.game = null; renderWallet(); return Promise.resolve(); }
+    var p1 = state.api.gameState().then(function (g) { state.game = g && g.status === 'ok' ? g : null; }, function () { state.game = null; });
+    var p2 = state.shop ? Promise.resolve() : state.api.shopItems().then(function (l) { state.shop = l; }, function () { /* ignore */ });
+    return Promise.all([p1, p2]).then(renderWallet);
+  }
+  function renderWallet() {
+    var g = gameOn() ? state.game : null;
+    $('#wallet-card').hidden = !g;
+    if (!g) return;
+    $('#wallet-points').textContent = g.points;
+    var cb = $('#btn-checkin');
+    cb.disabled = !g.can_checkin;
+    cb.textContent = g.can_checkin ? t('checkin', { n: window.GAME_RULES.checkin }) : t('checkedIn');
+  }
+  function setPoints(n, delta) {
+    if (!state.game || n == null) return;
+    state.game.points = n;
+    renderWallet();
+    if (delta) {
+      var pop = $('#wallet-pop');
+      pop.textContent = (delta > 0 ? '+' : '') + delta;
+      pop.className = 'wallet-pop ' + (delta > 0 ? 'up' : 'down');
+      void pop.offsetWidth; pop.classList.add('show');
+    }
+  }
+  function reloadCards() { return loadOwned().then(function () { if (state.page === 'collection') renderCollection(); }); }
+
+  /* ---------- 某一只的面板 ---------- */
+  function openSheet(id, sel) {
+    state.sheet = { id: id, sel: sel || null, picker: null };
+    renderSheet();
+    $('#modal-sheet').hidden = false;
+  }
+  function sheetCur() {
+    var s = state.sheet, list = myCards(s.id);
+    return list.filter(function (c) { return c.code === s.sel; })[0] || list[0] || null;
+  }
+  function renderSheet() {
+    var s = state.sheet; if (!s) return;
+    var id = s.id, d = ALL[id], sec = SECRETS[id], list = myCards(id), cur = sheetCur();
+    var close = '<button class="modal-close" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>';
+    if (!cur) {
+      $('#sheet-box').innerHTML = close + '<div class="sheet-stage gone" id="sheet-stage" style="--doll-soft:' + d.color + '">' + dollImg(d, 'sheet-img') + '</div><h3>' + esc(L(d.name)) + '</h3><p class="sheet-sub">' + esc(t('goneTile')) + '</p><div class="sheet-picker" id="sheet-picker"></div>';
+      return;
+    }
+    s.sel = cur.code;
+    var st = cur.stars || 1, li = loveInfo(cur.love), game = gameOn();
+    var html = close +
+      '<div class="sheet-stage st-' + st + (cur.bg ? ' bg-' + cur.bg : '') + '" id="sheet-stage" style="--doll-soft:' + d.color + '">' + dollImg(d, 'sheet-img') +
+      '<div class="sheet-bubble" id="sheet-bubble"></div></div>' +
+      '<h3 class="sheet-name">' + esc(cur.pet_name || L(d.name)) + ' ' + starTag(st) + '</h3>' +
+      '<p class="sheet-sub">' + esc((cur.pet_name ? L(d.name) + ' · ' : '') + L(d.title)) + '</p>';
+    if (game) html += '<div class="love"><span>' + esc(t('loveLv', { lv: li.lv })) + '</span><div class="love-bar"><i style="width:' + li.pct + '%"></i></div></div>';
+    if (list.length > 1) {
+      html += '<p class="sheet-copies-h">' + esc(t('copiesN', { n: list.length })) + '</p><div class="copies">' + list.map(function (c) {
+        return '<button class="copy' + (c.code === cur.code ? ' on' : '') + '" data-copy="' + esc(c.code) + '">' + stars(c.stars) +
+          (game ? '<small>Lv' + loveInfo(c.love).lv + '</small>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="sheet-actions">';
+    if (game) {
+      html += '<button class="act" data-act="food">' + ITEM_SVG.cookie + '<span>' + esc(t('actFood')) + '</span></button>' +
+        '<button class="act" data-act="toy">' + ITEM_SVG.yarn + '<span>' + esc(t('actToy')) + '</span></button>' +
+        '<button class="act" data-act="bg"><span class="bg-swatch bg-' + (cur.bg || 'bg_meadow') + '"></span><span>' + esc(t('actBg')) + '</span></button>';
+    }
+    if (canName(id, st) && state.api.nameCard) html += '<button class="act" data-act="name"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>' + esc(t('actName')) + '</span></button>';
+    if (game) html += '<button class="act' + (canChat(id, st) ? '' : ' locked') + '" data-act="chat"><svg class="ico" aria-hidden="true"><use href="#' + (canChat(id, st) ? 'i-cloud' : 'i-lock') + '"/></svg><span>' + esc(t('actChat')) + '</span></button>';
+    html += '<button class="act" data-act="preview"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>' + esc(t('actPreview')) + '</span></button>';
+    if (game && !sec) html += '<button class="act act-danger" data-act="shred"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span>' + esc(t('actShred')) + '</span></button>';
+    html += '</div><div class="sheet-picker" id="sheet-picker"></div>';
+    if (game) {
+      var by = { 1: 0, 2: 0, 3: 0 };
+      list.forEach(function (c) { by[c.stars || 1]++; });
+      var merge = '';
+      [1, 2].forEach(function (k) {
+        if (by[k] >= 3) merge += '<button class="btn btn-buy merge-btn" data-merge="' + k + '">' + esc(t('mergeCan', { s: k, t: k + 1 })) + '</button>';
+        else if (by[k] > 0) merge += '<p class="merge-need">' + esc(t('mergeNeed', { n: 3 - by[k], s: k, t: k + 1 })) + '</p>';
+      });
+      if (!merge && by[3]) merge = '<p class="merge-need">' + esc(t('mergeMax')) + '</p>';
+      html += '<div class="merge-box">' + merge + '</div>';
+      var ladder = sec ? [['unlockS1', 1], ['unlockS2', 2], ['unlockS3', 3]] : [['unlock2', 2], ['unlock3', 3]];
+      html += '<div class="ladder"><b>' + esc(t('unlockTitle')) + '</b>' + ladder.map(function (x) {
+        return '<p class="' + (st >= x[1] ? 'on' : '') + '">' + esc(t(x[0])) + '</p>';
+      }).join('') + '</div>';
+    }
+    $('#sheet-box').innerHTML = html;
+    if (s.picker) renderPicker(s.picker);
+  }
+  function sheetSay(text) {
+    var b = $('#sheet-bubble'); if (!b) return;
+    b.textContent = text;
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  }
+  function sheetHearts(n, icon) {
+    var stg = $('#sheet-stage'); if (!stg) return;
+    var cur = sheetCur(), p = persona(cur ? cur.doll_id : 'dog');
+    floatUp(stg, stg.clientWidth / 2, stg.clientHeight * .55, n, { icon: icon || 'i-heart', color: [p.heart, '#ffd84d', '#ff7aa2'], mix: true });
+  }
+  function renderPicker(kind) {
+    var s = state.sheet, cur = sheetCur(), box = $('#sheet-picker'); if (!box) return;
+    if (kind && kind.indexOf('msg:') === 0) { box.innerHTML = '<p class="picker-note">' + esc(kind.slice(4)) + '</p>'; return; }
+    if (!cur) return;
+    s.picker = kind;
+    var d = ALL[cur.doll_id], h = '';
+    if (kind === 'food' || kind === 'toy') {
+      h = '<div class="items">' + shopList().filter(function (it) { return it.kind === kind; }).map(function (it) {
+        var poor = state.game && state.game.points < it.price;
+        return '<button class="item' + (poor ? ' poor' : '') + '" data-give="' + it.id + '">' + itemIcon(it) + '<b>' + esc(t('it_' + it.id)) + '</b><small>' + it.price + ' · ' + esc(t('loveGain', { n: it.love })) + '</small></button>';
+      }).join('') + '</div>';
+    } else if (kind === 'bg') {
+      var own = (state.game && state.game.bgs) || [];
+      h = '<div class="items">' + '<button class="item' + (!cur.bg ? ' on' : '') + '" data-setbg=""><span class="bg-swatch"></span><b>' + esc(t('noBg')) + '</b></button>' +
+        own.map(function (bid) {
+          return '<button class="item' + (cur.bg === bid ? ' on' : '') + '" data-setbg="' + bid + '"><span class="bg-swatch bg-' + bid + '"></span><b>' + esc(t('it_' + bid)) + '</b></button>';
+        }).join('') + '</div><button class="link-btn" data-open-shop>' + esc(t('moreBg')) + '</button>';
+    } else if (kind === 'name') {
+      h = '<form class="tap-name-form" id="sheet-name-form"><input id="sheet-pet" maxlength="20" placeholder="' + esc(t('petLabel')) + '" value="' + esc(cur.pet_name || '') + '" />' +
+        '<input id="sheet-me" maxlength="20" placeholder="' + esc(t('mePh')) + '" value="' + esc(cur.owner_name || '') + '" />' +
+        '<button class="btn btn-primary" type="submit">' + esc(t('nameSave')) + '</button><p class="tap-name-note">' + esc(t('nameNote')) + '</p></form>';
+    } else if (kind === 'chat') {
+      var st = cur.stars || 1;
+      h = '<p class="picker-note">' + esc(canChat(cur.doll_id, st) ? t('chatSoon', { name: cur.pet_name || L(d.name) }) : t('chatLocked', { need: SECRETS[cur.doll_id] ? '2★' : '3★' })) + '</p>';
+    } else if (kind === 'shred') {
+      var gain = window.GAME_RULES.shred[cur.stars || 1];
+      h = '<p class="picker-note">' + esc(t('shredConfirm', { s: cur.stars || 1, name: L(d.name), p: gain })) + '</p>' +
+        '<div class="confirm-row"><button class="btn btn-ghost" data-cancel>' + esc(t('cancel')) + '</button><button class="btn btn-danger" data-shred-yes>' + esc(t('shredYes')) + '</button></div>';
+    } else if (kind && kind.indexOf('merge') === 0) {
+      var k = Number(kind.slice(5));
+      h = '<p class="picker-note">' + esc(t('mergeConfirm', { s: k, t: k + 1, name: L(d.name) })) + '</p>' +
+        '<div class="confirm-row"><button class="btn btn-ghost" data-cancel>' + esc(t('cancel')) + '</button><button class="btn btn-buy" data-merge-yes="' + k + '">' + esc(t('mergeYes')) + '</button></div>';
+    } else if (kind && kind.indexOf('msg:') === 0) {
+      h = '<p class="picker-note">' + esc(kind.slice(4)) + '</p>';
+    }
+    box.innerHTML = h;
+    $$('#sheet-box .act').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-act') === kind); });
+  }
+  function pickerMsg(text) { renderPicker('msg:' + text); }
+  function failMsg(r) {
+    var st = r && r.status;
+    return st === 'not_enough' ? t('notEnough') : st === 'secret' ? t('shredSecret') : st === 'monthly_limit' ? t('couponMonthly') : t('netError');
+  }
+  function onSheetClick(e) {
+    var s = state.sheet; if (!s) return;
+    var el = e.target.closest('[data-copy],[data-act],[data-give],[data-setbg],[data-merge],[data-merge-yes],[data-shred-yes],[data-cancel],[data-open-shop]');
+    if (!el) return;
+    var cur = sheetCur(); if (!cur) return;
+    if (el.hasAttribute('data-copy')) { s.sel = el.getAttribute('data-copy'); s.picker = null; renderSheet(); return; }
+    if (el.hasAttribute('data-cancel')) { s.picker = null; $('#sheet-picker').innerHTML = ''; $$('#sheet-box .act').forEach(function (b) { b.classList.remove('on'); }); return; }
+    if (el.hasAttribute('data-open-shop')) { $('#modal-sheet').hidden = true; openShop('bg'); return; }
+    if (el.hasAttribute('data-act')) {
+      var a = el.getAttribute('data-act');
+      if (a === 'preview') { $('#modal-sheet').hidden = true; showTap(cur.doll_id, 'preview', { code: cur.code }); return; }
+      if (s.picker === a) { s.picker = null; $('#sheet-picker').innerHTML = ''; el.classList.remove('on'); return; }
+      renderPicker(a); return;
+    }
+    if (el.hasAttribute('data-merge')) { renderPicker('merge' + el.getAttribute('data-merge')); return; }
+    if (el.hasAttribute('data-give')) {
+      var id = el.getAttribute('data-give'), it = shopList().filter(function (x) { return x.id === id; })[0];
+      if (state.game && it && state.game.points < it.price) { el.classList.add('shake'); setTimeout(function () { el.classList.remove('shake'); }, 400); pickerMsgKeep(t('notEnough')); return; }
+      el.disabled = true;
+      state.api.giveItem(cur.code, id).then(function (r) {
+        el.disabled = false;
+        if (!r || r.status !== 'ok') { pickerMsgKeep(failMsg(r)); return; }
+        cur.love = r.love; setPoints(r.points, -(it ? it.price : 0));
+        var kind = it ? it.kind : 'food';
+        renderSheet();
+        sheetSay(pickOne(t(kind === 'food' ? 'eatLines' : 'playLines')));
+        sheetHearts(6);
+        renderPicker(kind);
+      }, function () { el.disabled = false; pickerMsgKeep(t('netError')); });
+      return;
+    }
+    if (el.hasAttribute('data-setbg')) {
+      var bid = el.getAttribute('data-setbg') || null;
+      state.api.setBg(cur.code, bid).then(function (r) {
+        if (!r || r.status !== 'ok') { pickerMsgKeep(failMsg(r)); return; }
+        cur.bg = bid; renderSheet(); renderPicker('bg'); sheetHearts(3, 'i-star');
+      }, function () { pickerMsgKeep(t('netError')); });
+      return;
+    }
+    if (el.hasAttribute('data-shred-yes')) {
+      el.disabled = true;
+      var stage = $('#sheet-stage'); stage.classList.add('shredding');
+      var gain = window.GAME_RULES.shred[cur.stars || 1];
+      setTimeout(function () {
+        state.api.shred(cur.code).then(function (r) {
+          if (!r || r.status !== 'ok') { stage.classList.remove('shredding'); pickerMsgKeep(failMsg(r)); return; }
+          setPoints(r.points, r.gained || gain);
+          cur.state = 'shredded';
+          s.sel = null; s.picker = null;
+          reloadCards().then(function () { renderSheet(); pickerMsg(t('shredDone', { p: r.gained || gain })); });
+        }, function () { stage.classList.remove('shredding'); pickerMsgKeep(t('netError')); });
+      }, 900);
+      return;
+    }
+    if (el.hasAttribute('data-merge-yes')) {
+      var k = Number(el.getAttribute('data-merge-yes'));
+      var three = myCards(cur.doll_id).filter(function (c) { return (c.stars || 1) === k; }).slice(0, 3);
+      if (three.length < 3) return;
+      el.disabled = true;
+      var stg = $('#sheet-stage'); stg.classList.add('merging');
+      var dd = ALL[cur.doll_id];
+      stg.insertAdjacentHTML('beforeend', [0, 1, 2].map(function (i) { return '<img class="merge-ghost g' + i + '" src="' + esc(dd.img) + '" alt="">'; }).join(''));
+      state.api.merge(three.map(function (c) { return c.code; })).then(function (r) {
+        setTimeout(function () {
+          if (!r || r.status !== 'ok') { renderSheet(); pickerMsgKeep(failMsg(r)); return; }
+          s.sel = r.code; s.picker = null;
+          reloadCards().then(function () {
+            renderSheet();
+            var st2 = $('#sheet-stage'); st2.classList.add('merged-flash');
+            sheetSay(t('mergeDone', { name: L(dd.name), s: r.stars }));
+            sheetHearts(10, 'i-star');
+          });
+        }, 1100);
+      }, function () { renderSheet(); pickerMsgKeep(t('netError')); });
+    }
+  }
+  function pickerMsgKeep(text) {
+    var box = $('#sheet-picker'); if (!box) return;
+    var p = box.querySelector('.picker-err');
+    if (!p) { p = document.createElement('p'); p.className = 'picker-err'; box.insertBefore(p, box.firstChild); }
+    p.textContent = text;
+  }
+  function onSheetSubmit(e) {
+    if (e.target.id !== 'sheet-name-form') return;
+    e.preventDefault();
+    var cur = sheetCur(); if (!cur) return;
+    state.api.nameCard(cur.code, $('#sheet-pet').value, $('#sheet-me').value).then(function (r) {
+      if (!r || r.status !== 'ok') { pickerMsgKeep(t('nameFail')); return; }
+      cur.pet_name = r.pet; cur.owner_name = r.me;
+      state.sheet.picker = null; renderSheet();
+      sheetSay(r.pet ? t('nameSaved') + ' · ' + r.pet : t('nameSaved')); sheetHearts(6);
+    }, function () { pickerMsgKeep(t('nameFail')); });
+  }
+
+  /* ---------- 商店 ---------- */
+  function openShop(tab) { state.shopTab = tab || 'bg'; renderShop(); $('#modal-shop').hidden = false; }
+  function renderShop() {
+    var tab = state.shopTab, own = (state.game && state.game.bgs) || [];
+    var tabs = ['food', 'toy', 'bg'].map(function (k) {
+      return '<button class="tab' + (k === tab ? ' on' : '') + '" data-tab="' + k + '">' + esc(t(k === 'food' ? 'shopFood' : k === 'toy' ? 'shopToy' : 'shopBg')) + '</button>';
+    }).join('');
+    var items = shopList().filter(function (it) { return it.kind === tab; }).map(function (it) {
+      var has = own.indexOf(it.id) >= 0;
+      var btn = tab === 'bg' ? (has ? '<span class="owned">' + esc(t('owned')) + '</span>' : '<button class="btn btn-buy mini" data-buy="' + it.id + '">' + esc(t('buy')) + ' · ' + it.price + '</button>')
+        : '<span class="price-pts">' + it.price + '</span>';
+      return '<div class="shop-item">' + itemIcon(it) + '<b>' + esc(t('it_' + it.id)) + '</b>' +
+        (it.love ? '<small>' + esc(t('loveGain', { n: it.love })) + '</small>' : '') + btn + '</div>';
+    }).join('');
+    $('#shop-box').innerHTML = '<button class="modal-close" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+      '<h3>' + esc(t('shopTitle')) + '</h3><p class="shop-points">' + esc(t('walletTitle')) + ' <b>' + (state.game ? state.game.points : 0) + '</b></p>' +
+      '<div class="tabs">' + tabs + '</div><div class="shop-grid">' + items + '</div><p class="picker-err" id="shop-msg"></p>' +
+      (tab !== 'bg' ? '<p class="modal-tip">' + esc(t('shopNote')) + '</p>' : '');
+  }
+  function onShopClick(e) {
+    var tb = e.target.closest('[data-tab]');
+    if (tb) { state.shopTab = tb.getAttribute('data-tab'); renderShop(); return; }
+    var b = e.target.closest('[data-buy]'); if (!b) return;
+    var id = b.getAttribute('data-buy'), it = shopList().filter(function (x) { return x.id === id; })[0];
+    b.disabled = true;
+    state.api.buyBg(id).then(function (r) {
+      if (!r || r.status !== 'ok') { b.disabled = false; $('#shop-msg').textContent = failMsg(r); return; }
+      state.game.bgs = (state.game.bgs || []).concat(id);
+      setPoints(r.points, -(it ? it.price : 0));
+      renderShop();
+      $('#shop-msg').textContent = t('bought');
+    }, function () { b.disabled = false; $('#shop-msg').textContent = t('netError'); });
+  }
+
+  /* ---------- 优惠券 ---------- */
+  function openCoupon() { renderCoupon([]); $('#modal-coupon').hidden = false; state.api.coupons().then(renderCoupon, function () { /* ignore */ }); }
+  function renderCoupon(list) {
+    var R = window.GAME_RULES.coupon, g = state.game || { points: 0, coupon_ok: true };
+    var pct = Math.min(100, Math.round(g.points / R.cost * 100));
+    var can = g.coupon_ok && g.points >= R.cost;
+    $('#coupon-box').innerHTML = '<button class="modal-close" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+      '<h3>' + esc(t('couponTitle')) + '</h3><p class="modal-tip">' + esc(t('couponText', { cost: R.cost, amt: money(R.amount) })) + '</p>' +
+      '<div class="love coupon-prog"><span>' + g.points + ' / ' + R.cost + '</span><div class="love-bar"><i style="width:' + pct + '%"></i></div></div>' +
+      '<button class="btn btn-buy" id="btn-redeem"' + (can ? '' : ' disabled') + '>' + esc(t('couponRedeem')) + '</button>' +
+      (!g.coupon_ok ? '<p class="picker-note">' + esc(t('couponMonthly')) + '</p>' : '') +
+      '<p class="picker-err" id="coupon-msg"></p>' +
+      '<h4 class="coupon-h">' + esc(t('couponMine')) + '</h4>' +
+      (list && list.length ? '<ul class="coupon-list">' + list.map(function (c) {
+        return '<li><code>' + esc(c.code) + '</code><span>' + money(c.amount) + '</span>' + (c.redeemed_at ? '<small>' + esc(t('couponUsed')) + '</small>' : '<button class="link-btn" data-copy-code="' + esc(c.code) + '">' + esc(t('copy')) + '</button>') + '</li>';
+      }).join('') + '</ul>' : '<p class="modal-tip">' + esc(t('couponNone')) + '</p>');
+  }
+  function onCouponClick(e) {
+    var cc = e.target.closest('[data-copy-code]');
+    if (cc) { var code = cc.getAttribute('data-copy-code'); try { navigator.clipboard.writeText(code); cc.textContent = t('copied'); } catch (err) { /* ignore */ } return; }
+    if (!e.target.closest('#btn-redeem')) return;
+    var b = $('#btn-redeem'); b.disabled = true;
+    state.api.redeemCoupon().then(function (r) {
+      if (!r || r.status !== 'ok') { $('#coupon-msg').textContent = failMsg(r); if (r && r.status === 'monthly_limit') state.game.coupon_ok = false; return; }
+      state.game.coupon_ok = false;
+      setPoints(r.points, -window.GAME_RULES.coupon.cost);
+      state.api.coupons().then(function (l) { renderCoupon(l); $('#coupon-msg').textContent = t('couponGot', { code: r.code }); });
+    }, function () { b.disabled = false; $('#coupon-msg').textContent = t('netError'); });
+  }
+
+  /* ---------- 首页名人堂 ---------- */
+  function loadFame() {
+    if (!state.api || !state.api.hallOfFame) return;
+    state.api.hallOfFame().then(function (list) {
+      list = (list || []).filter(function (r) { return ALL[r.doll_id]; });
+      $('#fame').hidden = !list.length;
+      $('#fame-list').innerHTML = list.map(function (r) {
+        var d = ALL[r.doll_id];
+        return '<div class="fame-item">' + dollImg(d) + '<b>' + esc(r.pet_name || L(d.name)) + ' ' + starTag(r.stars) + '</b><small>' + esc(L(d.name)) + (r.no ? ' · ' + esc(t('fameNo', { no: r.no })) : '') + '</small></div>';
+      }).join('');
+    });
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   function bind() {
     $('#btn-start').addEventListener('click', startQuiz);
@@ -1247,10 +1625,25 @@
     });
     $('#tap-close').addEventListener('click', hideTap);
     bindTapDoll();
+    $('#sheet-box').addEventListener('click', onSheetClick);
+    $('#sheet-box').addEventListener('submit', onSheetSubmit);
+    $('#shop-box').addEventListener('click', onShopClick);
+    $('#coupon-box').addEventListener('click', onCouponClick);
+    $('#btn-shop').addEventListener('click', function () { openShop('bg'); });
+    $('#btn-coupon').addEventListener('click', openCoupon);
+    $('#btn-checkin').addEventListener('click', function () {
+      var b = $('#btn-checkin'); b.disabled = true;
+      state.api.checkin().then(function (r) {
+        if (r && r.status === 'ok') { state.game.can_checkin = false; setPoints(r.points, r.gained); }
+        else { if (state.game) state.game.can_checkin = false; renderWallet(); }
+      }, function () { b.disabled = false; });
+    });
     $('#tap-quiz').addEventListener('click', function () { hideTap(); startQuiz(); });
     $('#tap-buy').addEventListener('click', function () { openBuy('box'); });
     $('#tap-all').addEventListener('click', function () { hideTap(); show('home'); setTimeout(function () { $('#gallery').scrollIntoView({ behavior: 'smooth' }); }, 50); });
     document.addEventListener('click', function (e) {
+      var sh = e.target.closest('[data-sheet]');
+      if (sh && !e.target.closest('.modal')) { openSheet(sh.getAttribute('data-sheet')); return; }
       var pv = e.target.closest('[data-tap-preview]');
       if (pv) { var pid = pv.getAttribute('data-tap-preview'); showTap(pid, 'preview', { code: (state.ownedCodes || {})[pid] }); }
     });
@@ -1330,6 +1723,7 @@
       state.user = u;
       loadStats();
       loadOwned();
+      loadFame();
       if (linkError && !u) { openCollection(); authMsg(t('linkExpired')); }
       if (urlCode) {
         handleCardTap(urlCode);

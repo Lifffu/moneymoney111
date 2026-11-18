@@ -82,6 +82,11 @@
         <div class="gallery" id="secret-gallery"></div>
       </section>
 
+      <section class="section fame" id="fame" hidden>
+        <h2 class="section-title" data-i18n="fame"></h2>
+        <p class="section-sub" data-i18n="fameSub"></p>
+        <div class="fame-list" id="fame-list"></div>
+      </section>
       <section class="section buy-strip">
         <button class="btn btn-buy btn-stack" data-buy="box"><span data-i18n="buyBox"></span><span class="price"></span></button>
       </section>
@@ -157,6 +162,17 @@
 
       <!-- 已登录 -->
       <div id="col-body" hidden>
+        <div class="card wallet-card" id="wallet-card" hidden>
+          <div class="wallet-row">
+            <div><span class="wallet-label" data-i18n="walletTitle"></span><b class="wallet-points" id="wallet-points">0</b><span class="wallet-pop" id="wallet-pop"></span></div>
+            <div class="wallet-actions">
+              <button class="chip-btn" id="btn-checkin" type="button"></button>
+              <button class="chip-btn" id="btn-shop" type="button" data-i18n="shop"></button>
+              <button class="chip-btn" id="btn-coupon" type="button" data-i18n="couponBtn"></button>
+            </div>
+          </div>
+          <p class="wallet-hint" data-i18n="walletHint"></p>
+        </div>
         <div class="col-top">
         <div class="card col-summary">
           <div class="col-progress"><b id="col-progress"></b><div class="dim-bar"><div class="dim-fill" id="col-progress-bar" style="left:0;width:0"></div></div></div>
@@ -253,6 +269,22 @@
   </div>
 
   <!-- 分享卡片弹窗 -->
+  <!-- 某一只布兜兜：养成 / 合成 / 粉碎 -->
+  <div class="modal" id="modal-sheet" hidden>
+    <div class="modal-mask" data-close></div>
+    <div class="modal-box sheet-box" id="sheet-box"></div>
+  </div>
+  <!-- 商店 -->
+  <div class="modal" id="modal-shop" hidden>
+    <div class="modal-mask" data-close></div>
+    <div class="modal-box shop-box" id="shop-box"></div>
+  </div>
+  <!-- 优惠券 -->
+  <div class="modal" id="modal-coupon" hidden>
+    <div class="modal-mask" data-close></div>
+    <div class="modal-box" id="coupon-box"></div>
+  </div>
+
   <div class="modal" id="modal-share" hidden>
     <div class="modal-mask" data-close></div>
     <div class="modal-box">
@@ -294,6 +326,7 @@
       <p class="tap-poke" id="tap-poke"></p>
       <h2 class="tap-name" id="tap-name"></h2>
       <p class="tap-title" id="tap-title"></p>
+      <p class="tap-love" id="tap-love" hidden></p>
       <p class="tap-extra" id="tap-extra" hidden></p>
       <p class="tap-rare" id="tap-rare" hidden></p>
       <div class="tap-daily" id="tap-daily" hidden><b id="tap-daily-h"></b><p id="tap-daily-t"></p></div>
