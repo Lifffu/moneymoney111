@@ -425,3 +425,162 @@ window.MEMORY_GENERIC = {
   fr: { days: ['{hey}ça fait {days} jours qu’on se connaît', '{hey}jour {days}. Tu te souviens de notre première fois ?'], missed: ['{hey}t’es pas venu depuis {gap} jours', '{hey}{gap} jours. Je comptais'],
     again: ['{hey}encore toi aujourd’hui', '{hey}deux fois dans la même journée ? Youpi'], first: ['{hey}à partir d’aujourd’hui, je vais me souvenir de toi'], named: ['J’ai un nom maintenant : {pet}', 'Appelle-moi {pet}'] }
 };
+
+/* ============================================================
+ *  更多台词：普通款每只多 4 句戳它的话、2 句自言自语（合并进上面的 PERSONAS）
+ * ============================================================ */
+(function () {
+  var MORE = {
+    dog: { zh: [['我刚学会了握手，你看！', '你身上有阳光的味道', '跑一圈！再跑一圈！', '我能睡在你枕头边吗'], ['那边有个球！哦，是我的影子', '我好像听到开罐头的声音']],
+      en: [['I just learned to shake hands, look!', 'You smell like sunshine', 'One lap! Another lap!', 'Can I sleep by your pillow?'], ['A ball! Oh, it’s my shadow', 'Was that a can opener?']],
+      fr: [['Je viens d’apprendre à donner la patte, regarde !', 'Tu sens le soleil', 'Un tour ! Encore un tour !', 'Je peux dormir à côté de ton oreiller ?'], ['Une balle ! Ah non, c’est mon ombre', 'C’était un ouvre-boîte, ça ?']] },
+    panda: { zh: [['今天降温了，多穿件外套', '你做得已经够多了，休息一下', '有我在，不用怕', '给你泡了杯热的'], ['大家都吃饭了吗', '这里我收拾一下']],
+      en: [['It’s getting cold, wear a jacket', 'You’ve done enough today. Rest', 'I’m here. Nothing to worry about', 'Made you something warm to drink'], ['Has everyone eaten?', 'Let me tidy up here']],
+      fr: [['Il fait plus froid, mets un manteau', 'T’en as assez fait aujourd’hui. Repose-toi', 'Je suis là, t’as rien à craindre', 'Je t’ai fait quelque chose de chaud'], ['Tout le monde a mangé ?', 'Je range un peu ici']] },
+    siamese: { zh: [['你今晚会梦到大海', '别回头，那个人也在想你', '我早就知道你会戳这里', '嘘——月亮在听'], ['今天的风从北边来', '有人要来了']],
+      en: [['You’ll dream of the sea tonight', 'Don’t look back. They’re thinking of you too', 'I knew you’d poke right there', 'Shh. The moon is listening'], ['The wind comes from the north today', 'Someone’s coming']],
+      fr: [['Tu vas rêver de la mer cette nuit', 'Retourne-toi pas. Cette personne pense à toi aussi', 'Je savais que tu toucherais là', 'Chut. La lune écoute'], ['Le vent vient du nord aujourd’hui', 'Quelqu’un arrive']] },
+    husky: { zh: [['来比赛谁先眨眼', '你说不能做的，我都想试试', '规矩是用来改的', '你敢不敢跟我一起捣蛋'], ['那个台子我上去过三次了', '好想干点坏事']],
+      en: [['Staring contest. Now', 'Tell me what I can’t do. I’ll try it', 'Rules are made to be rewritten', 'Wanna cause some trouble with me?'], ['Been up that podium three times already', 'I feel like doing something bad']],
+      fr: [['Concours de regard. Go', 'Dis-moi ce que j’ai pas le droit de faire. Je vais l’essayer', 'Les règles, c’est fait pour être réécrit', 'Tu viens faire des mauvais coups avec moi ?'], ['Je suis monté sur ce podium trois fois', 'J’ai envie de faire une bêtise']] },
+    otter: { zh: [['我把你介绍给大家了！', '下周我们办个野餐吧', '你最近好像有心事，说说？', '我记得你喜欢的颜色'], ['我去问问大家想吃什么', '有人落单了吗']],
+      en: [['I introduced you to everyone!', 'Picnic next week?', 'You seem a bit down lately. Wanna talk?', 'I remember your favourite colour'], ['Let me ask everyone what they want to eat', 'Is anyone left out?']],
+      fr: [['Je t’ai présenté à tout le monde !', 'Pique-nique la semaine prochaine ?', 'T’as l’air préoccupé ces temps-ci. On en parle ?', 'Je me souviens de ta couleur préférée'], ['Je vais demander à tout le monde ce qu’ils veulent manger', 'Quelqu’un est tout seul ?']] },
+    fox: { zh: [['你的计划有三个漏洞', '今天的最优路线我已经算好了', '耐心一点，好结果会来', '别急着回答，想清楚'], ['这个摆放不对称', '我需要一张更大的地图']],
+      en: [['Your plan has three holes', 'Already mapped the optimal route for today', 'Be patient. The good outcome is coming', 'Don’t answer yet. Think it through'], ['This layout isn’t symmetrical', 'I need a bigger map']],
+      fr: [['Ton plan a trois failles', 'J’ai déjà tracé le meilleur trajet de la journée', 'Patience. Le bon résultat arrive', 'Réponds pas tout de suite. Réfléchis'], ['Cette disposition est pas symétrique', 'J’ai besoin d’une plus grande carte']] },
+    penguin: { zh: [['请保持安全距离', '今天的日程还剩两项', '我把鞋子按大小摆好了', '请按顺序，谢谢'], ['这里需要一个标签', '几点了？']],
+      en: [['Please keep a safe distance', 'Two items left on today’s schedule', 'I lined up the shoes by size', 'In order, please. Thank you'], ['This needs a label', 'What time is it?']],
+      fr: [['Garde une distance de sécurité, svp', 'Il reste deux points à l’horaire', 'J’ai placé les souliers par taille', 'Dans l’ordre, svp. Merci'], ['Il faudrait une étiquette ici', 'Quelle heure il est ?']] },
+    teddy: { zh: [['我给你留了一盏灯', '今天有人对你说谢谢吗？我说', '你冷的话，可以抱着我', '有我在，慢慢来'], ['毯子我叠好了', '大家都安全到家了吗']],
+      en: [['I left a light on for you', 'Did anyone thank you today? Thank you', 'If you’re cold, hold me', 'I’m here. Take your time'], ['I folded the blanket', 'Did everyone get home safe?']],
+      fr: [['Je t’ai laissé une lumière allumée', 'Quelqu’un t’a dit merci aujourd’hui ? Merci', 'Si t’as froid, serre-moi', 'Je suis là. Prends ton temps'], ['J’ai plié la couverture', 'Tout le monde est bien rentré ?']] },
+    redpanda: { zh: [['台子再高一点，重力会不会变？', '泡泡为什么是圆的呢', '你知道章鱼有三颗心吗', '嗯……这个可以写成论文'], ['我刚刚算错了一个数', '让我再查一下']],
+      en: [['If that podium were taller, would gravity feel different?', 'Why are bubbles round, anyway?', 'Did you know octopuses have three hearts?', 'Hm… this could be a paper'], ['I just made a math mistake', 'Let me look that up again']],
+      fr: [['Si le podium était plus haut, la gravité changerait ?', 'Pourquoi les bulles sont rondes, au fond ?', 'Tu savais que les pieuvres ont trois cœurs ?', 'Hmm… ça ferait un bon article'], ['Je viens de faire une erreur de calcul', 'Je revérifie ça']] },
+    elephant: { zh: [['今天的任务：照顾好自己', '你上次说的每一句我都记得', '队伍里少一个人都不行', '站直，你做得很好'], ['点名：一个都没少', '我来殿后']],
+      en: [['Today’s mission: take care of yourself', 'I remember everything you told me last time', 'The team isn’t complete without you', 'Stand tall. You did well'], ['Roll call: everyone’s here', 'I’ll take the rear']],
+      fr: [['Mission du jour : prendre soin de toi', 'Je me souviens de tout ce que tu m’as dit la dernière fois', 'L’équipe est pas complète sans toi', 'Tiens-toi droit. T’as bien fait ça'], ['Appel : tout le monde est là', 'Je ferme la marche']] },
+    piggy: { zh: [['今天穿粉色，运气会好', '我发现一家新开的甜品店！', '跳舞的时候要笑', '你想吃什么，我请'], ['好香……谁在烤蛋糕', '去拍照吧，光线正好']],
+      en: [['Wear pink today, it’s lucky', 'I found a new dessert place!', 'Smile when you dance', 'Whatever you want to eat, my treat'], ['Something smells amazing… who’s baking?', 'Photo time, the light is perfect']],
+      fr: [['Mets du rose aujourd’hui, ça porte chance', 'J’ai trouvé une nouvelle pâtisserie !', 'Souris quand tu danses', 'Ce que tu veux manger, c’est moi qui invite'], ['Ça sent bon… qui fait un gâteau ?', 'On prend des photos, la lumière est parfaite']] },
+    duck: { zh: [['你写过日记吗', '今天的你，比昨天温柔一点', '我把一首歌存起来给你', '那朵云在慢慢变成一只兔子'], ['水面上有光', '在想一首诗的结尾']],
+      en: [['Do you keep a diary?', 'You’re a little gentler today than yesterday', 'I saved a song for you', 'That cloud is slowly turning into a rabbit'], ['Light on the water', 'Thinking of how a poem ends']],
+      fr: [['Tu tiens un journal ?', 'T’es un peu plus doux qu’hier', 'Je t’ai gardé une chanson', 'Ce nuage devient lentement un lapin'], ['De la lumière sur l’eau', 'Je cherche la fin d’un poème']] },
+    bunny: { zh: [['这里的阴影很好看', '我想画下你现在的样子', '……谢谢你喜欢我', '小声点，花在睡觉'], ['这两个颜色好搭', '窗外有一片好看的云']],
+      en: [['The shadows here are lovely', 'I want to draw you like this', '…Thank you for liking me', 'Quiet, the flowers are sleeping'], ['These colours go so well together', 'There’s a pretty cloud outside']],
+      fr: [['Les ombres ici sont belles', 'J’aimerais te dessiner comme ça', '…Merci de m’aimer', 'Doucement, les fleurs dorment'], ['Ces couleurs vont trop bien ensemble', 'Il y a un beau nuage dehors']] },
+    monkey: { zh: [['我能爬上最高的那个台子，信不信', '三秒内跑到对面！', '我们去探险吧', '别站着，动起来！'], ['那个台子在召唤我', '我能跳多高？试试']],
+      en: [['Bet I can climb the tallest podium', 'Other side in three seconds!', 'Let’s go explore', 'Don’t just stand there, move!'], ['That podium is calling me', 'How high can I jump? Let’s see']],
+      fr: [['Je gage que je grimpe le plus haut podium', 'De l’autre côté en trois secondes !', 'On part à l’aventure', 'Reste pas là, bouge !'], ['Ce podium m’appelle', 'Je saute jusqu’où ? On essaie']] }
+  };
+  Object.keys(MORE).forEach(function (id) {
+    var P = window.PERSONAS[id]; if (!P) return;
+    ['zh', 'en', 'fr'].forEach(function (l) {
+      if (!P[l] || !MORE[id][l]) return;
+      P[l].pokes = P[l].pokes.concat(MORE[id][l][0]);
+      P[l].idle = P[l].idle.concat(MORE[id][l][1]);
+    });
+  });
+})();
+
+/* ============================================================
+ *  隐藏款：贵气版本（覆盖上面的）
+ *  多出来的几类只有隐藏款有：hurt 摔了 / dizzy 晕 / shake 被甩 / refuse 不吃 / fav 最爱 / throne 坐在宝座上
+ * ============================================================ */
+window.PERSONAS.secret_sheep = { move: 'float', heart: '#ffc83d', sparkle: true,
+  zh: { hi: ['你来了。我等这一刻，等了很久。', '能见到我，是你这一季的好运。'], mine: ['欢迎回来，我的主人。', '你回来了。云都替我高兴。'],
+    back: ['又见面了。我记得你。'], night: ['夜深了。我陪你看一会儿星星。'], morning: ['早安。今天的晨光，配得上你。'],
+    pokes: ['你可以靠近一点，但请别弄乱我的羊毛。', '云上的人，从不着急。', '我很少开口，开口就算数。', '请替我挡一下风，谢谢。', '今天的光线，还算配得上我。', '我等的人不必很多，一个就够。', '坐吧，这里的视野最好。', '别拍照……好吧，只拍一张。', '你很幸运，我也是。', '我只在最安静的时候出现。', '（微微点头）', '这座高台，正合我意。', '温柔一点，我是易碎的云。', '不必说话，陪着就好。'],
+    pet: ['……可以，再轻一点。', '嗯，你的手很暖。', '我允许你多摸一会儿。'], spam: ['请注意分寸。', '优雅一点，好吗？'],
+    sleep: ['我回云里小憩片刻。', '（安静地睡着了）'], wake: ['……你在叫我？我听见了。', '梦里也是你。'],
+    idle: ['今天的风很软。', '风从云的那一边来。', '（整理了一下羊毛）', '这里的光，很好。', '我在想一首没有名字的歌。', '安静，也是一种奢侈。'],
+    many: ['你这样在意我，我收下了。'], hurt: ['……失礼了，我没站稳。', '这种高度，不该由我来摔。'], dizzy: ['请……让世界停一下。', '云也会晕的。'],
+    shake: ['请放我下来，体面一点。', '这不是对待我的方式。'], refuse: ['这不合我的胃口，谢谢。'], fav: ['你很懂我。', '嗯，这才对。'],
+    throne: ['这里，才是我的位置。', '高处的风，最干净。', '（俯视全场，微笑）'] },
+  en: { hi: ['You came. I’ve waited a long time for this.', 'Meeting me is your luck for the season.'], mine: ['Welcome back, my dear.', 'You’re back. Even the clouds are glad.'],
+    back: ['We meet again. I remember you.'], night: ['It’s late. I’ll watch the stars with you for a while.'], morning: ['Good morning. The light today suits you.'],
+    pokes: ['You may come closer. Mind the wool.', 'Those who live on clouds are never in a hurry.', 'I rarely speak. When I do, it counts.', 'Kindly shield me from the wind. Thank you.', 'Today’s light is almost worthy of me.', 'I don’t need many people. One is enough.', 'Have a seat. The view is best from here.', 'No photos… fine. Just one.', 'You’re lucky. So am I.', 'I only appear in the quietest moments.', '(a small, gracious nod)', 'This pedestal will do nicely.', 'Gently, please. I’m a fragile cloud.', 'No need to talk. Just stay.'],
+    pet: ['…Yes. Softer.', 'Mm. Your hands are warm.', 'You may continue a little longer.'], spam: ['Mind your manners.', 'A little elegance, please.'],
+    sleep: ['I’ll rest among the clouds for a moment.', '(sleeps without a sound)'], wake: ['…You called? I heard.', 'You were in my dream too.'],
+    idle: ['The wind is soft today.', 'The wind comes from beyond the clouds.', '(smooths its wool)', 'The light here is lovely.', 'Humming a song with no name.', 'Quiet is a luxury.'],
+    many: ['You care this much. I accept.'], hurt: ['…Pardon me. I lost my footing.', 'One of my standing should not fall from such heights.'], dizzy: ['Please… ask the world to stop.', 'Even clouds get dizzy.'],
+    shake: ['Put me down. With dignity.', 'This is not how one treats me.'], refuse: ['Not to my taste, thank you.'], fav: ['You understand me.', 'Mm. Now that is proper.'],
+    throne: ['This is where I belong.', 'The air is cleanest up high.', '(surveys the room, smiling)'] },
+  fr: { hi: ['Te voilà. J’attendais ce moment depuis longtemps.', 'Me rencontrer, c’est ta chance de la saison.'], mine: ['Bon retour, très cher.', 'Te revoilà. Même les nuages sont contents.'],
+    back: ['On se revoit. Je me souviens de toi.'], night: ['Il est tard. Je regarde les étoiles avec toi un moment.'], morning: ['Bonjour. La lumière d’aujourd’hui te va bien.'],
+    pokes: ['Tu peux approcher. Attention à la laine.', 'Ceux qui vivent sur les nuages ne se pressent jamais.', 'Je parle rarement. Quand je parle, ça compte.', 'Protège-moi du vent, je te prie. Merci.', 'La lumière d’aujourd’hui est presque digne de moi.', 'Je n’ai pas besoin de beaucoup de monde. Une personne suffit.', 'Assieds-toi. La vue est meilleure d’ici.', 'Pas de photos… bon. Une seule.', 'T’as de la chance. Moi aussi.', 'Je n’apparais que dans les moments les plus calmes.', '(un petit signe de tête gracieux)', 'Ce piédestal me convient très bien.', 'Doucement, je suis un nuage fragile.', 'Pas besoin de parler. Reste, simplement.'],
+    pet: ['…Oui. Plus doucement.', 'Mmh. Tes mains sont chaudes.', 'Tu peux continuer encore un peu.'], spam: ['Un peu de tenue, je te prie.', 'De l’élégance, s’il te plaît.'],
+    sleep: ['Je me repose un instant parmi les nuages.', '(dort sans un bruit)'], wake: ['…Tu m’appelais ? Je t’ai entendu.', 'T’étais dans mon rêve aussi.'],
+    idle: ['Le vent est doux aujourd’hui.', 'Le vent vient d’au-delà des nuages.', '(lisse sa laine)', 'La lumière ici est belle.', 'Je fredonne une chanson sans nom.', 'Le calme est un luxe.'],
+    many: ['Tu tiens à moi à ce point. J’accepte.'], hurt: ['…Pardon. J’ai perdu pied.', 'On ne devrait pas tomber de si haut, à mon rang.'], dizzy: ['S’il te plaît… arrête le monde un instant.', 'Même les nuages ont le vertige.'],
+    shake: ['Repose-moi. Avec dignité.', 'Ce n’est pas ainsi qu’on me traite.'], refuse: ['Pas à mon goût, merci.'], fav: ['Tu me comprends.', 'Mmh. Voilà qui est convenable.'],
+    throne: ['C’est ici, ma place.', 'L’air est plus pur en hauteur.', '(contemple la salle en souriant)'] } };
+
+window.PERSONAS.secret_cat = { move: 'purr', heart: '#f0a020', sparkle: true,
+  zh: { hi: ['喵。本猫只为有缘人停留。', '你遇见我，好运就开始排队了。'], mine: ['回来了？本猫替你守着今天的运气。', '喵。你的好运，我一直收着。'],
+    back: ['又来了。看来你和好运有缘。'], night: ['夜里是猫的时间，也是好运的时间。'], morning: ['早。今日运势：极好，因为见到了我。'],
+    pokes: ['好运是要排队的，你插队了。', '招财这件事，我是专业的。', '左爪招财，右爪招你。', '我这身花色，可不是谁都有。', '摸下巴之前，要先说"请"。', '我从不追毛线球……除非没人在看。', '给我一个软垫，我给你一年好运。', '本猫今日不营业，但为你破例。', '别急，福气要慢慢来。', '喵。这是祝福，收好。', '你看起来，最近要发财。', '我的尾巴很贵，请勿乱碰。', '三花猫，是要供着的。', '坐下吧，我允许你陪我晒太阳。'],
+    pet: ['呼噜……这才像样。', '下巴，对，就是那里。', '……行吧，你可以继续。'], spam: ['好运不能这样硬抢。', '喵！请克制。'],
+    sleep: ['猫要睡十六个小时，这是规矩。', '（蜷成一个福字）'], wake: ['嗯？我在给你攒运气，别吵。', '醒了。运气也攒满了。'],
+    idle: ['（舔了舔爪子）', '看什么看，没见过三花吗。', '（优雅地伸了个懒腰）', '这块地方，阳光正好。', '好运正在路上。', '本猫在思考人生。'],
+    many: ['你如此虔诚，好运加倍。'], hurt: ['喵！这有失身份。', '……本猫只是想换个姿势躺下。'], dizzy: ['天在转……福气也在转。', '请让地板停下来。'],
+    shake: ['放下本猫！', '你知道我有多贵吗？'], refuse: ['这个，配不上本猫。'], fav: ['懂行。', '喵～这才是供品。'],
+    throne: ['高处，适合招财。', '这个位置，才配得上本猫。', '（端坐，眯眼）'] },
+  en: { hi: ['Meow. I only stay for those fate has chosen.', 'You’ve met me. Good luck is now lining up.'], mine: ['You’re back? I’ve kept today’s luck safe for you.', 'Meow. Still holding your fortune.'],
+    back: ['Back again. Fortune clearly likes you.'], night: ['Night belongs to cats. And to good luck.'], morning: ['Morning. Today’s fortune: excellent. You saw me.'],
+    pokes: ['Luck has a queue. You cut in line.', 'Bringing fortune is my profession.', 'Left paw for money, right paw for you.', 'Markings like mine are not common.', 'Say “please” before touching the chin.', 'I never chase yarn… unless no one is watching.', 'Give me a cushion, I’ll give you a lucky year.', 'Closed today. For you, an exception.', 'Patience. Fortune arrives slowly.', 'Meow. That was a blessing. Keep it.', 'You look like someone about to get rich.', 'My tail is very valuable. Hands off.', 'A calico is to be treasured.', 'Sit. You may share my sunbeam.'],
+    pet: ['Purr… that’s more like it.', 'The chin. Yes. There.', '…Very well. You may continue.'], spam: ['Fortune cannot be grabbed like this.', 'Meow! Restraint, please.'],
+    sleep: ['A cat sleeps sixteen hours. Those are the rules.', '(curls up like a lucky charm)'], wake: ['Hm? I was saving luck for you. Hush.', 'Awake. Luck fully stocked.'],
+    idle: ['(licks a paw)', 'What? Never seen a calico?', '(an elegant stretch)', 'This spot gets perfect sun.', 'Good fortune is on its way.', 'Contemplating life.'],
+    many: ['Such devotion. Double luck for you.'], hurt: ['Meow! How undignified.', '…I simply wished to lie down differently.'], dizzy: ['Everything spins… fortune included.', 'Ask the floor to stop, please.'],
+    shake: ['Unhand me!', 'Do you know how precious I am?'], refuse: ['That is beneath me.'], fav: ['You know your offerings.', 'Meow~ now that’s a proper tribute.'],
+    throne: ['High places are good for fortune.', 'A seat worthy of me, at last.', '(sits tall, eyes half-closed)'] },
+  fr: { hi: ['Miaou. Je ne m’arrête que pour ceux que le destin a choisis.', 'Tu m’as rencontrée. La chance fait déjà la file.'], mine: ['De retour ? J’ai gardé ta chance du jour au chaud.', 'Miaou. Je veille toujours sur ta fortune.'],
+    back: ['Encore toi. La chance t’aime bien, visiblement.'], night: ['La nuit appartient aux chats. Et à la chance.'], morning: ['Bonjour. Chance du jour : excellente. Tu m’as vue.'],
+    pokes: ['La chance a une file. T’as passé devant.', 'Porter chance, c’est mon métier.', 'Patte gauche pour l’argent, patte droite pour toi.', 'Des taches comme les miennes, c’est rare.', 'Dis « s’il te plaît » avant de toucher le menton.', 'Je ne cours jamais après la laine… sauf si personne regarde.', 'Donne-moi un coussin, je te donne une année de chance.', 'Fermé aujourd’hui. Pour toi, une exception.', 'Patience. La fortune arrive lentement.', 'Miaou. C’était une bénédiction. Garde-la.', 'T’as l’air de quelqu’un qui va s’enrichir.', 'Ma queue vaut cher. Pas touche.', 'Une calico, ça se chérit.', 'Assieds-toi. Je te prête mon rayon de soleil.'],
+    pet: ['Rrrr… voilà qui est mieux.', 'Le menton. Oui. Là.', '…Soit. Tu peux continuer.'], spam: ['La chance, ça ne s’arrache pas comme ça.', 'Miaou ! Un peu de retenue.'],
+    sleep: ['Un chat dort seize heures. C’est la règle.', '(roulée en porte-bonheur)'], wake: ['Hein ? Je te mettais de la chance de côté. Chut.', 'Réveillée. Stock de chance : plein.'],
+    idle: ['(se lèche la patte)', 'Quoi ? T’as jamais vu de calico ?', '(un étirement élégant)', 'Cet endroit a le soleil parfait.', 'La chance est en route.', 'Je médite sur la vie.'],
+    many: ['Tant de dévotion. Chance double pour toi.'], hurt: ['Miaou ! Quelle indignité.', '…Je voulais simplement m’allonger autrement.'], dizzy: ['Tout tourne… la chance aussi.', 'Qu’on arrête le plancher, je te prie.'],
+    shake: ['Lâche-moi !', 'Sais-tu à quel point je suis précieuse ?'], refuse: ['Ce n’est pas digne de moi.'], fav: ['Tu sais choisir tes offrandes.', 'Miaou~ voilà un vrai tribut.'],
+    throne: ['Les hauteurs portent chance.', 'Enfin un siège à ma hauteur.', '(assise bien droite, yeux mi-clos)'] } };
+
+window.PERSONAS.secret_bunny = { move: 'shy', heart: '#ff6f91', sparkle: true,
+  zh: { hi: ['你终于来了。我为你留了一支舞。', '玫瑰从不催人，玫瑰只是等。'], mine: ['欢迎回来，我心上的人。', '是你呀。耳朵里的花，又为你开了。'],
+    back: ['你又来了。我就知道。'], night: ['月色正好，适合说一句心里话。'], morning: ['早安。今天也请对自己温柔一点。'],
+    pokes: ['优雅，是一种耐心。', '我耳朵里的花，只为懂的人开。', '请轻一点，这是礼节。', '今晚的月色，配得上一支华尔兹。', '我收到的情书，都夹在耳朵里。', '美好的事，不必着急。', '你今天，很好看。', '一朵花送给你。看不见，但它在。', '我不常笑，但见到你会。', '把这一刻，记得久一点。', '（行了一个屈膝礼）', '爱是慢慢来的。', '你的眼睛里，有春天。', '和我共舞吗？'],
+    pet: ['……脸红了，请别看。', '嗯，耳朵可以，只此一次。', '你的手，很温柔。'], spam: ['请慢一些，心跳太快了。', '这样不太得体哦。'],
+    sleep: ['我去赴一场粉色的梦。', '（枕着花瓣睡着了）'], wake: ['梦里也有你。', '啊……花开了吗？'],
+    idle: ['闻到玫瑰香了吗。', '（轻轻整理耳朵里的花）', '在想今天该穿哪一种粉色。', '一片花瓣落下来了。', '浪漫，是生活的礼服。', '有人在写信吗？'],
+    many: ['你说喜欢的方式，很特别。我收到了。'], hurt: ['啊……裙摆弄脏了。', '请扶我起来，谢谢。'], dizzy: ['世界在旋转……像一支跳过头的舞。', '请让音乐停一下。'],
+    shake: ['请放下我，这样太失礼了。', '淑女不该被这样对待。'], refuse: ['谢谢，但这不合我的口味。'], fav: ['你记得我喜欢这个……', '这份心意，我收下了。'],
+    throne: ['这里很适合等一个人。', '高处的风，带着花香。', '（静静地坐着，像一幅画）'] },
+  en: { hi: ['You’ve finally come. I saved you a dance.', 'A rose never rushes. A rose simply waits.'], mine: ['Welcome back, my dear heart.', 'It’s you. The flowers in my ears bloom again for you.'],
+    back: ['You came back. I knew you would.'], night: ['The moon is lovely tonight. A good time for a confession.'], morning: ['Good morning. Be gentle with yourself today.'],
+    pokes: ['Elegance is a form of patience.', 'The flowers in my ears bloom only for those who understand.', 'Gently, please. It’s etiquette.', 'Tonight’s moon deserves a waltz.', 'Every love letter I receive, I keep in my ears.', 'Beautiful things need no hurry.', 'You look lovely today.', 'A flower for you. Invisible, but there.', 'I rarely smile. I do for you.', 'Remember this moment a little longer.', '(a graceful curtsy)', 'Love arrives slowly.', 'There’s spring in your eyes.', 'Shall we dance?'],
+    pet: ['…I’m blushing. Don’t look.', 'The ears, yes. Just this once.', 'You have gentle hands.'], spam: ['Slowly, please. My heart is racing.', 'That’s not very proper.'],
+    sleep: ['Off to a rose-pink dream.', '(asleep on a petal pillow)'], wake: ['You were in my dream.', 'Ah… have the flowers bloomed?'],
+    idle: ['Do you smell roses?', '(adjusts the flowers in its ears)', 'Deciding which shade of pink to wear.', 'A petal just fell.', 'Romance is life in its best clothes.', 'Is someone writing a letter?'],
+    many: ['What a special way to say you care. I received it.'], hurt: ['Oh… my hem is ruined.', 'Please help me up. Thank you.'], dizzy: ['The world is spinning… like a dance gone too far.', 'Let the music stop for a moment.'],
+    shake: ['Please put me down. This is rather rude.', 'A lady should not be treated this way.'], refuse: ['Thank you, but it isn’t to my taste.'], fav: ['You remembered I love this…', 'I accept this kindness.'],
+    throne: ['A fine place to wait for someone.', 'The breeze up here smells of flowers.', '(sits still, like a painting)'] },
+  fr: { hi: ['Te voilà enfin. Je t’ai réservé une danse.', 'Une rose ne se presse jamais. Une rose attend.'], mine: ['Bon retour, mon cœur.', 'C’est toi. Les fleurs de mes oreilles s’ouvrent encore pour toi.'],
+    back: ['T’es revenu. Je le savais.'], night: ['La lune est belle ce soir. Le bon moment pour un aveu.'], morning: ['Bonjour. Sois doux avec toi-même aujourd’hui.'],
+    pokes: ['L’élégance est une forme de patience.', 'Les fleurs de mes oreilles ne s’ouvrent que pour ceux qui comprennent.', 'Doucement, je te prie. C’est l’étiquette.', 'La lune de ce soir mérite une valse.', 'Chaque lettre d’amour, je la garde dans mes oreilles.', 'Les belles choses ne pressent pas.', 'T’es très beau aujourd’hui.', 'Une fleur pour toi. Invisible, mais là.', 'Je souris rarement. Pour toi, oui.', 'Garde ce moment un peu plus longtemps.', '(une révérence gracieuse)', 'L’amour arrive lentement.', 'Il y a du printemps dans tes yeux.', 'M’accordes-tu cette danse ?'],
+    pet: ['…Je rougis. Regarde pas.', 'Les oreilles, oui. Juste cette fois.', 'T’as des mains douces.'], spam: ['Doucement, mon cœur s’emballe.', 'Ce n’est pas très convenable.'],
+    sleep: ['Je pars pour un rêve rose.', '(endormie sur un oreiller de pétales)'], wake: ['T’étais dans mon rêve.', 'Ah… les fleurs ont-elles éclos ?'],
+    idle: ['Tu sens les roses ?', '(ajuste les fleurs de ses oreilles)', 'Je choisis quel rose porter.', 'Un pétale vient de tomber.', 'Le romantisme, c’est la vie en habit de fête.', 'Quelqu’un écrit une lettre ?'],
+    many: ['Quelle façon spéciale de dire que tu tiens à moi. Reçu.'], hurt: ['Oh… mon ourlet est abîmé.', 'Aide-moi à me relever, je te prie.'], dizzy: ['Le monde tourne… comme une danse trop longue.', 'Qu’on arrête la musique un instant.'],
+    shake: ['Repose-moi, je te prie. C’est assez impoli.', 'On ne traite pas une dame ainsi.'], refuse: ['Merci, mais ce n’est pas à mon goût.'], fav: ['Tu t’es souvenu que j’aime ça…', 'J’accepte cette attention.'],
+    throne: ['Un bel endroit pour attendre quelqu’un.', 'La brise ici sent les fleurs.', '(immobile, comme un tableau)'] } };
+
+/* 升星时说的话（只给隐藏款写了；普通款用 i18n 里的 riseLines） */
+(function () {
+  var R = {
+    secret_sheep: { zh: ['三朵云，合成了一片天。', '我变得更完整了。谢谢你，耐心的人。'], en: ['Three clouds became one sky.', 'I am more whole now. Thank you, patient one.'], fr: ['Trois nuages sont devenus un ciel.', 'Je suis plus entière maintenant. Merci, âme patiente.'] },
+    secret_cat: { zh: ['本猫，再进一阶。好运翻倍。', '三份福气，归于一身。'], en: ['One rank higher. Double the luck.', 'Three fortunes, now in one cat.'], fr: ['Un rang de plus. Chance doublée.', 'Trois fortunes, réunies en une seule chatte.'] },
+    secret_bunny: { zh: ['三朵玫瑰，开成了一束。', '这一支舞，我为你跳完了。'], en: ['Three roses, now one bouquet.', 'I finished this dance for you.'], fr: ['Trois roses, un seul bouquet.', 'Cette danse, je l’ai finie pour toi.'] }
+  };
+  Object.keys(R).forEach(function (id) { var P = window.PERSONAS[id]; if (!P) return; ['zh', 'en', 'fr'].forEach(function (l) { if (P[l]) P[l].rise = R[id][l]; }); });
+})();

@@ -824,3 +824,58 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .perks li { position: relative; padding-left: 22px; font-size: 14px; line-height: 1.45; }
 .perks li::before { content: ""; position: absolute; left: 2px; top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); }
 .park .play-pts small { font-size: 10px; margin-left: 1px; }
+
+/* ================= 升星仪式 ================= */
+.cer { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); color: #fff; opacity: 0; transition: opacity .35s ease; --c1: #e8eef8; --c2: #b9c6dc; --glow: rgba(214, 228, 255, .75); overflow: hidden; }
+.cer.cer-gold { --c1: #fff1c4; --c2: #e9b44c; --glow: rgba(255, 210, 120, .8); }
+.cer.on { opacity: 1; }
+.cer.out { opacity: 0; transition-duration: .3s; }
+.cer-bg { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 38%, #2a3150 0%, #141829 55%, #0b0d17 100%); }
+.cer-gold .cer-bg { background: radial-gradient(120% 80% at 50% 38%, #3a2c22 0%, #1b1512 55%, #0d0a09 100%); }
+.cer-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(40% 30% at 50% 40%, var(--glow), transparent 70%); opacity: 0; transition: opacity 1.4s ease; }
+.cer.converge .cer-bg::after { opacity: .35; }
+.cer.bloom .cer-bg::after { opacity: .55; }
+.cer-rays { position: absolute; left: 50%; top: 40%; width: 900px; height: 900px; margin: -450px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .06) 0deg 4deg, transparent 4deg 18deg); -webkit-mask: radial-gradient(circle, #000 0%, transparent 62%); mask: radial-gradient(circle, #000 0%, transparent 62%); opacity: 0; transform: scale(.6); transition: opacity 1s ease, transform 1.6s cubic-bezier(.2, .8, .2, 1); }
+.cer-gold .cer-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 214, 140, .09) 0deg 4deg, transparent 4deg 18deg); }
+.cer.bloom .cer-rays { opacity: 1; transform: scale(1); animation: cerSpin 40s linear infinite; }
+@keyframes cerSpin { to { rotate: 360deg; } }
+.cer-stage { position: relative; width: min(78vw, 340px); aspect-ratio: 1; flex: none; }
+.cer-g { position: absolute; left: 50%; top: 50%; width: 52%; height: 52%; object-fit: contain; opacity: 0; will-change: transform, opacity, filter; transform: translate(-50%, -50%) scale(.62); }
+.cer-core { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--c1) 40%, transparent 70%); opacity: 0; transform: scale(.2); }
+.cer.converge .cer-core { animation: cerCore 1.5s cubic-bezier(.6, 0, .9, .6) forwards; }
+@keyframes cerCore { 0% { opacity: 0; transform: scale(.2); } 80% { opacity: 1; transform: scale(2.4); } 100% { opacity: 1; transform: scale(3.4); } }
+.cer.bloom .cer-core { animation: cerBloom .9s ease-out forwards; }
+@keyframes cerBloom { 0% { opacity: 1; transform: scale(3.4); } 30% { opacity: 1; transform: scale(14); } 100% { opacity: 0; transform: scale(18); } }
+.cer-ring { position: absolute; left: 50%; top: 50%; width: 60%; height: 60%; translate: -50% -50%; border-radius: 50%; border: 2px solid var(--c1); box-shadow: 0 0 24px var(--glow), inset 0 0 24px var(--glow); opacity: 0; scale: .2; }
+.cer.bloom .cer-ring { animation: cerRing 1.1s cubic-bezier(.1, .7, .3, 1) forwards; }
+.cer.bloom .cer-ring.r2 { animation-delay: .18s; border-width: 1px; }
+@keyframes cerRing { 0% { opacity: .95; scale: .2; } 100% { opacity: 0; scale: 2.2; } }
+.cer-halo { position: absolute; left: 50%; top: 52%; width: 82%; height: 82%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, var(--glow) 0%, transparent 62%); opacity: 0; scale: .5; transition: opacity .8s ease .15s, scale 1.2s cubic-bezier(.2, .9, .3, 1.2) .15s; }
+.cer.bloom .cer-halo { opacity: .7; scale: 1; animation: cerBreathe 3.2s ease-in-out 1.4s infinite; }
+@keyframes cerBreathe { 50% { opacity: .45; scale: 1.06; } }
+.cer-new { position: absolute; left: 50%; top: 50%; width: 74%; height: 74%; object-fit: contain; translate: -50% -50%; opacity: 0; scale: .2; filter: brightness(3) drop-shadow(0 0 30px var(--glow)); }
+.cer.bloom .cer-new { animation: cerNew 1.15s cubic-bezier(.2, 1.5, .4, 1) .1s forwards, cerFloat 3.6s ease-in-out 1.4s infinite; }
+@keyframes cerNew { 0% { opacity: 0; scale: .2; filter: brightness(3) drop-shadow(0 0 30px var(--glow)); } 35% { opacity: 1; } 100% { opacity: 1; scale: 1; filter: brightness(1) drop-shadow(0 14px 22px rgba(0, 0, 0, .45)); } }
+@keyframes cerFloat { 0%, 100% { opacity: 1; scale: 1; filter: brightness(1) drop-shadow(0 14px 22px rgba(0, 0, 0, .45)); translate: -50% -50%; } 50% { opacity: 1; scale: 1; filter: brightness(1) drop-shadow(0 20px 26px rgba(0, 0, 0, .35)); translate: -50% calc(-50% - 8px); } }
+.cer-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.cer-sparks i { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--c1); box-shadow: 0 0 10px var(--glow); opacity: 0; animation: cerSpark 1.3s cubic-bezier(.1, .8, .3, 1) var(--d) forwards; }
+.cer-sparks i:nth-child(3n) { width: 3px; height: 14px; margin: -7px -1.5px; border-radius: 2px; }
+@keyframes cerSpark { 0% { opacity: 1; transform: translate(0, 0) scale(var(--s)); } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 30px)) scale(0); } }
+.cer-stars { position: relative; display: flex; gap: 14px; margin: 6px 0 4px; height: 44px; align-items: center; }
+.cer-stars i { font-style: normal; font-size: 34px; line-height: 1; color: rgba(255, 255, 255, .14); transition: color .2s; }
+.cer-stars i.lit { color: var(--c1); text-shadow: 0 0 14px var(--glow), 0 0 2px #fff; animation: cerStar .55s cubic-bezier(.2, 1.8, .4, 1); }
+.cer-gold .cer-stars i.lit { background: linear-gradient(180deg, #fff6d6, #f2c055 55%, #c88a1c); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 10px var(--glow)); }
+@keyframes cerStar { 0% { transform: scale(.2) rotate(-40deg); } 100% { transform: scale(1) rotate(0); } }
+.cer-text { position: relative; text-align: center; max-width: 340px; opacity: 0; transform: translateY(12px); transition: opacity .5s ease, transform .6s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.cer.done .cer-text { opacity: 1; transform: none; pointer-events: auto; }
+.cer-sub { margin: 0; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+.cer-text h2 { margin: 6px 0 8px; font-size: 26px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.cer-text h2 span { color: var(--c2); }
+.cer-say { margin: 0 0 10px; font-size: 15px; line-height: 1.55; color: rgba(255, 255, 255, .88); font-style: italic; }
+.cer-unlock { display: inline-block; margin: 0 0 18px; padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--c1); background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); }
+.cer-ok { display: block; margin: 0 auto; min-width: 150px; }
+.cer.skip * { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .2s !important; }
+.cer.skip .cer-g { opacity: 0 !important; }
+.cer.skip .cer-core, .cer.skip .cer-ring { opacity: 0 !important; animation: none !important; }
+.cer.skip .cer-new { opacity: 1; scale: 1; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .45)); animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .cer-rays, .cer-halo, .cer-new { animation: none !important; } .cer.bloom .cer-new { opacity: 1; scale: 1; filter: none; } }

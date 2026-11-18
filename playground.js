@@ -66,7 +66,11 @@
     whoosh: function () { noise(.22, 900, .05); },
     pop: function () { tone(1400, 700, .05, 'sine', .035); },
     nom: function () { tone(330, 260, .06, 'sine', .04); tone(360, 280, .06, 'sine', .04, .12); },
-    chime: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, f, .5, 'sine', .022, i * .11); }); }
+    chime: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, f, .5, 'sine', .022, i * .11); }); },
+    // 升星仪式用
+    rise: function () { tone(220, 880, 1.1, 'sine', .028); tone(330, 1320, 1.1, 'triangle', .012, .05); },
+    bloom: function () { noise(.5, 2400, .03); [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, f * 1.002, 1.4, 'sine', .02, i * .03); }); },
+    star: function (k) { var f = [1047, 1319, 1568][k || 0] || 1568; tone(f, f, .6, 'sine', .03); tone(f * 2, f * 2, .3, 'sine', .01, .01); }
   };
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -229,6 +233,8 @@
     if (!bag || !bag.length) { bag = arr.map(function (_, k) { return k; }).sort(function () { return Math.random() - .5; }); a.bags[cat] = bag; }
     return arr[bag.pop()] || arr[0];
   }
+  // 有自己台词的（隐藏款）先用自己的，没有就用通用的
+  function lineOr(a, cat, key) { var arr = B.persona(a.id).say[cat]; return arr && arr.length ? line(a, cat) : pick(t(key)); }
   function say(a, text, ms) {
     if (!text) return;
     a.bub.textContent = text;
@@ -278,7 +284,7 @@
     if (mate && r < .1 + social * .12 && dist(a, mate) > .18) { walkTo(a, { x: mate.x + (a.x < mate.x ? -.09 : .09), d: mate.d }, 1, function () { chat(a, mate); }); return; }
     if (r < climbs(a) * (isSecret(a) ? .45 : .3)) { walkTo(a, randomSpot(a, true), isSecret(a) ? .8 : 1); return; }
     // 隐藏款在宝座上：多待一会儿
-    if (isSecret(a) && throne() && podAt(a.x, a.d) === throne() && r < .7) { a.mode = 'idle'; a.t = rand(3, 6); if (Math.random() < .3) a.act = 'look', a.actT = .8; return; }
+    if (isSecret(a) && throne() && podAt(a.x, a.d) === throne() && r < .7) { a.mode = 'idle'; a.t = rand(3, 6); if (Math.random() < .3) a.act = 'look', a.actT = .8; if (Math.random() < .3) say(a, line(a, 'throne'), 2600); return; }
     if (r < .25 + e * .5) { if (surfaceAt(a.x, a.d) > 0 && Math.random() < .5) jumpDown(a); else walkTo(a, randomSpot(a, false)); return; }
     a.mode = 'idle'; a.t = rand(1.2, 3.6) * (1.4 - e * .6);
     if (Math.random() < .45) { a.act = pick(['look', 'look', 'hop', 'wiggle']); a.actT = .8; if (a.act === 'hop') hop(a, 150 + e * 130); }
@@ -448,7 +454,7 @@
     if (fall > 120 || (wasFly && impact > 650)) { a.flopT = fall > 200 ? 1.5 : 1; a.angT = side * 78; a.angV += side * 160; if (a.mode === 'idle') a.t = a.flopT + .4; }
     if (fall > 130) {
       if (brave(a)) { say(a, pick(t('braveLines'))); hearts(a, 2, 'i-star'); }
-      else { a.mode = 'hurt'; a.t = (a.flopT || 0) + 1.2; a.target = null; say(a, pick(t('hurtLines'))); bumpStar(a); vibrate(30); comfort(a); }
+      else { a.mode = 'hurt'; a.t = (a.flopT || 0) + 1.2; a.target = null; say(a, lineOr(a, 'hurt', 'hurtLines')); bumpStar(a); vibrate(30); comfort(a); }
     } else if (fall > 60 && Math.random() < .5) say(a, pick(t('dropLines')));
     if (surf > 0 && fearsHeight(a) && a.mode !== 'hurt') { say(a, pick(t('scaredLines'))); a.mode = 'idle'; a.t = .8; }
     a.peak = a.z;
@@ -597,7 +603,7 @@
       st.flips = st.flips.filter(function (f) { return now - f < 1600; });
       if (st.flips.length >= 3) {
         st.shake += dtt;
-        if (!st.shook) { st.shook = true; say(a, pick(t(a.tr.grumpy ? 'grumpyLines' : brave(a) ? 'braveLines' : 'shakeLines')), 1800); }
+        if (!st.shook) { st.shook = true; say(a, isSecret(a) ? lineOr(a, 'shake', 'shakeLines') : pick(t(a.tr.grumpy ? 'grumpyLines' : brave(a) ? 'braveLines' : 'shakeLines')), 1800); }
       }
     });
     function end() {
@@ -622,7 +628,7 @@
         if (s0.shake > .2) {
           var tol = a.tr.shake + (brave(a) ? .4 : 0);
           a.dizzy = clamp(1.5 + s0.shake * 5 * (1.3 - tol), 1.2, 6);
-          setTimeout(function () { say(a, pick(t(brave(a) && a.dizzy < 2.5 ? 'braveLines' : 'dizzyLines')), 2200); }, 550);
+          setTimeout(function () { say(a, isSecret(a) ? lineOr(a, 'dizzy', 'dizzyLines') : pick(t(brave(a) && a.dizzy < 2.5 ? 'braveLines' : 'dizzyLines')), 2200); }, 550);
         }
         return;
       }
@@ -779,7 +785,7 @@
     if (visitor || !B.state.user) { toast(t('playLogin')); if (food) removeFood(food); return; }
     if (!a.code) return;
     if (a.tr.no === id) {
-      a.mode = 'react'; a.t = 1; a.face = -a.face; say(a, pick(t('refuseLines')));
+      a.mode = 'react'; a.t = 1; a.face = -a.face; say(a, lineOr(a, 'refuse', 'refuseLines'));
       if (food) { food.eating = false; food.refused = (food.refused || []).concat(a); setTimeout(function () { assignFood(food); }, 600); }
       return;
     }
@@ -790,7 +796,7 @@
       if (!r || r.status !== 'ok') { a.mode = 'idle'; a.t = .5; toast(r && r.status === 'not_enough' ? t('notEnough') : t('netError')); return; }
       a.card.love = r.love; B.setPoints(r.points, -(it ? it.price : 0)); updatePts();
       SFX.nom();
-      if (a.tr.fav === id) { say(a, pick(t('favLines'))); hearts(a, 8); a.vz = 0; setTimeout(function () { hop(a, 260); }, 1900); }
+      if (a.tr.fav === id) { say(a, lineOr(a, 'fav', 'favLines')); hearts(a, 8); a.vz = 0; setTimeout(function () { hop(a, 260); }, 1900); }
       else { say(a, pick(t('eatLines'))); hearts(a, 4); }
       if (sel === a) renderSel();
     }, function () { if (food) removeFood(food); a.mode = 'idle'; toast(t('netError')); });
@@ -1049,5 +1055,5 @@
     b.classList.toggle('off', !soundOn); b.setAttribute('aria-pressed', soundOn ? 'true' : 'false'); b.title = t(soundOn ? 'soundOn' : 'soundOff');
   }
   function stop() { running = false; cancelAnimationFrame(raf); kiteEnd(); }
-  window.Playground = { start: start, stop: stop, refresh: function () { if (running) { renderTray(); updatePts(); } }, _actors: function () { return actors; }, _pods: function () { return pods; } };
+  window.Playground = { start: start, stop: stop, sfx: function (n, k) { if (SFX[n]) SFX[n](k); }, refresh: function () { if (running) { renderTray(); updatePts(); } }, _actors: function () { return actors; }, _pods: function () { return pods; } };
 })();

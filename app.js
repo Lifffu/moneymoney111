@@ -1491,13 +1491,112 @@
           s.sel = r.code; s.picker = null;
           reloadCards().then(function () {
             renderSheet();
-            var st2 = $('#sheet-stage'); st2.classList.add('merged-flash');
-            sheetSay(t('mergeDone', { name: L(dd.name), s: r.stars }));
-            sheetHearts(10, 'i-star');
+            mergeCeremony(cur.doll_id, r.stars, function () {
+              var st2 = $('#sheet-stage'); if (st2) st2.classList.add('merged-flash');
+              sheetSay(t('mergeDone', { name: L(dd.name), s: r.stars }));
+              sheetHearts(10, 'i-star');
+            });
           });
-        }, 1100);
+        }, 650);
       }, function () { renderSheet(); pickerMsgKeep(t('netError')); });
     }
+  }
+  /* ---------- 升星仪式：三只绕圈靠拢 → 一道光 → 新的一只弹出来 → 星星一颗颗亮 ---------- */
+  function cerSfx(n, k) { if (window.Playground && window.Playground.sfx) window.Playground.sfx(n, k); }
+  function mergeCeremony(id, toStars, done) {
+    var d = ALL[id]; if (!d) { if (done) done(); return; }
+    var sec = !!SECRETS[id], gold = toStars >= 3 || sec;
+    var src = 'images/cutouts-realistic/' + id + '.webp', fb = 'this.onerror=null;this.src=\'' + d.img + '\'';
+    var ladderKey = (sec ? 'unlockS' : 'unlock') + toStars;
+    var unlock = I18N[state.lang] && I18N[state.lang][ladderKey] ? t(ladderKey) : '';
+    var said = persona(id).say.rise;
+    var rise = said && said.length ? said[Math.floor(Math.random() * said.length)] : (function (a) { return a[Math.floor(Math.random() * a.length)]; })(t('riseLines'));
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ov = document.createElement('div');
+    ov.className = 'cer ' + (gold ? 'cer-gold' : 'cer-silver') + (sec ? ' cer-secret' : '');
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML =
+      '<div class="cer-bg"></div><div class="cer-rays"></div>' +
+      '<div class="cer-stage">' +
+        [0, 1, 2].map(function (i) { return '<img class="cer-g" data-i="' + i + '" src="' + src + '" onerror="' + fb + '" alt="" draggable="false">'; }).join('') +
+        '<div class="cer-core"></div><div class="cer-ring"></div><div class="cer-ring r2"></div>' +
+        '<div class="cer-halo"></div>' +
+        '<img class="cer-new" src="' + src + '" onerror="' + fb + '" alt="" draggable="false">' +
+        '<div class="cer-sparks"></div>' +
+      '</div>' +
+      '<div class="cer-stars">' + Array.apply(null, Array(toStars)).map(function () { return '<i>★</i>'; }).join('') + '</div>' +
+      '<div class="cer-text">' +
+        '<p class="cer-sub">' + esc(t('cerSub')) + '</p>' +
+        '<h2>' + esc(L(d.name)) + ' <span>' + toStars + '★</span></h2>' +
+        '<p class="cer-say">“' + esc(rise) + '”</p>' +
+        (unlock ? '<p class="cer-unlock">' + esc(unlock) + '</p>' : '') +
+        '<button class="btn btn-buy cer-ok" type="button">' + esc(t('cerOk')) + '</button>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var stage = ov.querySelector('.cer-stage'), gs = ov.querySelectorAll('.cer-g'), timers = [], raf = 0, closed = false;
+    function later(fn, ms) { timers.push(setTimeout(fn, reduce ? Math.min(ms, 200) : ms)); }
+    requestAnimationFrame(function () { ov.classList.add('on'); });
+
+    // 三只：先落下来，再一边绕圈一边往中间靠，越来越亮
+    var T0 = null, DROP = 700, ORBIT = 1500;
+    function frame(now) {
+      if (closed) return;
+      if (T0 == null) T0 = now;
+      var el = now - T0, R = Math.min(stage.clientWidth, 340) * .36;
+      for (var i = 0; i < 3; i++) {
+        var g = gs[i], base = -Math.PI / 2 + i * Math.PI * 2 / 3, x, y, sc, op = 1, br = 1;
+        var di = Math.min(1, Math.max(0, (el - i * 120) / 520));
+        if (el < DROP + 240) {
+          var e = 1 - Math.pow(1 - di, 3);
+          x = Math.cos(base) * R; y = Math.sin(base) * R - (1 - e) * 160; sc = .62; op = di;
+        } else {
+          var p = Math.min(1, (el - DROP - 240) / ORBIT), ease = p * p * (3 - 2 * p), acc = p * p;
+          var ang = base + acc * Math.PI * 1.6, rr = R * (1 - ease);
+          x = Math.cos(ang) * rr; y = Math.sin(ang) * rr; sc = .62 - ease * .3; br = 1 + ease * 2.2;
+          op = p > .92 ? (1 - p) / .08 : 1;
+        }
+        g.style.opacity = op.toFixed(3);
+        g.style.filter = 'brightness(' + br.toFixed(2) + ') drop-shadow(0 0 ' + (br * 8).toFixed(0) + 'px rgba(255,255,255,' + Math.min(.9, (br - 1) / 2).toFixed(2) + '))';
+        g.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+      }
+      if (el < DROP + 240 + ORBIT) raf = requestAnimationFrame(frame);
+    }
+    if (reduce) Array.prototype.forEach.call(gs, function (g) { g.style.display = 'none'; }); else raf = requestAnimationFrame(frame);
+    later(function () { ov.classList.add('converge'); cerSfx('rise'); }, DROP + 240);
+    later(function () {
+      ov.classList.add('bloom'); cerSfx('bloom'); if (navigator.vibrate) { try { navigator.vibrate([20, 40, 30]); } catch (e) { /* ignore */ } }
+      var sp = ov.querySelector('.cer-sparks'), html = '';
+      for (var k = 0; k < 22; k++) {
+        var a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 110;
+        html += '<i style="--x:' + (Math.cos(a) * r).toFixed(0) + 'px;--y:' + (Math.sin(a) * r).toFixed(0) + 'px;--d:' + (Math.random() * .25).toFixed(2) + 's;--s:' + (.5 + Math.random() * .9).toFixed(2) + '"></i>';
+      }
+      sp.innerHTML = html;
+    }, DROP + 240 + ORBIT - 80);
+    var starAt = DROP + 240 + ORBIT + 450;
+    Array.prototype.forEach.call(ov.querySelectorAll('.cer-stars i'), function (s, k) { later(function () { s.classList.add('lit'); cerSfx('star', k); }, starAt + k * 260); });
+    later(function () { ov.classList.add('done'); var b = ov.querySelector('.cer-ok'); if (b) b.focus({ preventScroll: true }); }, starAt + toStars * 260 + 250);
+
+    function close() {
+      if (closed) return; closed = true;
+      document.removeEventListener('keydown', onKey);
+      cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+      ov.classList.add('out');
+      setTimeout(function () { ov.remove(); }, 380);
+      if (done) done();
+      if (state.page === 'play' && window.Playground) { try { window.Playground.stop(); window.Playground.start(); } catch (e) { /* ignore */ } }
+    }
+    ov.querySelector('.cer-ok').addEventListener('click', close);
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    // 动画没放完之前点背景：直接跳到结尾
+    ov.addEventListener('click', function (e) {
+      if (e.target.closest('.cer-ok') || ov.classList.contains('done')) return;
+      timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+      ov.classList.add('converge', 'bloom', 'done', 'skip');
+      Array.prototype.forEach.call(ov.querySelectorAll('.cer-stars i'), function (s) { s.classList.add('lit'); });
+      ov.querySelector('.cer-ok').focus({ preventScroll: true });
+    });
+    return ov;
   }
   function pickerMsgKeep(text) {
     var box = $('#sheet-picker'); if (!box) return;
@@ -1601,7 +1700,7 @@
     if (state.user && state.api) Promise.all([loadOwned(), loadGame()]).then(go, go); else go();
   }
   window.BDD = {
-    t: t, L: L, esc: esc, state: state, persona: persona, ALL: ALL, DOLLS: DOLLS, SECRETS: SECRETS,
+    t: t, L: L, esc: esc, state: state, persona: persona, mergeCeremony: mergeCeremony, ALL: ALL, DOLLS: DOLLS, SECRETS: SECRETS,
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
     shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast
   };
