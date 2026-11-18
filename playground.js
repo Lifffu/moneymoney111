@@ -12,6 +12,7 @@
   var W = 0, H = 0, GT = 0, GB = 0, SIZE = 100;
   var actors = [], balls = [], foods = [], bubbles = [], kite = null, pods = [], decor = [];
   var running = false, lastT = 0, raf = 0, sel = null, night = false, theme = 'studio', visitor = false, pointerX = null;
+  var parX = 0, parY = 0, tgtX = 0, tgtY = 0;
   var G = 1700;
 
   /* ---------- 每一款的性格：精力 / 玩具喜好（-1 讨厌 ~ 1 最爱）/ 最爱和不吃的 / 社交 / 爬高 / 抗甩 / 会不会照顾别人 ---------- */
@@ -36,6 +37,35 @@
   };
   // 每一张卡按卡号带一个小怪癖：同一款的两只，也不一样
   var QUIRKS = ['nightowl', 'foodie', 'climber', 'scaredy', 'clingy', 'loner', 'sleepy', 'brave'];
+
+  /* ---------- 声音：很轻的软音效（合成的，不用加载文件），可以静音 ---------- */
+  var AC = null, soundOn = true;
+  try { soundOn = localStorage.getItem('bdd_sound') !== '0'; } catch (e) { /* ignore */ }
+  function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+  function tone(f0, f1, dur, type, gain, delay) {
+    if (!soundOn) return; var c = ac(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain || .05, t0 + .012); g.gain.exponentialRampToValueAtTime(.0005, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + .02);
+  }
+  function noise(dur, freq, gain) {
+    if (!soundOn) return; var c = ac(); if (!c) return;
+    var n = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate), d = n.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    var src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .8; g.gain.value = gain;
+    src.buffer = n; src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+  }
+  var SFX = {
+    poke: function () { tone(520, 700, .1, 'sine', .045); },
+    squeak: function () { tone(900, 1350, .09, 'triangle', .03); tone(1300, 1000, .08, 'triangle', .025, .08); },
+    land: function (k) { tone(150, 60, .14, 'sine', .04 + .06 * k); noise(.06, 400, .02 + .04 * k); },
+    whoosh: function () { noise(.22, 900, .05); },
+    pop: function () { tone(1400, 700, .05, 'sine', .035); },
+    nom: function () { tone(330, 260, .06, 'sine', .04); tone(360, 280, .06, 'sine', .04, .12); },
+    chime: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, f, .5, 'sine', .022, i * .11); }); }
+  };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -122,6 +152,13 @@
       f.style.animationDuration = rand(7, 13) + 's'; f.style.animationDelay = -rand(0, 13) + 's'; f.style.setProperty('--sw', rand(-40, 40) + 'px');
       weatherEl.appendChild(f);
     }
+    if (!night && !th.dark) for (var m = 0; m < 14; m++) {
+      var mo = document.createElement('i'); mo.className = 'mote';
+      mo.style.left = rand(4, 48) + '%'; mo.style.top = rand(4, 46) + '%';
+      mo.style.animationDuration = rand(10, 20) + 's'; mo.style.animationDelay = -rand(0, 20) + 's';
+      mo.style.setProperty('--mx', rand(-30, 30) + 'px'); mo.style.setProperty('--my', rand(-24, 24) + 'px');
+      weatherEl.appendChild(mo);
+    }
     if (night || th.dark) for (var j = 0; j < 26; j++) {
       var s = document.createElement('b'); s.className = 'star-dot'; s.style.left = rand(0, 100) + '%'; s.style.top = rand(0, 34) + '%'; s.style.animationDelay = -rand(0, 4) + 's';
       weatherEl.appendChild(s);
@@ -131,9 +168,16 @@
   function layoutScene() {
     farEl.style.top = (GT - H * .16) + 'px'; farEl.style.height = (H * .16 + 2) + 'px';
     groundEl.style.top = GT + 'px';
+    var th = throne();
     pods.forEach(function (p) {
       var g = podSvg(p, p.col);
-      p.el.innerHTML = g.svg;
+      var svg = g.svg;
+      if (p === th && p.t === 'cyl') {
+        var rx = p.r * W * persp(p.d), ry = p.rd * (GB - GT);
+        svg = svg.replace(/<\/svg>$/, '<ellipse cx="' + rx + '" cy="' + ry + '" rx="' + (rx - 1.5) + '" ry="' + (ry - 1.5) + '" fill="none" stroke="#e3bd5f" stroke-width="2.6"/><ellipse cx="' + rx + '" cy="' + ry + '" rx="' + (rx - 3) + '" ry="' + (ry - 3) + '" fill="none" stroke="#fff3cf" stroke-width="1"/></svg>');
+      }
+      p.el.innerHTML = svg;
+      p.el.classList.toggle('is-throne', p === th);
       p.el.style.cssText = 'width:' + g.w + 'px;height:' + g.h + 'px;transform:translate(' + g.left + 'px,' + g.top + 'px);z-index:' + Math.round(10 + (p.d + p.rd) * 1000) + ';filter:' + dof(p.d) + ' drop-shadow(' + (W * .012) + 'px ' + (W * .008) + 'px ' + (W * .014) + 'px rgba(80,60,50,.22))';
     });
     if (decor[0]) { var aw = W * .3; decor[0].style.width = aw + 'px'; decor[0].style.height = (GT * .72) + 'px'; decor[0].style.left = (W * .58) + 'px'; decor[0].style.top = (GT * .3) + 'px'; }
@@ -156,15 +200,22 @@
     if (podAt(a.x, a.d)) a.d = .92;
     var el = document.createElement('div');
     el.className = 'pa' + (card.stars > 1 ? ' st-' + card.stars : '');
-    el.innerHTML = '<div class="pa-shadow"></div><div class="pa-ring"></div><div class="pa-body"><img src="images/cutouts-realistic/' + id + '.webp" alt="" draggable="false" onerror="this.onerror=null;this.src=\'' + d.img + '\'"><div class="pa-dizzy"><i></i><i></i><i></i></div></div>';
+    var sec = B.SECRETS[id], src = 'images/cutouts-realistic/' + id + '.webp', fb = 'this.onerror=null;this.src=\'' + d.img + '\'';
+    if (sec) el.className += ' is-secret sec-' + sec.tier;
+    el.innerHTML = '<div class="pa-refl"><img src="' + src + '" alt="" draggable="false" onerror="' + fb + '"></div><div class="pa-shadow"></div><div class="pa-ring"></div>' +
+      '<div class="pa-body">' + (sec ? '<div class="pa-aura"><i></i><i></i><i></i><i></i><i></i></div>' : '') + '<img src="' + src + '" alt="" draggable="false" onerror="' + fb + '"><div class="pa-dizzy"><i></i><i></i><i></i></div></div>' +
+      (sec ? '<div class="pa-plate">' + B.esc(B.t(sec.tier === 'big' ? 'secretBig' : 'secretSmall')) + '</div>' : '');
     actorsEl.appendChild(el);
     var bub = document.createElement('div'); bub.className = 'pa-bubble'; fxEl.appendChild(bub);
-    a.el = el; a.body = el.querySelector('.pa-body'); a.shadow = el.querySelector('.pa-shadow'); a.bub = bub;
+    a.el = el; a.body = el.querySelector('.pa-body'); a.shadow = el.querySelector('.pa-shadow'); a.refl = el.querySelector('.pa-refl'); a.bub = bub;
+    if (sec) { a.spot = document.createElement('div'); a.spot.className = 'pg-spot sec-' + sec.tier; a.spot.innerHTML = '<i class="beam"></i><i class="pool"></i>'; actorsEl.appendChild(a.spot); }
     bindActor(a);
     return a;
   }
   function likes(a, toy) { if (toy === 'food') return a.tr.foodie || a.quirk === 'foodie' ? 1 : .4; return a.tr.toy[toy] || 0; }
-  function climbs(a) { if (a.tr.heavy) return 0; var c = a.tr.climb; if (a.quirk === 'climber') c += .5; if (a.quirk === 'scaredy') c -= .6; return clamp(c, 0, 1); }
+  function isSecret(a) { return !!B.SECRETS[a.id]; }
+  function throne() { return actors.some(isSecret) ? pods[0] : null; }
+  function climbs(a) { if (isSecret(a)) return 1; if (a.tr.heavy) return 0; var c = a.tr.climb; if (a.quirk === 'climber') c += .5; if (a.quirk === 'scaredy') c -= .6; return clamp(c, 0, 1); }
   function fearsHeight(a) { return !a.tr.heavy && (a.tr.climb <= .1 || a.quirk === 'scaredy'); }
   function brave(a) { return !!(a.tr.brave || a.quirk === 'brave'); }
   function line(a, cat) {
@@ -198,7 +249,9 @@
 
   function randomSpot(a, high) {
     if (high) {
-      var ok = pods.filter(function (p) { return p.h <= 30 + climbs(a) * 90; });
+      var th = throne();
+      if (isSecret(a) && th && !actors.some(function (o) { return o !== a && isSecret(o) && podAt(o.x, o.d) === th; })) return { x: th.x + rand(-.3, .3) * th.r, d: th.d + rand(-.25, .25) * th.rd, pod: th };
+      var ok = pods.filter(function (p) { return p.h <= 30 + climbs(a) * 90 && p !== th; });
       if (ok.length) { var p = pick(ok); return { x: p.x + rand(-.45, .45) * p.r, d: p.d + rand(-.35, .35) * p.rd, pod: p }; }
     }
     for (var k = 0; k < 20; k++) { var x = rand(.06, .94), d = rand(.05, .98); if (!podAt(x, d)) return { x: x, d: d, pod: null }; }
@@ -220,7 +273,9 @@
     if (partner) actors.forEach(function (b) { if (b !== a && b.id === partner && !busy(b)) mate = b; });
     var social = a.quirk === 'loner' ? .05 : a.tr.social;
     if (mate && r < .1 + social * .12 && dist(a, mate) > .18) { walkTo(a, { x: mate.x + (a.x < mate.x ? -.09 : .09), d: mate.d }, 1, function () { chat(a, mate); }); return; }
-    if (r < climbs(a) * .3) { walkTo(a, randomSpot(a, true), 1); return; }
+    if (r < climbs(a) * (isSecret(a) ? .45 : .3)) { walkTo(a, randomSpot(a, true), isSecret(a) ? .8 : 1); return; }
+    // 隐藏款在宝座上：多待一会儿
+    if (isSecret(a) && throne() && podAt(a.x, a.d) === throne() && r < .7) { a.mode = 'idle'; a.t = rand(3, 6); if (Math.random() < .3) a.act = 'look', a.actT = .8; return; }
     if (r < .25 + e * .5) { if (surfaceAt(a.x, a.d) > 0 && Math.random() < .5) jumpDown(a); else walkTo(a, randomSpot(a, false)); return; }
     a.mode = 'idle'; a.t = rand(1.2, 3.6) * (1.4 - e * .6);
     if (Math.random() < .45) { a.act = pick(['look', 'look', 'hop', 'wiggle']); a.actT = .8; if (a.act === 'hop') hop(a, 150 + e * 130); }
@@ -259,6 +314,9 @@
   function step(now) {
     if (!running) return;
     var dt = Math.min(.04, (now - lastT) / 1000 || .016); lastT = now;
+    // 视差：背景跟着手指 / 手机倾斜轻轻错位
+    parX += (tgtX - parX) * Math.min(1, dt * 4); parY += (tgtY - parY) * Math.min(1, dt * 4);
+    park.style.setProperty('--px', parX.toFixed(3)); park.style.setProperty('--py', parY.toFixed(3));
     actors.forEach(function (a) { updateActor(a, dt); });
     balls.forEach(function (b) { updateBall(b, dt); });
     updateBubbles(dt); updateKite(dt);
@@ -267,11 +325,28 @@
       var idle = actors.filter(function (a) { return a.mode === 'idle'; });
       for (var i = 0; i < idle.length; i++) for (var j = i + 1; j < idle.length; j++) if (dist(idle[i], idle[j]) < .13 && Math.abs(idle[i].z - idle[j].z) < 10) { chat(idle[i], idle[j]); i = idle.length; break; }
     }
+    // 别的布兜兜路过隐藏款：转头看，偶尔小声感叹
+    if (Math.random() < dt * .25) {
+      actors.forEach(function (o) {
+        if (isSecret(o) || o.mode !== 'idle' || (o.aweT && now - o.aweT < 20000)) return;
+        var s0 = null; actors.forEach(function (q) { if (isSecret(q) && dist(o, q) < .24) s0 = q; });
+        if (!s0) return;
+        o.aweT = now; o.face = s0.x > o.x ? 1 : -1; o.sqV += 3;
+        if (Math.random() < .5) say(o, pick(t('aweLines')), 2200);
+      });
+    }
     actors.forEach(render);
     balls.forEach(renderBall);
     raf = requestAnimationFrame(step);
   }
   function updateActor(a, dt) {
+    if (a.mode === 'intro') {
+      if ((a.t -= dt) <= 0) {
+        a.mode = 'fly'; a.vx = a.vd = 0; a.vz = 0; a.peak = a.z; a.introDrop = true; a.el.classList.remove('waiting');
+        if (isSecret(a)) { SFX.chime(); park.classList.add('spotlit'); setTimeout(function () { park.classList.remove('spotlit'); }, 1800); }
+      }
+      return;
+    }
     if (a.bubbleT > 0) { a.bubbleT -= dt; if (a.bubbleT <= 0) a.bub.classList.remove('on'); }
     if (a.actT > 0) { a.actT -= dt; if (a.actT <= 0) a.act = null; }
     if (a.dizzy > 0) { a.dizzy -= dt; }
@@ -363,6 +438,9 @@
     var wasFly = a.mode === 'fly', side = a.vx ? (a.vx > 0 ? 1 : -1) : (Math.random() < .5 ? -1 : 1);
     if (wasFly) { a.mode = 'idle'; a.t = rand(.6, 1.2); a.vx = a.vd = 0; }
     a.sqV += clamp(impact / 120, 1.5, 9);
+    if (impact > 250) SFX.land(clamp(impact / 1400, 0, 1) * (a.introDrop ? .4 : 1));
+    // 入场落下：软着陆，不算摔
+    if (a.introDrop) { a.introDrop = false; a.peak = a.z; if (isSecret(a)) hearts(a, 3, 'i-star'); return; }
     // 摔得重：整个趴倒（朝飞的方向），过一会儿自己爬起来
     if (fall > 120 || (wasFly && impact > 650)) { a.flopT = fall > 200 ? 1.5 : 1; a.angT = side * 78; a.angV += side * 160; if (a.mode === 'idle') a.t = a.flopT + .4; }
     if (fall > 130) {
@@ -417,8 +495,23 @@
     var f = held || sel === a ? '' : dof(a.d);
     if (a._f !== f) { a._f = f; a.body.style.filter = f; }
     var gap = Math.max(0, a.z - surf), sh = clamp(1 - gap / 300, .3, 1);
+    if ((gap > 18) !== !!a._air) { a._air = gap > 18; a.el.classList.toggle('airborne', a._air); }
     a.shadow.style.transform = 'translateY(' + (-surf * s).toFixed(1) + 'px) scale(' + (sh * (1 + Math.max(0, sq) * .3)).toFixed(2) + ',' + sh.toFixed(2) + ')';
     a.shadow.style.opacity = sh.toFixed(2);
+    // 地板倒影：只在地面上才有，离地越高越淡
+    if (a.refl) {
+      var ro = surf > 0 || a.mode === 'intro' ? 0 : clamp(1 - a.z / 160, 0, 1) * (night ? .06 : .16);
+      a.refl.style.opacity = ro.toFixed(2);
+      if (ro > 0) a.refl.style.transform = 'translateY(' + (a.z * s + bob).toFixed(1) + 'px) scale(' + (a.face * sqx).toFixed(3) + ',' + (-sqy).toFixed(3) + ')';
+    }
+    // 隐藏款的顶光：光斑落在脚下的表面上
+    if (a.spot) {
+      var pw = sz * 1.5;
+      a.spot.style.width = pw + 'px'; a.spot.style.height = (Yf - surf * s) + 'px';
+      a.spot.style.transform = 'translate(' + (X - pw / 2).toFixed(1) + 'px,0)';
+      a.spot.style.zIndex = Math.max(2, parseInt(a.el.style.zIndex, 10) - 1);
+      a.spot.style.opacity = a.mode === 'intro' ? '0' : held ? '.5' : '1';
+    }
     if (a.bubbleT > 0) placeBubble(a);
   }
 
@@ -460,9 +553,9 @@
       e.preventDefault(); e.stopPropagation();
       try { a.el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       var p = parkXY(e);
-      a.press = 1;
+      a.press = 1; SFX.poke();
       st = { X: p.X, Y: p.Y, drag: false, pts: [{ X: p.X, Y: p.Y, t: performance.now() }], flips: [], lastSign: 0, lastVx: 0, shake: 0 };
-      st.timer = setTimeout(function () { if (st && !st.drag) { st.pet = true; a.mode = 'pet'; a.t = 99; a.target = null; say(a, line(a, 'pet')); } }, 420);
+      st.timer = setTimeout(function () { if (st && !st.drag) { st.pet = true; a.mode = 'pet'; a.t = 99; a.target = null; say(a, line(a, 'pet')); SFX.squeak(); } }, 420);
     });
     a.el.addEventListener('pointermove', function (e) {
       if (!st) return;
@@ -518,7 +611,7 @@
           vxp = (p1.X - p0.X) / dtt; vyp = (p1.Y - p0.Y) / dtt; speed = Math.sqrt(vxp * vxp + vyp * vyp);
         }
         a.mode = 'fly'; a.target = null;
-        var thrown = speed > 500;
+        var thrown = speed > 500; if (thrown) SFX.whoosh();
         a.vx = thrown ? clamp(vxp / W * .9, -1.8, 1.8) : 0;
         a.vd = thrown ? clamp(vyp / (GB - GT) * .3, -.9, .9) : 0;
         a.vz = thrown ? clamp(-vyp * .5, -200, 900) : 0;
@@ -649,6 +742,7 @@
           if (a.z + SIZE * .8 > q.h) { popped = true; a.wantsBubble = Math.random() < .6; playLove(a); }
         }
       });
+      if (popped) SFX.pop();
       if (popped || q.life <= 0 || Y < -30) { q.el.classList.add('pop'); (function (el) { setTimeout(function () { el.remove(); }, 260); })(q.el); bubbles.splice(i, 1); }
     }
     if (!bubbles.length) actors.forEach(function (a) { a.wantsBubble = false; });
@@ -691,6 +785,7 @@
       if (food) removeFood(food);
       if (!r || r.status !== 'ok') { a.mode = 'idle'; a.t = .5; toast(r && r.status === 'not_enough' ? t('notEnough') : t('netError')); return; }
       a.card.love = r.love; B.setPoints(r.points, -(it ? it.price : 0)); updatePts();
+      SFX.nom();
       if (a.tr.fav === id) { say(a, pick(t('favLines'))); hearts(a, 8); a.vz = 0; setTimeout(function () { hop(a, 260); }, 1900); }
       else { say(a, pick(t('eatLines'))); hearts(a, 4); }
       if (sel === a) renderSel();
@@ -832,7 +927,7 @@
     SIZE = clamp(Math.min(W * .26, H * .32), 92, 170);
   }
   function populate() {
-    actors.forEach(function (a) { a.el.remove(); a.bub.remove(); });
+    actors.forEach(function (a) { a.el.remove(); a.bub.remove(); if (a.spot) a.spot.remove(); });
     actors = []; sel = null; selEl.hidden = true;
     var cards = (B.state.cards || []).filter(function (c) { return (c.state || 'active') === 'active' && B.ALL[c.doll_id]; })
       .sort(function (a, b) { return (b.stars || 1) - (a.stars || 1); }).slice(0, 14);
@@ -840,7 +935,13 @@
     if (visitor) cards = Object.keys(B.DOLLS).sort(function () { return Math.random() - .5; }).slice(0, 5).map(function (id) { return { doll_id: id, stars: 1, love: 0 }; });
     $('#play-visitor').hidden = !visitor;
     cards.forEach(function (c, i) { actors.push(makeActor(c, i, cards.length)); });
-    if (night) actors.forEach(function (a, k) { if (a.quirk === 'nightowl') return; a.mode = 'sleep'; a.t = 999; a.x = .32 + (k % 5) * .08; a.d = .74 + Math.floor(k / 5) * .1; });
+    // 入场：一只接一只轻轻落下来，隐藏款最后出场
+    var order = actors.filter(function (a) { return !isSecret(a); }).concat(actors.filter(isSecret));
+    order.forEach(function (a, k) {
+      if (isSecret(a) && throne() && !order.slice(0, k).some(isSecret)) { var th = throne(); a.x = th.x; a.d = th.d; }
+      a.mode = 'intro'; a.t = .35 + k * .16 + (isSecret(a) ? .6 : 0); a.z = 340; a.el.classList.add('waiting');
+    });
+    if (night) actors.forEach(function (a, k) { if (a.quirk === 'nightowl') return; a.mode = 'sleep'; a.t = 999; a.z = 0; a.el.classList.remove('waiting'); a.x = .32 + (k % 5) * .08; a.d = .74 + Math.floor(k / 5) * .1; });
   }
   function start() {
     B = window.BDD; if (!B) return;
@@ -852,18 +953,26 @@
       selEl.addEventListener('click', function (e) { if (e.target.closest('[data-sel-more]') && sel) B.openSheet(sel.id, sel.code); });
       msgEl.addEventListener('click', function (e) { var b = e.target.closest('[data-buy-toy]'); if (b) { msgEl.classList.remove('on'); buyToy(b.getAttribute('data-buy-toy')); } });
       park.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pa') && sel) { sel.el.classList.remove('sel'); sel = null; selEl.hidden = true; } });
-      park.addEventListener('pointermove', function (e) { pointerX = parkXY(e).X; });
+      park.addEventListener('pointermove', function (e) { var q = parkXY(e); pointerX = q.X; tgtX = clamp(q.X / W * 2 - 1, -1, 1); tgtY = clamp(q.Y / H * 2 - 1, -1, 1); });
+      park.addEventListener('pointerdown', function () { ac(); }, true);
+      window.addEventListener('deviceorientation', function (e) { if (!running || e.gamma == null) return; tgtX = clamp(e.gamma / 25, -1, 1); tgtY = clamp((e.beta - 45) / 30, -1, 1); });
+      $('#park-sound').addEventListener('click', function () { soundOn = !soundOn; try { localStorage.setItem('bdd_sound', soundOn ? '1' : '0'); } catch (e) { /* ignore */ } renderSound(); if (soundOn) SFX.poke(); });
       park.addEventListener('pointerleave', function () { pointerX = null; });
     }
     var h = new Date().getHours();
     night = /[?&]night=1/.test(location.search) || (!/[?&]day=1/.test(location.search) && (h >= 21 || h < 6));
     try { theme = localStorage.getItem('bdd_park_theme') || 'studio'; } catch (e) { theme = 'studio'; }
     if (themes().indexOf(theme) < 0) theme = 'studio';
-    renderTray(); measure(); buildScene(); populate();
+    renderTray(); renderSound(); measure(); buildScene(); populate(); layoutScene();
+    park.classList.remove('intro'); void park.offsetWidth; park.classList.add('intro');
     $('#play-sub').textContent = night ? t('playNight') : t('playSub');
     balls.forEach(function (b) { b.el.remove(); }); balls = [];
     foods.forEach(function (f) { f.el.remove(); }); foods = [];
     if (!running) { running = true; lastT = performance.now(); raf = requestAnimationFrame(step); }
+  }
+  function renderSound() {
+    var b = $('#park-sound'); if (!b) return;
+    b.classList.toggle('off', !soundOn); b.setAttribute('aria-pressed', soundOn ? 'true' : 'false'); b.title = t(soundOn ? 'soundOn' : 'soundOff');
   }
   function stop() { running = false; cancelAnimationFrame(raf); kiteEnd(); }
   window.Playground = { start: start, stop: stop, refresh: function () { if (running) { renderTray(); updatePts(); } }, _actors: function () { return actors; }, _pods: function () { return pods; } };

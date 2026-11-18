@@ -1126,7 +1126,7 @@
       ex.textContent = secretTierLabel(sec) + (hasNo ? ' · ' + t('serialBadge', { no: info.no, of: info.of }) : odds ? ' · ' + odds : '');
     }
     var rare = $('#tap-rare');
-    rare.hidden = !(hasNo && mode !== 'mine');
+    rare.hidden = true; // 不写总数：以后还会继续生产
     if (!rare.hidden) rare.textContent = t('rareNote', { no: info.no, of: info.of });
     var daily = sec && dailyText(state.tap.id);
     $('#tap-daily').hidden = !daily;

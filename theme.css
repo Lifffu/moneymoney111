@@ -747,3 +747,59 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .park .pa-ring { border-width: 1.5px; box-shadow: 0 0 0 2px rgba(255, 143, 171, .35); }
 .auth-forgot { display: block; margin: 10px auto 0; font-size: 13px; font-weight: 800; }
 .auth-msg.ok { color: #1f8a5b; }
+
+/* ---------- 乐园 v4：倒影、浮尘、视差、入场、声音、隐藏款 ---------- */
+.pa-refl { position: absolute; inset: 0; transform-origin: 50% 100%; pointer-events: none; opacity: 0;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .35) 18%, transparent 42%); mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .35) 18%, transparent 42%); filter: blur(1.2px); }
+.pa-refl img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.pa-shadow { left: 18%; right: -2%; }
+.mote { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(255, 255, 255, .95); box-shadow: 0 0 6px 1px rgba(255, 248, 225, .9);
+  animation: moteFloat linear infinite alternate; opacity: .7; }
+@keyframes moteFloat { 0% { transform: translate(0, 0); opacity: .2; } 50% { opacity: .85; } 100% { transform: translate(var(--mx), var(--my)); opacity: .3; } }
+/* 视差：只有背景层跟着动，地面和布兜兜不动 */
+.pg-arch { translate: calc(var(--px, 0) * -10px) calc(var(--py, 0) * -5px); transition: none; }
+.pg-sphere { translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -3px); }
+.park-sky { background-position: calc(var(--px, 0) * -14px) calc(var(--py, 0) * -8px); }
+.park-weather { translate: calc(var(--px, 0) * -4px) calc(var(--py, 0) * -2px); }
+/* 入场：场景先亮起来，布兜兜一只只落下 */
+.park.intro .park-sky, .park.intro .park-ground, .park.intro .park-far, .park.intro .pg-pod, .park.intro .pg-arch { animation: sceneIn 1s ease both; }
+@keyframes sceneIn { from { filter: brightness(.55) saturate(.7); } to { filter: none; } }
+.pa.waiting { opacity: 0; }
+.pa { transition: opacity .25s; }
+.park.spotlit .park-sky, .park.spotlit .park-ground, .park.spotlit .park-far { filter: brightness(.72); transition: filter .5s; }
+.park .park-sky, .park .park-ground, .park .park-far { transition: filter .9s; }
+/* 声音开关 */
+.park .play-pts { right: 58px; }
+.park-sound { position: absolute; z-index: 6; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+.park-sound svg { width: 18px; height: 18px; }
+.park-sound .mute { display: none; }
+.park-sound.off .wave { display: none; }
+.park-sound.off .mute { display: inline; }
+.park.is-night .park-sound { color: #fff; }
+
+/* ---------- 隐藏款：顶光、光点、铭牌、宝座 ---------- */
+.pg-spot { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .6s; }
+.pg-spot .beam { position: absolute; top: 0; bottom: 8%; left: 18%; right: 18%; clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); filter: blur(5px);
+  background: linear-gradient(to bottom, rgba(255, 238, 200, 0), rgba(255, 232, 180, .28)); }
+.pg-spot .pool { position: absolute; left: -6%; right: -6%; bottom: -9%; height: 24%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 185, .75), rgba(255, 236, 185, .25) 55%, rgba(255, 236, 185, 0)); }
+.pg-spot.sec-small .beam { background: linear-gradient(to bottom, rgba(240, 232, 255, 0), rgba(238, 228, 255, .26)); }
+.pg-spot.sec-small .pool { background: radial-gradient(closest-side, rgba(246, 240, 255, .8), rgba(232, 222, 255, .28) 55%, rgba(232, 222, 255, 0)); }
+.park.spotlit .pg-spot .pool { animation: spotPulse 1.8s ease; }
+@keyframes spotPulse { 0% { opacity: .2; transform: scale(.6); } 40% { opacity: 1; transform: scale(1.15); } 100% { transform: none; } }
+.park.is-night .pg-spot .beam { background: linear-gradient(to bottom, rgba(255, 238, 200, 0), rgba(255, 232, 180, .2)); }
+.pa-aura { position: absolute; left: 6%; right: 6%; top: 4%; bottom: 10%; pointer-events: none; animation: auraSpin 9s linear infinite; }
+.pa-aura i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px rgba(255, 226, 150, .85); animation: twinkle 2.6s ease-in-out infinite; }
+.pa.sec-small .pa-aura i { box-shadow: 0 0 6px 2px rgba(225, 212, 255, .9); }
+.pa-aura i:nth-child(1) { left: 2%; top: 30%; } .pa-aura i:nth-child(2) { left: 46%; top: -2%; animation-delay: -.6s; }
+.pa-aura i:nth-child(3) { right: 0; top: 40%; animation-delay: -1.2s; } .pa-aura i:nth-child(4) { left: 20%; bottom: 4%; animation-delay: -1.8s; }
+.pa-aura i:nth-child(5) { right: 18%; bottom: 14%; animation-delay: -2.2s; width: 3px; height: 3px; }
+@keyframes auraSpin { to { transform: rotate(360deg); } }
+.pa.is-secret .pa-body img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 6px 10px rgba(120, 90, 40, .18)); }
+.pa-plate { position: absolute; left: 50%; bottom: -15%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: 2px 8px 2px 9px; border-radius: 4px;
+  color: #8a6420; background: linear-gradient(180deg, rgba(255, 249, 230, .92), rgba(246, 228, 180, .92)); box-shadow: 0 0 0 1px rgba(216, 180, 90, .6), 0 4px 8px -4px rgba(120, 90, 40, .45); }
+.pa.sec-small .pa-plate { color: #6a5a92; background: linear-gradient(180deg, rgba(250, 248, 255, .92), rgba(228, 220, 250, .92)); box-shadow: 0 0 0 1px rgba(180, 165, 230, .6), 0 4px 8px -4px rgba(80, 60, 120, .4); }
+.pa.held .pa-plate, .pa.dizzy .pa-plate { opacity: .4; }
+@media (prefers-reduced-motion: reduce) { .mote, .pa-aura { animation: none !important; } }
+.pa.airborne .pa-plate { opacity: 0; transition: opacity .15s; }
