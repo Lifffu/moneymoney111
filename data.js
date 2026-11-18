@@ -325,14 +325,14 @@ window.SECRETS = {
     }
   },
   secret_bunny: {
-    tier: 'small', img: 'images/secret_bunny.webp', color: '#e6dcef', base: 'bunny',
-    name: { zh: '黑糖', en: 'Black Sugar', fr: 'Sucre Noir' },
-    title: { zh: '甜酷派', en: 'Sweet & Edgy', fr: 'Douce rebelle' },
-    tagline: { zh: '外表酷酷，内心碎花', en: 'Cool on the outside, floral on the inside', fr: 'Cool dehors, fleurie dedans' },
+    tier: 'small', img: 'images/secret_bunny_pink.webp', color: '#f8dcd6', base: 'bunny',
+    name: { zh: '玫瑰', en: 'Rose', fr: 'Rose' },
+    title: { zh: '浪漫派', en: 'The Romantic', fr: 'Le Romantique' },
+    tagline: { zh: '把日子过成一首小诗', en: 'Turning everyday life into a little poem', fr: 'Faire de chaque jour un petit poème' },
     desc: {
-      zh: '这只小兔偷偷染了一身黑，耳朵里却还藏着小碎花。看起来酷酷的，其实比谁都甜——就像黑糖一样。',
-      en: 'This bunny secretly dyed its fur black, but kept little flowers hidden inside its ears. It looks tough, but it’s sweeter than anyone — just like black sugar.',
-      fr: 'Cette lapine s’est teinte en noir en cachette, mais a gardé de petites fleurs dans ses oreilles. L’air dur, mais plus douce que tout — comme le sucre noir.'
+      zh: '耳朵里藏着一片小碎花的粉色长耳兔，是系列里难得一见的小隐藏。它浪漫、细腻，总能在平凡的日子里发现美好的小细节。',
+      en: 'A pink long-eared bunny with little flowers hidden inside its ears — a rare secret in the series. Romantic and delicate, it always finds something beautiful in an ordinary day.',
+      fr: 'Un lapin rose aux longues oreilles qui cachent de petites fleurs — un secret rare de la série. Romantique et délicat, il trouve toujours un petit détail magnifique dans une journée ordinaire.'
     }
   }
 };
