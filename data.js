@@ -299,29 +299,29 @@ window.QUESTIONS = [
 // ============================================================
 //  隐藏款（不参与测试结果，只能拆盒 + 刷 NFC 卡解锁）
 //  tier: 'big' = 大隐藏, 'small' = 小隐藏
-//  图片是效果图：实物做好后，把真实照片抠图换掉 images/secret_*.webp 即可
+//  隐藏款是现有成品，不改颜色。图片用的是你提供的产品照片
 // ============================================================
 window.SECRETS = {
   secret_sheep: {
-    tier: 'big', img: 'images/secret_sheep.webp', color: '#d9d2ec', base: 'lamb',
-    name: { zh: '黑森林', en: 'Black Forest', fr: 'Forêt-Noire' },
-    title: { zh: '孤品', en: 'The Rare One', fr: 'L\'Exception' },
-    tagline: { zh: '不合群？不，是太稀有了', en: 'Not the odd one out — the rare one', fr: 'Pas le mouton noir… le trésor rare' },
+    tier: 'big', img: 'images/secret_sheep.webp', color: '#ece6f6', base: 'lamb',
+    name: { zh: '棉花糖', en: 'Marshmallow', fr: 'Guimauve' },
+    title: { zh: '孤品', en: 'The Rare One', fr: 'L’Exception' },
+    tagline: { zh: '整个系列里，最难遇见的那一朵云', en: 'The hardest cloud to catch in the whole series', fr: 'Le nuage le plus difficile à attraper de toute la série' },
     desc: {
-      zh: '在一群白绵羊里，总有一只与众不同。英语叫它 black sheep，法语叫它 mouton noir——可在布兜兜的世界里，它是最难遇见的大隐藏。抽到它，说明你本来就不是普通人。',
-      en: 'In every flock there’s one who stands out. People call it the black sheep — but in the Budoudou world it’s the rarest secret of all. If it found you, you were never ordinary.',
-      fr: 'Dans chaque troupeau, il y en a un qui se démarque. On l’appelle le mouton noir — mais dans l’univers Budoudou, c’est le secret le plus rare. S’il t’a trouvé, c’est que tu n’as jamais été ordinaire.'
+      zh: '一团软绵绵的白色小羊，是整个系列里最难遇见的大隐藏。它安静、柔软，却总是出现在最幸运的人身边。抽到它，说明你本来就不普通。',
+      en: 'A soft, cloud-white little lamb — the rarest secret in the whole series. Quiet and gentle, it only shows up for the luckiest people. If it found you, you were never ordinary.',
+      fr: 'Un petit agneau blanc tout doux comme un nuage — le secret le plus rare de toute la série. Calme et tendre, il n’apparaît qu’aux plus chanceux. S’il t’a trouvé, c’est que tu n’as jamais été ordinaire.'
     }
   },
   secret_cat: {
-    tier: 'small', img: 'images/secret_cat.webp', color: '#d6dcef', base: 'calico',
-    name: { zh: '黑巧', en: 'Dark Chocolate', fr: 'Chocolat Noir' },
+    tier: 'small', img: 'images/secret_cat.webp', color: '#f8ecc4', base: 'calico',
+    name: { zh: '提拉米苏', en: 'Tiramisu', fr: 'Tiramisu' },
     title: { zh: '幸运符', en: 'The Lucky Charm', fr: 'Le Porte-bonheur' },
-    tagline: { zh: '在暗处，偷偷给你好运', en: 'Sneaking luck your way from the shadows', fr: 'Il t’envoie de la chance en cachette' },
+    tagline: { zh: '悄悄把好运留给你', en: 'Quietly leaving good luck with you', fr: 'Il te laisse un peu de chance, en douce' },
     desc: {
-      zh: '午夜十二点，一只小猫悄悄换上了一身黑。传说遇见黑猫的人会走运——现在它决定跟你回家，把好运全部留给你。',
-      en: 'At the stroke of midnight, a little cat slipped into an all-black coat. They say meeting a black cat brings luck — and this one has decided to come home with you.',
-      fr: 'Sur le coup de minuit, un petit chat a enfilé un manteau tout noir. On dit que croiser un chat noir porte chance — et celui-ci a décidé de rentrer avec toi.'
+      zh: '三花猫在很多地方都被当作幸运的象征。它慢悠悠、软乎乎，却总能在你最需要的时候出现，把好运悄悄留给你。',
+      en: 'In many places, calico cats are seen as a sign of good luck. Slow and soft, this one always shows up right when you need it — and quietly leaves its luck with you.',
+      fr: 'Dans bien des endroits, le chat calico est un symbole de chance. Lent et tout doux, il arrive toujours au bon moment — et te laisse sa chance en douce.'
     }
   },
   secret_bunny: {

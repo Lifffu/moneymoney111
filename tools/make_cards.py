@@ -27,7 +27,7 @@ KNOWN = {
     "dog": "白松露", "panda": "芝麻", "siamese": "摩卡", "husky": "伯爵灰", "otter": "拿铁",
     "fox": "枫糖", "penguin": "浓缩", "teddy": "可可", "redpanda": "肉桂", "elephant": "蓝莓",
     "piggy": "草莓", "duck": "柠檬", "bunny": "蜜桃", "monkey": "焦糖",
-    "secret_sheep": "【大隐藏】黑森林", "secret_cat": "【小隐藏】黑巧", "secret_bunny": "【小隐藏】黑糖",
+    "secret_sheep": "【大隐藏】棉花糖（白色小羊）", "secret_cat": "【小隐藏】提拉米苏（三花猫）", "secret_bunny": "【小隐藏】黑糖",
 }
 
 

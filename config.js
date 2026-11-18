@@ -17,9 +17,9 @@ window.SHOP_CONFIG = {
 
   // 盲盒说明（显示在购买按钮上方）
   blindBoxNote: {
-    zh: '全系列 17 款：14 款常规 + 3 款黑色隐藏 · 你会抽到哪一只？',
-    en: '17 in the series: 14 regular + 3 secret black editions — which one will you get?',
-    fr: '17 dans la série : 14 modèles + 3 éditions secrètes noires — lequel vas-tu recevoir ?'
+    zh: '全系列 17 款：14 款常规 + 3 款隐藏 · 你会抽到哪一只？',
+    en: '17 in the series: 14 regular + 3 secret editions — which one will you get?',
+    fr: '17 dans la série : 14 modèles + 3 éditions secrètes — lequel vas-tu recevoir ?'
   },
 
   // ---------- 隐藏款概率 ----------
