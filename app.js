@@ -23,7 +23,7 @@
 
   var state = {
     lang: 'fr', page: 'home', index: 0, answers: [], currentDoll: null, scores: null,
-    api: null, user: null, authMode: 'signin', owned: {}, stats: {}, confirmEmail: null, resendLeft: 0
+    api: null, tap: null, lastVec: null, user: null, authMode: 'signin', owned: {}, stats: {}, confirmEmail: null, resendLeft: 0
   };
 
   /* ---------------- 语言 ---------------- */
@@ -76,6 +76,7 @@
     if (state.page === 'quiz') renderQuestion(true);
     if (state.page === 'result' && state.currentDoll) renderResult(state.currentDoll, state.scores, true);
     if (state.page === 'collection') renderCollection();
+    renderTapTexts();
   }
 
   // 刷新所有固定文字
@@ -702,14 +703,14 @@
     $('#col-user').textContent = t('signedInAs', { email: state.user.email || '' });
     $('#col-grid').innerHTML = ids.map(function (id) {
       var d = DOLLS[id], n = state.owned[id];
-      return '<div class="g-item ' + (n ? 'owned' : 'missing') + '">' + dollImg(d) +
+      return '<div class="g-item ' + (n ? 'owned' : 'missing') + '"' + (n ? ' data-tap-preview="' + id + '"' : '') + '>' + dollImg(d) +
         (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') +
         '<b>' + esc(L(d.name)) + '</b><small>' + esc(n ? L(d.title) : t('missing')) + '</small></div>';
     }).join('');
     $('#col-secret-grid').innerHTML = sids.map(function (id) {
       var sec = SECRETS[id], n = state.owned[id];
       if (!n) return lockedSecretTile(id);
-      return '<div class="g-item owned secret-found ' + (sec.tier === 'big' ? 'is-big' : '') + '">' + dollImg(sec) +
+      return '<div class="g-item owned secret-found ' + (sec.tier === 'big' ? 'is-big' : '') + '" data-tap-preview="' + id + '">' + dollImg(sec) +
         '<span class="secret-tag">' + esc(secretTierLabel(sec)) + '</span>' +
         (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') +
         '<b>' + esc(L(sec.name)) + '</b><small>' + esc(L(sec.title)) + '</small></div>';
@@ -722,6 +723,8 @@
   }
   function showReveal() {
     clearFx();
+    $('#reveal-hint').hidden = true;
+    $('#reveal-preview').hidden = true;
     $('#reveal-box').className = 'modal-box reveal-box';
     $('#reveal-title').classList.remove('slam');
     $('#reveal-stage').innerHTML = revealBox();
@@ -813,6 +816,11 @@
       go.hidden = false;
       go.textContent = t('toCollection');
       go.onclick = function () { clearFx(); $('#modal-activate').hidden = true; openCollection(); };
+      $('#reveal-hint').hidden = false;
+      $('#reveal-hint').textContent = t('stickHint');
+      var pv = $('#reveal-preview');
+      pv.hidden = false;
+      pv.onclick = function () { clearFx(); $('#modal-activate').hidden = true; showTap(res.doll, 'preview'); };
       if (!fresh) return;
       if (tier === 'big') {
         burst(stage, 40, ['#f7d774', '#ffe9a3', '#fff', '#e0b84a'], ['✦', '★', '✧']);
@@ -845,14 +853,100 @@
   }
 
   // 卡片网址：https://你的域名/?c=激活码
+  // 卡片网址：https://你的域名/?c=激活码 （NFC 贴纸里写的就是这个）
+  // 也支持 #c-激活码（方便在预览里测试）
   function readCodeFromUrl() {
     var m = /[?&]c=([A-Za-z0-9_-]+)/.exec(location.search);
-    if (!m) return null;
+    var h = /^#c-([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m && !h) return null;
     try {
-      var url = location.pathname + location.search.replace(/([?&])c=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash;
+      var url = location.pathname + location.search.replace(/([?&])c=[^&]*&?/, '$1').replace(/[?&]$/, '') + (h ? '' : location.hash);
       history.replaceState(null, '', url);
     } catch (e) { /* ignore */ }
-    return m[1];
+    return (m || h)[1];
+  }
+
+  /* ---------------- 碰一碰 ---------------- */
+  // 有人碰了贴纸：先查状态。没激活 → 激活流程；已激活 → 播放展示动画
+  function handleCardTap(code) {
+    var fallback = function () {
+      if (state.user) { openCollection(); activateCode(code); }
+      else { setPending(window.normCode(code)); openCollection(); }
+    };
+    if (!state.api.cardStatus) { fallback(); return; }
+    state.api.cardStatus(code).then(function (st) {
+      if (st && st.status === 'activated' && ALL[st.doll]) { showTap(st.doll, st.mine ? 'mine' : 'friend'); return; }
+      if (st && st.status === 'invalid') { openCollection(); showReveal(); finishReveal({ status: 'invalid' }); return; }
+      fallback(); // new，或者查询出错：走激活流程
+    }, fallback);
+  }
+
+  // mode: friend（朋友碰到）/ mine（主人自己碰）/ preview（主人在图鉴里预览）
+  function showTap(id, mode) {
+    var d = ALL[id];
+    var sec = SECRETS[id];
+    state.tap = { id: id, mode: mode };
+    var page = $('#tap-page');
+    page.style.setProperty('--doll-bg', d.color);
+    page.className = 'tap-page' + (sec ? ' is-secret' + (sec.tier === 'big' ? ' is-big' : '') : '');
+    renderTapTexts();
+    var stage = $('#tap-stage');
+    $$('#tap-stage .rays, #tap-stage .crown, #tap-stage .fx-burst').forEach(function (e) { e.remove(); });
+    if (sec) {
+      var rays = document.createElement('div');
+      rays.className = 'rays' + (sec.tier === 'big' ? '' : ' rays-small');
+      stage.insertBefore(rays, stage.firstChild);
+      if (sec.tier === 'big') {
+        var crown = document.createElement('span');
+        crown.className = 'crown'; crown.textContent = '👑';
+        stage.appendChild(crown);
+      }
+    }
+    $('#tap-img').src = d.img;
+    $('#tap-img').alt = L(d.name);
+    page.hidden = false;
+    document.body.classList.add('tap-open');
+    // 重新播放入场动画
+    page.classList.remove('play'); void page.offsetWidth; page.classList.add('play');
+    clearTimeout(showTap._t);
+    showTap._t = setTimeout(function () {
+      if (sec) {
+        burst(stage, sec.tier === 'big' ? 36 : 26, sec.tier === 'big' ? ['#f7d774', '#ffe9a3', '#fff'] : ['#e7dcff', '#b9a6ff', '#fff'], ['✦', '★', '✧']);
+        if (sec.tier === 'big') rain(page, 50, ['#f7d774', '#e0b84a', '#fff4c2', '#ffffff']);
+      } else {
+        burst(stage, 18, ['#ff8fa3', '#f7d774', '#9cc4f0'], ['💗', '✨', '💛']);
+      }
+    }, 750);
+  }
+  function renderTapTexts() {
+    if (!state.tap) return;
+    var d = ALL[state.tap.id], sec = SECRETS[state.tap.id], mode = state.tap.mode;
+    $('#tap-pre').textContent = mode === 'friend' ? t('tapPre') : (mode === 'mine' ? t('tapMine') : t('tapPreviewNote'));
+    $('#tap-name').textContent = L(d.name);
+    $('#tap-title').textContent = L(d.title) + ' · ' + L(d.tagline);
+    $('#tap-extra').textContent = sec ? (sec.tier === 'big' ? t('tapSecretBig') : t('tapSecretSmall')) : '';
+    $('#tap-poke').textContent = t('tapPoke');
+    $('#tap-bubble').textContent = t('tapHello')[0].replace('{name}', L(d.name));
+  }
+  function hideTap() {
+    $('#tap-page').hidden = true;
+    document.body.classList.remove('tap-open');
+    $$('#tap-page .fx-rain, #tap-stage .fx-burst').forEach(function (e) { e.remove(); });
+    state.tap = null;
+  }
+  // 戳一戳：小崽缩一下、冒爱心、换一句话
+  var pokeCount = 0;
+  function pokeDoll() {
+    if (!state.tap) return;
+    var doll = $('#tap-doll');
+    doll.classList.remove('poked'); void doll.offsetWidth; doll.classList.add('poked');
+    burst($('#tap-stage'), 10, ['#ff8fa3', '#ffb3c1', '#f7d774'], ['💗', '💖', '💛', '✨']);
+    var lines = t('tapHello');
+    pokeCount = (pokeCount % (lines.length - 1)) + 1;
+    var b = $('#tap-bubble');
+    b.textContent = lines[pokeCount].replace('{name}', L(ALL[state.tap.id].name));
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) { /* ignore */ } }
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -872,7 +966,16 @@
       if (btn) answer(Number(btn.getAttribute('data-k')));
     });
     $('#btn-share').addEventListener('click', makeShareCard);
-    $('#btn-nav-collection').addEventListener('click', openCollection);
+    $('#btn-nav-collection').addEventListener('click', function () { hideTap(); openCollection(); });
+    $('#tap-close').addEventListener('click', hideTap);
+    $('#tap-doll').addEventListener('click', pokeDoll);
+    $('#tap-quiz').addEventListener('click', function () { hideTap(); startQuiz(); });
+    $('#tap-buy').addEventListener('click', function () { openBuy('box'); });
+    $('#tap-all').addEventListener('click', function () { hideTap(); show('home'); setTimeout(function () { $('#gallery').scrollIntoView({ behavior: 'smooth' }); }, 50); });
+    document.addEventListener('click', function (e) {
+      var pv = e.target.closest('[data-tap-preview]');
+      if (pv) showTap(pv.getAttribute('data-tap-preview'), 'preview');
+    });
     $('#fb-btns').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-fb]');
       if (!btn || !state.fbKey || state.fbSent === state.fbKey) return;
@@ -951,12 +1054,17 @@
       loadOwned();
       if (linkError && !u) { openCollection(); authMsg(t('linkExpired')); }
       if (urlCode) {
-        if (u) { openCollection(); activateCode(urlCode); }
-        else { setPending(window.normCode(urlCode)); openCollection(); }
+        handleCardTap(urlCode);
       } else if (u && getPending()) {
         activateCode(getPending());
       }
     });
+  });
+
+  // 在预览里测试：把网址末尾改成 #c-激活码 也能模拟碰一碰
+  window.addEventListener('hashchange', function () {
+    var c = readCodeFromUrl();
+    if (c && state.api) handleCardTap(c);
   });
 
   // 预览某只小崽的结果页：index.html?doll=fox

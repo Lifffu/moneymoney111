@@ -106,3 +106,41 @@ create policy "anyone can send feedback" on public.quiz_feedback
 -- 没有 select 策略：网站上的人看不到任何反馈
 
 grant insert on public.quiz_feedback to anon, authenticated;
+
+-- ============================================================
+--  「碰一碰」：查询卡片状态（不需要登录）
+--  - 没激活的卡：只返回 new，不透露里面是哪只（保持神秘）
+--  - 已激活的卡：返回是哪只，网站据此播放展示动画
+--  - mine：当前登录的人是不是这张卡的主人
+-- ============================================================
+create or replace function public.card_status(p_code text)
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_code  text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+  v_doll  text;
+  v_owner uuid;
+  v_at    timestamptz;
+begin
+  select doll_id, activated_by, activated_at into v_doll, v_owner, v_at
+    from cards where code = v_code;
+  if not found then
+    return json_build_object('status', 'invalid');
+  end if;
+  if v_at is null then
+    return json_build_object('status', 'new');
+  end if;
+  return json_build_object(
+    'status', 'activated',
+    'doll', v_doll,
+    'mine', (auth.uid() is not null and v_owner = auth.uid())
+  );
+end;
+$$;
+
+revoke all on function public.card_status(text) from public;
+grant execute on function public.card_status(text) to anon, authenticated;

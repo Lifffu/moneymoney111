@@ -88,6 +88,7 @@
       <div class="col-head">
         <h1 data-i18n="colTitle"></h1>
         <p data-i18n="colSub"></p>
+        <p class="col-tap-hint" data-i18n="tapPreviewHint"></p>
       </div>
       <p class="demo-banner" id="demo-banner" data-i18n="demoBanner" hidden></p>
 
@@ -232,7 +233,34 @@
       <h3 id="reveal-title"></h3>
       <p class="reveal-name" id="reveal-name"></p>
       <p class="modal-tip" id="reveal-sub"></p>
+      <p class="reveal-hint" id="reveal-hint" hidden></p>
       <button class="btn btn-primary" id="reveal-go" data-i18n="toCollection"></button>
+      <button class="btn btn-ghost" id="reveal-preview" data-i18n="previewTap" hidden></button>
+    </div>
+  </div>
+
+  <!-- 碰一碰：朋友碰到已激活的贴纸时弹出的可爱动画 -->
+  <div class="tap-page" id="tap-page" hidden>
+    <div class="tap-floaters" aria-hidden="true">
+      <span>💗</span><span>✨</span><span>💛</span><span>☁️</span><span>💖</span><span>✨</span><span>💗</span><span>⭐</span>
+    </div>
+    <button class="tap-close" id="tap-close" aria-label="×">×</button>
+    <div class="tap-inner">
+      <p class="tap-pre" id="tap-pre"></p>
+      <div class="tap-stage" id="tap-stage">
+        <div class="tap-bubble" id="tap-bubble"></div>
+        <button class="tap-doll" id="tap-doll"><img id="tap-img" alt="" /></button>
+        <div class="tap-shadow"></div>
+      </div>
+      <p class="tap-poke" id="tap-poke"></p>
+      <h2 class="tap-name" id="tap-name"></h2>
+      <p class="tap-title" id="tap-title"></p>
+      <p class="tap-extra" id="tap-extra"></p>
+      <div class="tap-actions">
+        <button class="btn btn-primary" id="tap-quiz" data-i18n="tapQuiz"></button>
+        <button class="btn btn-buy" id="tap-buy" data-i18n="tapBuy"></button>
+        <button class="btn btn-ghost" id="tap-all" data-i18n="tapAll"></button>
+      </div>
     </div>
   </div>
 

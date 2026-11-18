@@ -103,7 +103,21 @@ window.I18N = {
     likCaps: ['完全是 A', '比较像 A', '都有点', '比较像 B', '完全是 B'],
     fbQ: '这个结果像你吗？',
     fbYes: '好像！', fbNo: '不太像',
-    fbThanks: '谢谢你的反馈 💛 我们会让测试越来越准'
+    fbThanks: '谢谢你的反馈 💛 我们会让测试越来越准',
+    tapPre: '你碰到了一只',
+    tapHello: ['嗨！我是{name}～', '你好呀 👋', '再戳一下试试？', '今天也要开心哦', '被你发现啦！', '要不要一起玩？'],
+    tapPoke: '戳戳它 👆',
+    tapSecretBig: '👑 而且是超稀有的大隐藏！',
+    tapSecretSmall: '✨ 还是一只隐藏款！',
+    tapMine: '这是你的小崽 💛',
+    tapPreviewNote: '朋友碰你的贴纸时，会看到这个画面',
+    tapQuiz: '测测我是哪只',
+    tapBuy: '我也想拆一个',
+    tapAll: '看看全系列',
+    tapInvalid: '这张卡好像不太对…',
+    stickHint: '把贴纸贴在手机壳背面，朋友碰一下就能看到它 📱✨',
+    previewTap: '预览朋友碰一碰时的样子',
+    tapPreviewHint: '点已收集的小崽，预览朋友碰你贴纸时会看到什么'
   },
   en: {
     docTitle: 'Which {brand} are you? · Plushie Personality Quiz',
@@ -205,7 +219,21 @@ window.I18N = {
     likCaps: ['Totally A', 'More like A', 'A bit of both', 'More like B', 'Totally B'],
     fbQ: 'Does this sound like you?',
     fbYes: 'So me!', fbNo: 'Not really',
-    fbThanks: 'Thanks for the feedback 💛 It helps us make the quiz better'
+    fbThanks: 'Thanks for the feedback 💛 It helps us make the quiz better',
+    tapPre: 'You just met',
+    tapHello: ['Hi! I’m {name}~', 'Hello there 👋', 'Poke me again?', 'Have a lovely day!', 'You found me!', 'Wanna play?'],
+    tapPoke: 'Give it a poke 👆',
+    tapSecretBig: '👑 …and it’s the super-rare big secret!',
+    tapSecretSmall: '✨ …and it’s a secret edition!',
+    tapMine: 'This one is yours 💛',
+    tapPreviewNote: 'This is what friends see when they tap your sticker',
+    tapQuiz: 'Which one am I?',
+    tapBuy: 'I want one too',
+    tapAll: 'See the collection',
+    tapInvalid: 'Hmm, this card doesn’t look right…',
+    stickHint: 'Stick it on the back of your phone case — friends can tap to meet it 📱✨',
+    previewTap: 'Preview what friends see',
+    tapPreviewHint: 'Tap a plushie you own to preview what friends see when they tap your sticker'
   },
   fr: {
     docTitle: 'Quel {brand} es-tu ? · Test de personnalité peluche',
@@ -307,6 +335,20 @@ window.I18N = {
     likCaps: ['Tout à fait A', 'Plutôt A', 'Un peu des deux', 'Plutôt B', 'Tout à fait B'],
     fbQ: 'Ce résultat te ressemble ?',
     fbYes: 'Trop moi !', fbNo: 'Pas vraiment',
-    fbThanks: 'Merci pour ton avis 💛 Ça nous aide à améliorer le test'
+    fbThanks: 'Merci pour ton avis 💛 Ça nous aide à améliorer le test',
+    tapPre: 'Tu viens de rencontrer',
+    tapHello: ['Coucou ! Moi, c’est {name} ~', 'Salut toi 👋', 'Tu me touches encore ?', 'Belle journée à toi !', 'Tu m’as trouvée !', 'On joue ?'],
+    tapPoke: 'Touche-la 👆',
+    tapSecretBig: '👑 …et c’est le grand secret ultra-rare !',
+    tapSecretSmall: '✨ …et c’est une édition secrète !',
+    tapMine: 'C’est la tienne 💛',
+    tapPreviewNote: 'Voici ce que verront tes amis en touchant ton autocollant',
+    tapQuiz: 'Laquelle suis-je ?',
+    tapBuy: 'J’en veux une aussi',
+    tapAll: 'Voir la collection',
+    tapInvalid: 'Hum, cette carte ne semble pas valide…',
+    stickHint: 'Colle-la au dos de ton étui : tes amis n’auront qu’à la toucher pour la rencontrer 📱✨',
+    previewTap: 'Aperçu pour tes amis',
+    tapPreviewHint: 'Touche une peluche que tu possèdes pour voir ce que tes amis verront'
   }
 };

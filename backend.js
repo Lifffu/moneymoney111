@@ -58,6 +58,13 @@
           return r.data || [];
         });
       },
+      // 碰一碰：查卡片状态（不用登录）。new = 没激活（不透露是哪只），activated = 已激活
+      cardStatus: function (code) {
+        return client.rpc('card_status', { p_code: normCode(code) }).then(function (r) {
+          if (r.error) throw r.error;
+          return r.data;
+        });
+      },
       // 「像不像你」反馈：只能写入，不能读取（店主在 Supabase 后台看）
       feedback: function (row) {
         return client.from('quiz_feedback').insert(row).then(function () {}, function () {});
@@ -141,6 +148,15 @@
         var db = load();
         return Promise.resolve(Object.keys(db.cards).filter(function (c) { return db.cards[c].by === db.session; })
           .map(function (c) { return { doll_id: db.cards[c].doll, activated_at: db.cards[c].at }; }));
+      },
+      cardStatus: function (code) {
+        var db = load();
+        var c = normCode(code);
+        var doll = demoCards[c];
+        if (!doll) return Promise.resolve({ status: 'invalid' });
+        var used = db.cards[c];
+        if (!used) return Promise.resolve({ status: 'new' });
+        return Promise.resolve({ status: 'activated', doll: doll, mine: !!db.session && used.by === db.session });
       },
       feedback: function (row) {
         try {
