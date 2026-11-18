@@ -900,6 +900,36 @@
     var p = P[id] || P.dog;
     return { move: p.move, heart: p.heart, sparkle: p.sparkle, say: p[state.lang] || p.en };
   }
+  // 从某一类台词里随机挑一句：一轮说完之前不重复，也不会连着两次同一句
+  function line(cat) {
+    var st = state.tap; if (!st) return '';
+    var arr = persona(st.id).say[cat] || [];
+    if (typeof arr === 'string') arr = [arr];
+    if (!arr.length) return '';
+    var key = state.lang + ':' + cat;
+    var bag = st.bags[key];
+    if (!bag || !bag.length) {
+      bag = arr.map(function (_, i) { return i; });
+      for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp; }
+      if (bag.length > 1 && bag[bag.length - 1] === st.last[key]) { var t0 = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t0; }
+      st.bags[key] = bag;
+    }
+    var idx = bag.pop();
+    st.last[key] = idx;
+    return arr[idx];
+  }
+  // 见面第一句：主人 / 这台设备以前见过 / 深夜 / 早上 / 普通
+  function greeting(id, mode) {
+    if (mode !== 'friend') return line('mine');
+    var seen = 0;
+    try { seen = Number(localStorage.getItem('bdd_seen_' + id)) || 0; localStorage.setItem('bdd_seen_' + id, String(seen + 1)); } catch (e) { /* ignore */ }
+    var h = new Date().getHours();
+    var opts = ['hi'];
+    if (seen > 0) opts.push('back', 'back');
+    if (h >= 22 || h < 5) opts.push('night');
+    if (h >= 5 && h < 10) opts.push('morning');
+    return line(opts[Math.floor(Math.random() * opts.length)]) || line('hi');
+  }
   function tapClearTimers() { Object.keys(tapT).forEach(function (k) { clearTimeout(tapT[k]); }); tapT = {}; }
   function say(text, hold) {
     var b = $('#tap-bubble');
@@ -930,7 +960,7 @@
       var p = persona(state.tap.id);
       var look = ['l', 'r', 'up'][Math.floor(Math.random() * 3)];
       if (Math.random() < .5) act('look-' + look); else act('idle');
-      if (Math.random() < .45) say(p.say.idle[Math.floor(Math.random() * p.say.idle.length)]);
+      if (Math.random() < .45) say(line('idle'));
       tapScheduleIdle();
     }, rand(4200, 7500));
     tapT.sleep = setTimeout(tapSleep, 16000 - (Date.now() - st.lastTouch) );
@@ -942,21 +972,21 @@
     clearTimeout(tapT.idle);
     $('#tap-page').classList.add('asleep');
     $('#tap-act').className = 'tap-act';
-    say(persona(st.id).say.sleep, true);
+    say(line('sleep'), true);
   }
   function tapWake() {
     var st = state.tap;
     st.asleep = false;
     $('#tap-page').classList.remove('asleep');
     act('startle');
-    say(persona(st.id).say.wake);
+    say(line('wake'));
   }
   function showTap(id, mode) {
     var d = ALL[id];
     var sec = SECRETS[id];
     tapClearTimers();
     var p0 = (window.PERSONAS || {})[id] || {};
-    state.tap = { id: id, mode: mode, pokes: 0, taps: [], lastTouch: Date.now(), asleep: false, rub: 0 };
+    state.tap = { id: id, mode: mode, pokes: 0, taps: [], lastTouch: Date.now(), asleep: false, rub: 0, bags: {}, last: {} };
     var page = $('#tap-page');
     page.style.setProperty('--doll-bg', d.color);
     page.className = 'tap-page mv-' + (p0.move || 'hop') + (sec ? ' is-secret' + (sec.tier === 'big' ? ' is-big' : '') : '');
@@ -973,8 +1003,7 @@
     page.classList.remove('play'); void page.offsetWidth; page.classList.add('play');
     tapT.hello = setTimeout(function () {
       if (!state.tap) return;
-      var pp = persona(id);
-      say(mode === 'friend' ? pp.say.hi : pp.say.mine);
+      say(greeting(id, mode));
       var stg = $('#tap-stage'), pt = stagePoint(stg);
       tapHearts(pt.x, pt.y - 40, sec ? 8 : 5, 1.3);
       if (sec) glitter(page, sec.tier === 'big' ? 40 : 20, sec.tier === 'big' ? ['#ffd84d', '#fff1b8', '#ffffff'] : ['#e7dcff', '#ffffff']);
@@ -995,7 +1024,7 @@
       ex.textContent = secretTierLabel(sec) + (odds ? ' · ' + odds : '');
     }
     $('#tap-poke').textContent = t('tapPoke');
-    if ($('#tap-bubble').classList.contains('shown')) $('#tap-bubble').textContent = persona(state.tap.id).say[mode === 'friend' ? 'hi' : 'mine'];
+    if ($('#tap-bubble').classList.contains('shown')) $('#tap-bubble').textContent = line(mode === 'friend' ? 'hi' : 'mine');
   }
   function hideTap() {
     tapClearTimers();
@@ -1016,14 +1045,13 @@
     if (st.asleep) { tapWake(); tapScheduleIdle(); return; }
     if (st.taps.length >= 6) {
       st.taps = [];
-      act('dizzy'); say(p.say.spam);
+      act('dizzy'); say(line('spam'));
       tapScheduleIdle(); return;
     }
     act('poke');
     tapHearts(x, y, 3);
-    var lines = p.say.pokes;
-    say(lines[st.pokes % lines.length]);
     st.pokes++;
+    say(st.pokes === 20 ? (line('many') || line('pokes')) : line('pokes'));
     tapScheduleIdle();
   }
   function petDoll(x, y) {
@@ -1032,7 +1060,7 @@
     if (st.asleep) { tapWake(); }
     act('pet');
     tapHearts(x, y, 5, 1.5);
-    say(persona(st.id).say.pet);
+    say(line('pet'));
     if (navigator.vibrate) { try { navigator.vibrate([8, 40, 8]); } catch (e) { /* ignore */ } }
     tapScheduleIdle();
   }
