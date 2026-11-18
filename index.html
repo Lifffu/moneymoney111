@@ -170,7 +170,33 @@
           <p class="auth-msg" id="auth-msg" hidden></p>
           <button class="btn btn-primary" type="submit" id="auth-submit"></button>
         </form>
+        <button class="link-btn auth-forgot" id="auth-forgot" type="button" data-i18n="forgotPw"></button>
         <button class="btn btn-ghost" id="auth-toggle"></button>
+      </div>
+
+      <!-- 忘记密码：发重设邮件 -->
+      <div class="card auth-card" id="forgot-card" hidden>
+        <h3 class="card-title" data-i18n="forgotTitle"></h3>
+        <p class="section-sub left" data-i18n="forgotText"></p>
+        <form id="forgot-form">
+          <input class="field" type="email" id="forgot-email" required autocomplete="email" />
+          <p class="auth-msg" id="forgot-msg" hidden></p>
+          <button class="btn btn-primary" type="submit" id="forgot-submit" data-i18n="forgotSend"></button>
+        </form>
+        <button class="btn btn-buy" id="btn-demo-reset" data-i18n="demoReset" hidden></button>
+        <button class="btn btn-ghost" id="forgot-back" data-i18n="forgotBack"></button>
+      </div>
+
+      <!-- 点了重设邮件里的链接回来：设新密码 -->
+      <div class="card auth-card" id="reset-card" hidden>
+        <h3 class="card-title" data-i18n="resetTitle"></h3>
+        <p class="section-sub left" data-i18n="resetText"></p>
+        <form id="reset-form">
+          <input class="field" type="password" id="reset-pw" required minlength="6" autocomplete="new-password" />
+          <input class="field" type="password" id="reset-pw2" required minlength="6" autocomplete="new-password" />
+          <p class="auth-msg" id="reset-msg" hidden></p>
+          <button class="btn btn-primary" type="submit" id="reset-submit" data-i18n="resetSave"></button>
+        </form>
       </div>
 
       <!-- 注册后：去邮箱确认 -->

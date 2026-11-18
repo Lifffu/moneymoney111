@@ -599,6 +599,10 @@
     $('#auth-password').autocomplete = up ? 'new-password' : 'current-password';
     $('#auth-submit').textContent = up ? t('signUp') : t('signIn');
     $('#auth-toggle').textContent = up ? t('toSignIn') : t('toSignUp');
+    $('#auth-forgot').hidden = up;
+    $('#forgot-email').placeholder = t('email');
+    $('#reset-pw').placeholder = t('newPw');
+    $('#reset-pw2').placeholder = t('newPw2');
     $('#code-input').placeholder = t('codePh');
   }
   function authMsg(text, ok) {
@@ -670,9 +674,10 @@
       if (state.resendLeft <= 0) clearInterval(resendTimer);
     }, 1000);
   }
-  function setUser(u) {
+  function setUser(u, ev) {
     var was = state.user;
     state.user = u;
+    if (ev === 'PASSWORD_RECOVERY' && u) { state.recovery = true; state.forgot = false; if (state.page !== 'collection') openCollection(); }
     if (!u) { state.owned = {}; state.dex = {}; state.cards = []; state.game = null; updateNavCount(); }
     if (state.page === 'collection') refreshCollection();
     // 刚登录且有待激活的卡：自动激活
@@ -718,7 +723,10 @@
     $('#demo-banner').hidden = !state.api.demo;
     var signedIn = !!state.user;
     if (signedIn) hideConfirm();
-    $('#auth-card').hidden = signedIn || !!state.confirmEmail;
+    $('#auth-card').hidden = signedIn || !!state.confirmEmail || !!state.forgot;
+    $('#forgot-card').hidden = signedIn || !state.forgot;
+    $('#btn-demo-reset').hidden = !(state.api.demo && state.forgotSent);
+    $('#reset-card').hidden = !(signedIn && state.recovery);
     $('#col-body').hidden = !signedIn;
     $('#auth-pending').hidden = !getPending();
     renderAuthTexts();
@@ -1675,6 +1683,31 @@
       $('#fb-thanks').hidden = false;
     });
     $('#auth-form').addEventListener('submit', submitAuth);
+    // 忘记密码
+    function fmsg(id, text, ok) { var m = $(id); m.hidden = !text; m.textContent = text || ''; m.classList.toggle('ok', !!ok); }
+    $('#auth-forgot').addEventListener('click', function () {
+      state.forgot = true; state.forgotSent = false; $('#forgot-email').value = $('#auth-email').value.trim(); fmsg('#forgot-msg', ''); refreshCollection();
+    });
+    $('#forgot-back').addEventListener('click', function () { state.forgot = false; refreshCollection(); });
+    $('#forgot-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = $('#forgot-email').value.trim(), b = $('#forgot-submit'); b.disabled = true;
+      state.api.resetPassword(email, location.origin + location.pathname).then(function () {
+        state.forgotSent = true; fmsg('#forgot-msg', t('forgotSent'), true); refreshCollection();
+      }, function (err) { fmsg('#forgot-msg', /rate|seconds/i.test((err && err.message) || '') ? t('forgotWait') : t('netError')); }).then(function () { b.disabled = false; });
+    });
+    $('#btn-demo-reset').addEventListener('click', function () { state.api.demoReset($('#forgot-email').value.trim()).catch(function () { fmsg('#forgot-msg', t('authError')); }); });
+    $('#reset-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var a = $('#reset-pw').value, b2 = $('#reset-pw2').value;
+      if (a.length < 6) { fmsg('#reset-msg', t('weakPassword')); return; }
+      if (a !== b2) { fmsg('#reset-msg', t('resetMismatch')); return; }
+      var b = $('#reset-submit'); b.disabled = true;
+      state.api.updatePassword(a).then(function () {
+        fmsg('#reset-msg', t('resetDone'), true); $('#reset-pw').value = $('#reset-pw2').value = '';
+        setTimeout(function () { state.recovery = false; fmsg('#reset-msg', ''); refreshCollection(); }, 1800);
+      }, function (err) { fmsg('#reset-msg', errText(err)); }).then(function () { b.disabled = false; });
+    });
     $('#auth-toggle').addEventListener('click', function () {
       state.authMode = state.authMode === 'signup' ? 'signin' : 'signup';
       authMsg('');
@@ -1729,6 +1762,7 @@
   // 账户 / 激活：后台准备好之后再处理卡片网址
   var urlCode = readCodeFromUrl();
   var linkError = /error_description=|error_code=/.test(location.hash);
+  var recoveryLink = /type=recovery/.test(location.hash);
   if (linkError) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } }
   window.createBackend(CFG, Object.keys(ALL)).then(function (api) {
     state.api = api;
@@ -1739,6 +1773,7 @@
       loadOwned();
       loadFame();
       if (linkError && !u) { openCollection(); authMsg(t('linkExpired')); }
+      if (recoveryLink && u) { state.recovery = true; openCollection(); }
       if (urlCode) {
         handleCardTap(urlCode);
       } else if (u && getPending()) {

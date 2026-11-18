@@ -35,7 +35,7 @@
         return client.auth.getSession().then(function (r) { return r.data.session ? r.data.session.user : null; });
       },
       onAuthChange: function (cb) {
-        client.auth.onAuthStateChange(function (_e, session) { cb(session ? session.user : null); });
+        client.auth.onAuthStateChange(function (ev, session) { cb(session ? session.user : null, ev); });
       },
       // redirectTo：确认邮件里的链接点开后回到哪里（带上待激活的卡号，换手机/浏览器打开也能激活）
       signUp: function (email, password, redirectTo) {
@@ -62,6 +62,13 @@
         });
       },
       signOut: function () { return client.auth.signOut(); },
+      // 忘记密码：发重设邮件；点邮件里的链接回到网站后，会收到 PASSWORD_RECOVERY 事件
+      resetPassword: function (email, redirectTo) {
+        return client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (r) { if (r.error) throw r.error; });
+      },
+      updatePassword: function (pw) {
+        return client.auth.updateUser({ password: pw }).then(function (r) { if (r.error) throw r.error; return r.data.user; });
+      },
       activate: function (code) {
         return client.rpc('activate_card', { p_code: normCode(code) }).then(function (r) {
           if (r.error) throw r.error;
@@ -148,7 +155,7 @@
       for (var i = 1; i <= 9; i++) demoCards[normCode('DEMO-' + id + '-' + i)] = id;
     });
     var listeners = [];
-    function emit(u) { listeners.forEach(function (cb) { cb(u); }); }
+    function emit(u, ev) { listeners.forEach(function (cb) { cb(u, ev); }); }
     function user(db) { return db.session ? { email: db.session } : null; }
     function fail(msg) { var e = new Error(msg); e.code = msg; return Promise.reject(e); }
     function ok(v) { return Promise.resolve(v); }
@@ -201,6 +208,21 @@
         return Promise.resolve(user(db));
       },
       signOut: function () { var db = load(); db.session = null; save(db); emit(null); return Promise.resolve(); },
+      resetPassword: function (email) {
+        var db = load(); db.resetFor = String(email).trim().toLowerCase(); save(db); return Promise.resolve();
+      },
+      // 演示专用：模拟「点击重设邮件里的链接」
+      demoReset: function (email) {
+        var db = load(); email = String(email || db.resetFor || '').trim().toLowerCase();
+        if (!db.users[email]) return fail('invalid_credentials');
+        db.users[email].confirmed = true; db.session = email; save(db); emit(user(db), 'PASSWORD_RECOVERY');
+        return Promise.resolve(user(db));
+      },
+      updatePassword: function (pw) {
+        var db = load(); if (!db.session) return fail('invalid_credentials');
+        if (String(pw).length < 6) return fail('weak_password');
+        db.users[db.session].pw = pw; save(db); return Promise.resolve(user(db));
+      },
       activate: function (code) {
         var db = load();
         if (!db.session) return Promise.resolve({ status: 'not_signed_in' });
