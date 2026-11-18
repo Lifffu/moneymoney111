@@ -616,8 +616,12 @@
     if (c.indexOf('exist') > -1 || c.indexOf('already registered') > -1) return t('userExists');
     if (c.indexOf('weak') > -1 || c.indexOf('password should') > -1) return t('weakPassword');
     if (c.indexOf('not_confirmed') > -1 || c.indexOf('not confirmed') > -1) return t('notConfirmed');
+    if (c.indexOf('sending') > -1 && c.indexOf('email') > -1) return t('emailSendFail');
+    if (c.indexOf('rate limit') > -1 || c.indexOf('security purposes') > -1) return t('forgotWait');
     if (c.indexOf('invalid') > -1 || c.indexOf('credential') > -1) return t('authError');
-    return t('netError');
+    // 不认识的错误：把原文也带上，方便排查
+    var raw = err && (err.message || err.code);
+    return t('netError') + (raw ? '（' + String(raw).slice(0, 120) + '）' : '');
   }
   // 确认邮件里的链接：回到网站，并带上待激活的卡号（在别的手机/浏览器打开也能激活）
   function confirmRedirect() {
@@ -1694,7 +1698,7 @@
       var email = $('#forgot-email').value.trim(), b = $('#forgot-submit'); b.disabled = true;
       state.api.resetPassword(email, location.origin + location.pathname).then(function () {
         state.forgotSent = true; fmsg('#forgot-msg', t('forgotSent'), true); refreshCollection();
-      }, function (err) { fmsg('#forgot-msg', /rate|seconds/i.test((err && err.message) || '') ? t('forgotWait') : t('netError')); }).then(function () { b.disabled = false; });
+      }, function (err) { fmsg('#forgot-msg', errText(err)); }).then(function () { b.disabled = false; });
     });
     $('#btn-demo-reset').addEventListener('click', function () { state.api.demoReset($('#forgot-email').value.trim()).catch(function () { fmsg('#forgot-msg', t('authError')); }); });
     $('#reset-form').addEventListener('submit', function (e) {
