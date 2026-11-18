@@ -1,30 +1,31 @@
 <!--
-  Supabase 确认邮件模板（三语）
+  Supabase 确认注册邮件模板（三语）
   用法：Supabase 后台 → Authentication → Emails → Templates → Confirm signup
+        （需要先设置好自定义 SMTP，否则模板不能编辑）
         Subject（标题）填：Confirme ton courriel · Confirm your email · 确认你的邮箱 — Budoudou
         Message body 选「Source」，把下面全部粘进去，保存。
   {{ .ConfirmationURL }} 是 Supabase 自动替换的确认链接，不要改。
 -->
 <!DOCTYPE html>
 <html>
-<body style="margin:0;padding:0;background:#fdf6ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif;color:#4a3b32;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf6ea;padding:28px 12px;">
+<body style="margin:0;padding:0;background:#fbf3ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif;color:#1f2a48;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbf3ea;padding:28px 12px;">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:2px solid #4a3b32;border-radius:22px;">
-        <tr><td style="padding:28px 26px 8px;text-align:center;">
-          <div style="display:inline-block;background:#f7d774;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:700;">Budoudou</div>
-          <h1 style="font-size:22px;margin:16px 0 4px;">✉️ Confirme ton courriel</h1>
-          <p style="font-size:15px;line-height:1.6;margin:0 0 6px;">Clique sur le bouton pour activer ton compte. Si tu viens de toucher une carte NFC, elle s’activera automatiquement.</p>
-          <p style="font-size:14px;line-height:1.6;color:#8a7766;margin:0 0 4px;">Click the button to confirm your account. If you just tapped an NFC card, it will activate automatically.</p>
-          <p style="font-size:14px;line-height:1.6;color:#8a7766;margin:0;">点下面的按钮确认邮箱。如果你刚刚刷了 NFC 卡，确认后卡片会自动激活。</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:24px;box-shadow:0 12px 30px -16px rgba(60,40,30,.35);">
+        <tr><td style="padding:30px 28px 8px;text-align:center;">
+          <div style="font-size:24px;font-weight:800;color:#ec4f7c;letter-spacing:-.02em;">budoudou</div>
+          <h1 style="font-size:20px;margin:18px 0 6px;">Confirme ton courriel</h1>
+          <p style="font-size:15px;line-height:1.6;margin:0 0 8px;">Clique sur le bouton pour activer ton compte. Si tu viens de toucher une carte, elle s’activera toute seule.</p>
+          <p style="font-size:14px;line-height:1.6;color:#6b7390;margin:0 0 4px;">Click the button to confirm your account. If you just tapped a card, it will activate on its own.</p>
+          <p style="font-size:14px;line-height:1.6;color:#6b7390;margin:0;">点下面的按钮确认邮箱。如果你刚碰过一张卡，确认后它会自动激活。</p>
         </td></tr>
-        <tr><td align="center" style="padding:20px 26px 10px;">
-          <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#ec7c86;color:#ffffff;text-decoration:none;font-weight:800;font-size:16px;padding:14px 28px;border-radius:999px;border-bottom:4px solid #c95c67;">Confirmer · Confirm · 确认邮箱</a>
+        <tr><td align="center" style="padding:22px 28px 10px;">
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#1f2a48;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:14px 28px;border-radius:999px;">Confirmer · Confirm · 确认邮箱</a>
         </td></tr>
-        <tr><td style="padding:10px 26px 26px;text-align:center;font-size:12px;color:#b3a291;line-height:1.6;">
+        <tr><td style="padding:12px 28px 28px;text-align:center;font-size:12px;color:#9aa1b8;line-height:1.7;">
           Tu n’as pas créé de compte ? Ignore ce courriel.<br>
           Didn’t sign up? You can ignore this email.<br>
-          不是你注册的？忽略这封邮件即可。
+          不是你注册的？忽略这封邮件就好。
         </td></tr>
       </table>
     </td></tr>
