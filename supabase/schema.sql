@@ -16,6 +16,12 @@ create table if not exists public.cards (
 
 alter table public.cards enable row level security;
 
+-- 明确授权（项目创建时取消了 "Automatically expose new tables"，所以要手动写）：
+-- 登录用户只能 select，且受下面的 RLS 规则限制（只能看到自己激活的卡）；匿名访客对这张表没有任何权限
+grant usage on schema public to anon, authenticated;
+revoke all on public.cards from anon, authenticated;
+grant select on public.cards to authenticated;
+
 -- 用户只能看到自己激活过的卡（也就是自己的收藏）
 drop policy if exists "read own cards" on public.cards;
 create policy "read own cards" on public.cards
@@ -105,6 +111,7 @@ create policy "anyone can send feedback" on public.quiz_feedback
   with check (true);
 -- 没有 select 策略：网站上的人看不到任何反馈
 
+revoke all on public.quiz_feedback from anon, authenticated;
 grant insert on public.quiz_feedback to anon, authenticated;
 
 -- ============================================================
