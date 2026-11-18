@@ -303,7 +303,7 @@ window.QUESTIONS = [
 // ============================================================
 window.SECRETS = {
   secret_sheep: {
-    tier: 'big', img: 'images/secret_sheep.webp', color: '#ece6f6', base: 'lamb',
+    tier: 'big', img: 'images/secret_lamb_white.webp', color: '#ece6f6', base: 'lamb',
     name: { zh: '棉花糖', en: 'Marshmallow', fr: 'Guimauve' },
     title: { zh: '孤品', en: 'The Rare One', fr: 'L’Exception' },
     tagline: { zh: '整个系列里，最难遇见的那一朵云', en: 'The hardest cloud to catch in the whole series', fr: 'Le nuage le plus difficile à attraper de toute la série' },
@@ -314,7 +314,7 @@ window.SECRETS = {
     }
   },
   secret_cat: {
-    tier: 'small', img: 'images/secret_cat.webp', color: '#f8ecc4', base: 'calico',
+    tier: 'small', img: 'images/secret_calico.webp', color: '#f8ecc4', base: 'calico',
     name: { zh: '提拉米苏', en: 'Tiramisu', fr: 'Tiramisu' },
     title: { zh: '幸运符', en: 'The Lucky Charm', fr: 'Le Porte-bonheur' },
     tagline: { zh: '悄悄把好运留给你', en: 'Quietly leaving good luck with you', fr: 'Il te laisse un peu de chance, en douce' },
