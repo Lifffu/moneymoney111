@@ -150,7 +150,7 @@
       id: id, code: card.code || null, card: card, move: P.move, heart: P.heart, tr: tr, quirk: quirk,
       energy: clamp(tr.e + ((seed >> 8) % 25 - 12) / 100, .15, 1),
       x: n > 1 ? .12 + .76 * (i / (n - 1)) : .5, d: rand(.5, .95), z: 0, vz: 0, vx: 0, vd: 0, peak: 0,
-      face: Math.random() < .5 ? -1 : 1, mode: 'idle', t: rand(.3, 2), phase: rand(0, 6), squash: 0, press: 0,
+      face: Math.random() < .5 ? -1 : 1, mode: 'idle', t: rand(.3, 2), phase: rand(0, 6), sq: 0, sqV: 0, angT: 0, flopT: 0, crouchT: 0, pendingHop: 0, press: 0,
       ang: 0, angV: 0, spin: 0, dizzy: 0, act: null, actT: 0, target: null, onArrive: null, bubbleT: 0, lastPlay: 0, bags: {}, taps: []
     };
     if (podAt(a.x, a.d)) a.d = .92;
@@ -178,13 +178,21 @@
   function say(a, text, ms) {
     if (!text) return;
     a.bub.textContent = text;
-    a.bub.classList.remove('on'); void a.bub.offsetWidth; a.bub.classList.add('on');
     a.bubbleT = (ms || 2600) / 1000;
+    placeBubble(a);
+    a.bub.classList.remove('on'); void a.bub.offsetWidth; a.bub.classList.add('on');
+  }
+  function placeBubble(a) {
+    var s = scaleAt(a.d), X = sx(a.x, a.d), sz = SIZE * s;
+    var bw = a.bub.offsetWidth || 120, bx = clamp(X, bw / 2 + 12, W - bw / 2 - 12), by = Math.max(a.bub.offsetHeight + 8, fy(a.d) - a.z * s - sz * .95);
+    a.bub.style.transform = 'translate(-50%,-100%) translate(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px)';
   }
   function headXY(a) { var s = scaleAt(a.d); return { X: sx(a.x, a.d), Y: fy(a.d) - a.z * s - SIZE * s * .75 }; }
-  function hearts(a, n, icon) { var h = headXY(a); B.floatUp(fxEl, h.X, h.Y, n, { icon: icon || 'i-heart', color: [a.heart, '#ffd84d', '#ff7aa2'], mix: !icon }); }
+  function hearts(a, n, icon) { var h = headXY(a); B.floatUp(fxEl, h.X, h.Y, Math.max(1, Math.round(n * .6)), { icon: icon || 'i-heart', color: icon ? ['#ffffff', '#fff3c4'] : ['#ff8fab', '#ffb3c6'], h: 70, slow: 1.3, gap: .12 }); }
   function onGround(a) { return Math.abs(a.z - surfaceAt(a.x, a.d)) < 1.5 && a.vz === 0; }
-  function hop(a, power) { if (onGround(a)) { a.vz = power || 300; a.squash = -.25; a.peak = a.z; } }
+  // 跳之前先蹲一下（蓄力），再弹起来
+  function hop(a, power) { if (onGround(a) && !a.crouchT) { a.pendingHop = power || 300; a.crouchT = .09 + Math.min(.08, (power || 300) / 6000); a.sqV += 4; } }
+  function launch(a, vz) { a.vz = vz; a.peak = a.z; a.sqV -= 7; }
   function busy(a) { return a.mode === 'held' || a.mode === 'fly' || a.mode === 'hurt' || a.mode === 'eat'; }
   function vibrate(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* ignore */ } } }
 
@@ -215,7 +223,7 @@
     if (r < climbs(a) * .3) { walkTo(a, randomSpot(a, true), 1); return; }
     if (r < .25 + e * .5) { if (surfaceAt(a.x, a.d) > 0 && Math.random() < .5) jumpDown(a); else walkTo(a, randomSpot(a, false)); return; }
     a.mode = 'idle'; a.t = rand(1.2, 3.6) * (1.4 - e * .6);
-    if (Math.random() < .5) { a.act = pick(['look', 'look', 'hop', 'wiggle']); a.actT = .8; if (a.act === 'hop') hop(a, 200 + e * 180); }
+    if (Math.random() < .45) { a.act = pick(['look', 'look', 'hop', 'wiggle']); a.actT = .8; if (a.act === 'hop') hop(a, 150 + e * 130); }
     if (Math.random() < .12) say(a, line(a, 'idle'));
     if (a.tr.shy && Math.random() < .35 && actors.filter(function (b) { return b !== a && dist(a, b) < .12; }).length >= 2) walkTo(a, randomSpot(a, false), 1.2);
   }
@@ -268,14 +276,20 @@
     if (a.actT > 0) { a.actT -= dt; if (a.actT <= 0) a.act = null; }
     if (a.dizzy > 0) { a.dizzy -= dt; }
     a.el.classList.toggle('dizzy', a.dizzy > 0);
-    a.squash *= Math.pow(.015, dt); a.press *= Math.pow(.002, dt);
-    // 钟摆一样的晃：没拎着的时候慢慢回正
-    if (a.mode !== 'held') { a.angV += (-90 * a.ang - 9 * a.angV) * dt; a.ang += a.angV * dt; }
+    a.press *= Math.pow(.002, dt);
+    // 软软的形变：弹簧（会过冲、回弹，像果冻）
+    a.sqV += (-260 * a.sq - 13 * a.sqV) * dt; a.sq = clamp(a.sq + a.sqV * dt, -.35, .5);
+    if (a.crouchT > 0) { a.crouchT -= dt; a.sqV += 30 * dt; if (a.crouchT <= 0) { a.crouchT = 0; if (onGround(a)) launch(a, a.pendingHop); } }
+    // 身子的倾斜：飞的时候朝前歪，趴倒的时候躺平，其余时间慢慢回正
+    if (a.flopT > 0) { a.flopT -= dt; if (a.flopT <= 0) { a.angT = 0; a.sqV -= 3; } }
+    if (a.mode === 'fly') a.angT = clamp(a.vx * 34, -32, 32) * a.face * a.face;
+    else if (a.flopT <= 0) a.angT = 0;
+    if (a.mode !== 'held') { a.angV += (-70 * (a.ang - a.angT) - 10 * a.angV) * dt; a.ang += a.angV * dt; }
     var surf = surfaceAt(a.x, a.d);
     if (a.mode !== 'held') {
       if (a.z > surf + .01 || a.vz > 0) {
         a.vz -= G * dt; a.z += a.vz * dt; if (a.z > a.peak) a.peak = a.z;
-        if (a.mode === 'fly') { moveH(a, a.vx * dt, a.vd * dt, true); a.spin += (Math.abs(a.vx) + Math.abs(a.vd)) * dt * 900 * a.face; bump(a); }
+        if (a.mode === 'fly') { moveH(a, a.vx * dt, a.vd * dt, true); a.vx *= Math.pow(.6, dt); bump(a); }
         surf = surfaceAt(a.x, a.d);
         if (a.z <= surf) land(a, surf);
       } else if (a.vz < 0) land(a, surf);
@@ -337,7 +351,7 @@
     if (s2 > a.z + 2) {
       // 前面是台子：是要去的那个、而且跳得上去，就跳；不然换个地方
       var want = a.target && a.target.pod && podAt(nx, nd) === a.target.pod;
-      if (want && onGround(a) && s2 - a.z <= 30 + climbs(a) * 100) { a.vz = Math.sqrt(2 * G * (s2 - a.z + 24)); a.peak = a.z; a.squash = -.3; a.x = nx; a.d = nd; }
+      if (want && onGround(a) && s2 - a.z <= 30 + climbs(a) * 100) { launch(a, Math.sqrt(2 * G * (s2 - a.z + 24))); a.x = nx; a.d = nd; }
       else if (onGround(a) && a.mode === 'walk') { a.mode = 'idle'; a.t = .3; }
       return;
     }
@@ -345,12 +359,15 @@
   }
   function land(a, surf) {
     var fall = a.peak - surf, impact = -a.vz;
-    a.z = surf; a.vz = 0; a.spin = 0;
-    if (a.mode === 'fly') { a.mode = 'idle'; a.t = rand(.6, 1.2); a.vx = a.vd = 0; }
-    a.squash = clamp(impact / 2200, .06, .45);
+    a.z = surf; a.vz = 0;
+    var wasFly = a.mode === 'fly', side = a.vx ? (a.vx > 0 ? 1 : -1) : (Math.random() < .5 ? -1 : 1);
+    if (wasFly) { a.mode = 'idle'; a.t = rand(.6, 1.2); a.vx = a.vd = 0; }
+    a.sqV += clamp(impact / 120, 1.5, 9);
+    // 摔得重：整个趴倒（朝飞的方向），过一会儿自己爬起来
+    if (fall > 120 || (wasFly && impact > 650)) { a.flopT = fall > 200 ? 1.5 : 1; a.angT = side * 78; a.angV += side * 160; if (a.mode === 'idle') a.t = a.flopT + .4; }
     if (fall > 130) {
       if (brave(a)) { say(a, pick(t('braveLines'))); hearts(a, 2, 'i-star'); }
-      else { a.mode = 'hurt'; a.t = 1.8; a.target = null; say(a, pick(t('hurtLines'))); bumpStar(a); vibrate(30); comfort(a); }
+      else { a.mode = 'hurt'; a.t = (a.flopT || 0) + 1.2; a.target = null; say(a, pick(t('hurtLines'))); bumpStar(a); vibrate(30); comfort(a); }
     } else if (fall > 60 && Math.random() < .5) say(a, pick(t('dropLines')));
     if (surf > 0 && fearsHeight(a) && a.mode !== 'hurt') { say(a, pick(t('scaredLines'))); a.mode = 'idle'; a.t = .8; }
     a.peak = a.z;
@@ -360,7 +377,7 @@
     if (Math.abs(a.vx) + Math.abs(a.vd) < .4) return;
     actors.forEach(function (o) {
       if (o === a || o.mode === 'held' || o.mode === 'fly' || dist(a, o) > .07 || Math.abs(a.z - o.z) > 70) return;
-      o.mode = 'fly'; o.vx = a.vx * .6; o.vd = a.vd * .6; o.vz = 380; o.peak = o.z; o.target = null;
+      o.mode = 'fly'; o.vx = a.vx * .6; o.vd = a.vd * .6; o.vz = 300; o.peak = o.z; o.target = null; o.sqV += 4;
       a.vx *= -.3; a.vd *= -.3;
       say(o, pick(t('bumpLines'))); vibrate(15);
     });
@@ -368,40 +385,41 @@
 
   function render(a) {
     var s = scaleAt(a.d), X = sx(a.x, a.d), Yf = fy(a.d), sz = SIZE * s, now = performance.now();
-    var surf = surfaceAt(a.x, a.d), moving = a.mode === 'walk' || a.mode === 'chase' || a.mode === 'kite';
-    var bob = 0, rot = a.ang, sqx = 1 + a.squash - a.press * .06, sqy = 1 - a.squash + a.press * .02;
-    if (moving && onGround(a)) {
-      var k = { hop: [14, 3], zoom: [7, 5], bounce: [10, 4], spin: [12, 4], waddle: [3, 10], stomp: [4, 3], float: [0, 2], wiggle: [6, 7] }[a.move] || [6, 5];
-      bob = Math.abs(Math.sin(a.phase)) * k[0] * s; rot += Math.sin(a.phase) * k[1];
-      if (a.move === 'float') bob = 8 + Math.sin(a.phase * .5) * 5;
-    } else if (a.mode === 'sleep') { rot += 7; var br = Math.sin(now / 650); sqy -= .03 * (1 + br); sqx += .02 * (1 + br); }
-    else if (a.mode === 'eat') sqy -= .06 * Math.abs(Math.sin(now / 90));
-    else if (a.mode === 'pet') { rot += Math.sin(now / 160) * 6; sqx += .04; sqy -= .04; }
-    else if (a.mode === 'giggle') rot += Math.sin(now / 45) * 7;
-    else if (a.mode === 'hurt') { rot += Math.sin(now / 70) * 3; sqy -= .05; }
-    else if (a.mode === 'fly') rot += a.spin;
-    else if (a.act === 'look') rot += Math.sin(a.actT * 6) * 8;
-    else if (a.act === 'wiggle') rot += Math.sin(a.actT * 20) * 10;
-    else bob = Math.sin(now / 700 + a.phase) * 1.2;
-    if (a.dizzy > 0) rot += Math.sin(now / 180) * 10;
+    var surf = surfaceAt(a.x, a.d), moving = (a.mode === 'walk' || a.mode === 'chase' || a.mode === 'kite') && onGround(a) && !a.crouchT;
+    var bob = 0, rot = a.ang, sq = a.sq + a.press * .05;
+    if (moving) {
+      // 走路：小幅度的颠和左右摆，各自的走法不一样
+      var k = { hop: [7, 2], zoom: [4, 3], bounce: [6, 2.5], spin: [6, 3], waddle: [1.5, 7], stomp: [2.5, 2], float: [0, 1.5], wiggle: [3, 5], shy: [2, 2] }[a.move] || [3, 3];
+      var ph = a.phase;
+      bob = Math.abs(Math.sin(ph)) * k[0] * s; rot += Math.sin(ph) * k[1];
+      sq += (1 - Math.abs(Math.sin(ph))) * .035;
+      if (a.move === 'float') bob = 6 + Math.sin(ph * .5) * 4;
+    } else if (a.mode === 'sleep') { rot += 6; var br = Math.sin(now / 900); sq += .02 + .02 * br; }
+    else if (a.mode === 'eat') sq += .04 * Math.abs(Math.sin(now / 110));
+    else if (a.mode === 'pet') { rot += Math.sin(now / 260) * 4; sq += .05; }
+    else if (a.mode === 'giggle') rot += Math.sin(now / 55) * 4;
+    else if (a.mode === 'hurt' && a.flopT <= 0) rot += Math.sin(now / 90) * 2;
+    else if (a.act === 'look') rot += Math.sin(a.actT * 5) * 6;
+    else if (a.act === 'wiggle') rot += Math.sin(a.actT * 16) * 6;
+    else if (a.mode !== 'fly' && a.mode !== 'held') { sq += Math.sin(now / 1100 + a.phase) * .012; }
+    if (a.dizzy > 0 && a.flopT <= 0) rot += Math.sin(now / 260) * 7;
     var held = a.mode === 'held';
+    // 形变保持体积：压扁就变宽，拉长就变窄
+    var sqy = 1 - sq, sqx = 1 + sq * .7;
+    if (held) { sqy = 1.06; sqx = .97; }
     a.el.style.width = a.el.style.height = sz + 'px';
-    a.el.style.transform = 'translate(' + (X - sz / 2) + 'px,' + (Yf - sz) + 'px)';
-    // 站在台子上：画在那个台子前面
+    a.el.style.transform = 'translate(' + (X - sz / 2).toFixed(1) + 'px,' + (Yf - sz).toFixed(1) + 'px)';
     var p = surf > 0 && a.z >= surf - 2 ? podAt(a.x, a.d) : null;
     a.el.style.zIndex = held || a.mode === 'fly' ? 3000 : p ? Math.round(10 + (p.d + p.rd) * 1000 + 1 + a.d * 10) : Math.round(10 + a.d * 1000);
-    a.body.style.transformOrigin = held ? '50% 6%' : '50% 100%';
-    a.body.style.transform = 'translateY(' + (-(a.z * s + bob)) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + (sqx * a.face).toFixed(3) + ',' + (sqy * (held ? 1.05 : 1)).toFixed(3) + ')';
+    // 趴倒的时候以脚边为轴；拎着的时候以头顶为轴
+    a.body.style.transformOrigin = held ? '50% 8%' : a.flopT > 0 || Math.abs(a.ang) > 25 ? (a.ang > 0 ? '78% 96%' : '22% 96%') : '50% 100%';
+    a.body.style.transform = 'translateY(' + (-(a.z * s + bob)).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + (sqx * a.face).toFixed(3) + ',' + sqy.toFixed(3) + ')';
     var f = held || sel === a ? '' : dof(a.d);
     if (a._f !== f) { a._f = f; a.body.style.filter = f; }
-    // 影子落在脚下的表面上（台面或地板），离得越高越小越淡
     var gap = Math.max(0, a.z - surf), sh = clamp(1 - gap / 300, .3, 1);
-    a.shadow.style.transform = 'translateY(' + (-surf * s) + 'px) scale(' + sh.toFixed(2) + ')';
+    a.shadow.style.transform = 'translateY(' + (-surf * s).toFixed(1) + 'px) scale(' + (sh * (1 + Math.max(0, sq) * .3)).toFixed(2) + ',' + sh.toFixed(2) + ')';
     a.shadow.style.opacity = sh.toFixed(2);
-    if (a.bubbleT > 0) {
-      var bw = a.bub.offsetWidth || 120, bx = clamp(X, bw / 2 + 12, W - bw / 2 - 12), by = Math.max(a.bub.offsetHeight + 8, Yf - a.z * s - sz * .95);
-      a.bub.style.transform = 'translate(-50%,-100%) translate(' + bx + 'px,' + by + 'px)';
-    }
+    if (a.bubbleT > 0) placeBubble(a);
   }
 
   /* ---------- 小特效 ---------- */
@@ -527,10 +545,11 @@
     if (busy(a)) return;
     a.mode = 'react'; a.t = .9; a.target = null;
     var e = a.energy;
-    if (a.move === 'spin' || a.move === 'hop' || a.move === 'zoom' || a.move === 'bounce') hop(a, 320 + e * 120);
-    else if (a.tr.shy) { a.face *= -1; hop(a, 120); }
-    else if (a.move === 'stomp') hop(a, 220);
-    else { a.act = a.move === 'wiggle' ? 'wiggle' : 'look'; a.actT = .8; hop(a, 140); }
+    a.sqV += 5;
+    if (a.move === 'spin' || a.move === 'hop' || a.move === 'zoom' || a.move === 'bounce') hop(a, 240 + e * 100);
+    else if (a.tr.shy) { a.face *= -1; a.sqV += 3; }
+    else if (a.move === 'stomp') { hop(a, 160); }
+    else { a.act = a.move === 'wiggle' ? 'wiggle' : 'look'; a.actT = .8; }
     say(a, line(a, 'pokes'));
     hearts(a, 2);
   }
@@ -807,7 +826,9 @@
   /* ---------- 开始 / 结束 ---------- */
   function measure() {
     var r = park.getBoundingClientRect();
-    W = r.width; H = r.height; GT = H * .46; GB = H * .97;
+    W = r.width; H = r.height; GT = H * .42;
+    // 地面到托盘上方为止（托盘浮在场景底部）
+    GB = H - ((trayEl && trayEl.offsetHeight) || 76) - 22;
     SIZE = clamp(Math.min(W * .26, H * .32), 92, 170);
   }
   function populate() {
@@ -838,7 +859,7 @@
     night = /[?&]night=1/.test(location.search) || (!/[?&]day=1/.test(location.search) && (h >= 21 || h < 6));
     try { theme = localStorage.getItem('bdd_park_theme') || 'studio'; } catch (e) { theme = 'studio'; }
     if (themes().indexOf(theme) < 0) theme = 'studio';
-    measure(); buildScene(); populate(); renderTray();
+    renderTray(); measure(); buildScene(); populate();
     $('#play-sub').textContent = night ? t('playNight') : t('playSub');
     balls.forEach(function (b) { b.el.remove(); }); balls = [];
     foods.forEach(function (f) { f.el.remove(); }); foods = [];

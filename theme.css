@@ -704,3 +704,44 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .chip-play { background: var(--pink); color: #fff; box-shadow: inset 0 -3px 0 var(--pink-dark); }
 @media (min-width: 960px) { .park { height: 580px; } .play-title { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .wx, .star-dot, .pa-dizzy { animation: none !important; } }
+
+/* ---------- 乐园 v3：界面浮在场景上（磨砂玻璃），特效收敛 ---------- */
+.play-top { display: block; margin-bottom: 12px; }
+.play-title { font-size: 26px; display: inline; margin-right: 10px; }
+.play-sub { display: inline; font-size: 13px; }
+.park { height: min(76vh, 660px); min-height: 480px; }
+@media (min-width: 960px) { .park { height: 660px; } .play-title { font-size: 30px; } }
+.glass { background: rgba(255, 255, 255, .58); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 12px 30px -14px rgba(60, 40, 30, .4); }
+.park-light.dark ~ .glass, .park.is-night .glass { background: rgba(30, 36, 70, .5); border-color: rgba(255, 255, 255, .18); color: #fff; }
+.park.is-night .glass small, .park.is-night .sel-traits { color: rgba(255, 255, 255, .75); }
+.park .play-pts { position: absolute; z-index: 6; top: 12px; right: 12px; margin: 0; padding: 6px 12px; border-radius: 999px; font-size: 11.5px; letter-spacing: .02em; }
+.park .play-pts b { font-size: 17px; margin-left: 4px; }
+.park .play-sel { position: absolute; z-index: 6; top: 12px; left: 12px; margin: 0; padding: 10px 12px; border-radius: 16px; text-align: left; max-width: min(62%, 320px); }
+.park .sel-main { justify-content: flex-start; gap: 6px; }
+.park .sel-main b { font-size: 16px; }
+.park .sel-traits { flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; font-size: 11.5px; line-height: 1.4; }
+.park .tray { position: absolute; z-index: 6; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; padding: 7px 8px; border-radius: 22px; max-width: calc(100% - 20px); gap: 0; }
+.park .tray-group > span { display: none; }
+.park .tray-group + .tray-group { margin-left: 8px; padding-left: 8px; border-left: 1px solid rgba(31, 42, 72, .1); }
+.park .tray-group > div { gap: 5px; }
+.park .tray-item { width: 50px; height: 54px; border-radius: 14px; background: rgba(255, 255, 255, .72); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 4px 10px -6px rgba(60, 40, 30, .4); gap: 2px; }
+.park .tray-item svg, .park .tray-item .mini-ball, .park .tray-item .theme-dot { width: 26px; height: 26px; }
+.park .tray-item small { font-size: 9.5px; }
+.park .tray-item:active { transform: scale(.94); }
+.park.is-night .tray-item { background: rgba(255, 255, 255, .14); }
+.park-msg { top: auto; bottom: 86px; }
+/* 气泡：小一号的磨砂玻璃，带一个小尾巴 */
+.pa-bubble { background: rgba(255, 255, 255, .84); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .95);
+  font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 12px; box-shadow: 0 8px 18px -10px rgba(60, 40, 30, .45); overflow: visible; }
+.pa-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; margin-left: -4.5px; background: inherit; border-right: 1px solid rgba(255, 255, 255, .95); border-bottom: 1px solid rgba(255, 255, 255, .95); transform: rotate(45deg); border-radius: 0 0 2px 0; }
+.pa-bubble.on { animation: bubbleIn .28s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes bubbleIn { from { opacity: 0; margin-top: 6px; } to { opacity: 1; margin-top: 0; } }
+/* 晕：几颗白色小光点在头上转 */
+.pa-dizzy { left: 32%; right: 32%; top: -2%; height: 16%; animation-duration: 1.6s; }
+.pa-dizzy i { width: 16%; clip-path: none; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff, 0 0 12px rgba(255, 220, 140, .9); }
+/* 摔疼：头上一块淡淡的红 */
+.ouch { width: 30px; height: 20px; margin: -10px -15px; border-radius: 50%; clip-path: none; background: radial-gradient(closest-side, rgba(255, 110, 110, .55), rgba(255, 110, 110, 0)); animation: ouchFade 1.6s ease-out forwards; }
+@keyframes ouchFade { 0% { transform: scale(.4); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.park .fx-up { width: 13px; height: 13px; margin: -6.5px; opacity: .92; }
+.park .pa-ring { border-width: 1.5px; box-shadow: 0 0 0 2px rgba(255, 143, 171, .35); }
