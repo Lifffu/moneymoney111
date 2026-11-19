@@ -168,10 +168,16 @@ CARD_INNER = f'''
 GINGHAM = ('repeating-linear-gradient(0deg, rgba(240,176,52,.42) 0 5mm, transparent 5mm 10mm),'
            'repeating-linear-gradient(90deg, rgba(240,176,52,.42) 0 5mm, transparent 5mm 10mm), #fdf0c9')
 SCALLOP = f'radial-gradient(circle at 4mm 0, transparent 2.6mm, {CREAM} 2.8mm) 0 0 / 8mm 100% repeat-x'
+CLOUD_STYLE = os.environ.get('CLOUD_STYLE', 'sky')
+CARD_BG, PUFF_BG = {
+    'puffy': ('#fffaf0', 'radial-gradient(circle at 46% 38%, #fffdf7 0 56%, #fdf0d4 80%, #f6dcaa 100%)'),
+    'sky':   ('#cfe7f6', 'radial-gradient(circle at 46% 38%, #e3f2fb 0 56%, #cfe7f6 85%, #b5d8ef 100%)'),
+    'dots':  ('radial-gradient(circle, rgba(255,255,255,.95) 1.3mm, transparent 1.45mm) 0 0 / 9mm 9mm, radial-gradient(circle, rgba(255,255,255,.95) 1.3mm, transparent 1.45mm) 4.5mm 4.5mm / 9mm 9mm, #f9d3dc', 'transparent'),
+}[CLOUD_STYLE]
 CSS = f'''{fonts}{VAULT_CSS}
 * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-.cardart {{ position: absolute; width: {CW}mm; height: {CH}mm; overflow: hidden; background: radial-gradient(circle, rgba(255,255,255,.95) 1.3mm, transparent 1.45mm) 0 0 / 9mm 9mm, radial-gradient(circle, rgba(255,255,255,.95) 1.3mm, transparent 1.45mm) 4.5mm 4.5mm / 9mm 9mm, #f9d3dc; }}
-.cardart i.cl {{ position: absolute; border-radius: 50%; display: block; background: transparent; }}
+.cardart {{ position: absolute; width: {CW}mm; height: {CH}mm; overflow: hidden; background: {CARD_BG}; }}
+.cardart i.cl {{ position: absolute; border-radius: 50%; display: block; background: {PUFF_BG}; }}
 .fig {{ position: absolute; filter: drop-shadow(0 1.2mm 0 rgba(122,69,24,.16)); }}
 .sec {{ position: absolute; background: {SEC}; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }}
 .q {{ position: absolute; text-align: center; font-family: 'Baloo'; font-weight: 800; font-size: 76pt; line-height: 1; color: #f6d27a; }}
