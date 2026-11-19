@@ -14,6 +14,7 @@ order by activated_at;
 delete from public.chat_messages where code = 'GPZRGYKN05BG';
 delete from public.chat_days     where code = 'GPZRGYKN05BG';
 delete from public.letters       where code = 'GPZRGYKN05BG';
+do $$ begin if to_regclass('public.chat_memory') is not null then delete from public.chat_memory where code = 'GPZRGYKN05BG'; end if; end $$;
 update public.cards set merged_into = null where merged_into = 'GPZRGYKN05BG';
 update public.cards
    set activated_by = null, activated_at = null, pet_name = null, owner_name = null,
@@ -24,6 +25,7 @@ update public.cards
 delete from public.chat_messages;
 delete from public.chat_days;
 delete from public.letters;
+do $$ begin if to_regclass('public.chat_memory') is not null then delete from public.chat_memory; end if; end $$;
 update public.cards
    set activated_by = null, activated_at = null, pet_name = null, owner_name = null,
        stars = 1, state = 'active', merged_into = null, love = 0, bg = null, last_fed = null, play_day = null, play_count = 0

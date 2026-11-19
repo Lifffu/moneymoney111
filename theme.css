@@ -958,3 +958,16 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .app-later { font-size: 13px; color: var(--ink-soft); }
 .app-done { color: var(--ink) !important; font-weight: 700; }
 .cb-detail { display: block; margin-top: 4px; font-size: 11px; color: #9aa1b8; word-break: break-all; }
+/* 它记得的事 */
+.chat-head { position: relative; }
+.chat-mem-btn { margin-left: auto; margin-right: -6px; flex: none; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #f3d3dd; background: #fff6f8; color: var(--pink-dark); border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.chat-mem-btn .ico { width: 13px; height: 13px; }
+.chat-mem-btn[aria-expanded="true"] { background: var(--pink-dark); color: #fff; border-color: var(--pink-dark); }
+@media (max-width: 380px) { .chat-mem-btn span { display: none; } }
+.chat-mem { padding: 12px 16px 14px; background: #fffaf5; border-bottom: 1px solid var(--line); max-height: 45%; overflow-y: auto; }
+.chat-mem-t { margin: 0 0 6px; font-weight: 800; font-size: 14px; }
+.chat-mem ul { margin: 0; padding-left: 18px; }
+.chat-mem li { font-size: 14px; line-height: 1.55; margin: 2px 0; }
+.chat-mem-list > p, .chat-mem-note { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+.chat-forget { margin-top: 6px; font-size: 12px; color: var(--ink-soft); }
+.chat-mem .confirm-row { display: flex; gap: 8px; margin-top: 8px; }

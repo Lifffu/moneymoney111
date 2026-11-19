@@ -129,6 +129,11 @@
           return { status: 'error', detail: 'network: ' + String(r.error.message || r.error).slice(0, 120) };
         }, function (e) { return { status: 'error', detail: 'network: ' + String(e && e.message || e).slice(0, 120) }; });
       },
+      chatMemory: function (code) {
+        return client.from('chat_memory').select('memory, updated_at').eq('code', normCode(code)).maybeSingle()
+          .then(function (r) { return r.error || !r.data ? '' : r.data.memory || ''; }, function () { return ''; });
+      },
+      forgetChat: function (code) { return client.rpc('forget_chat', { p_code: normCode(code) }).then(rpcData); },
       letters: function () {
         return client.from('letters').select('id, code, month, content, created_at, read_at').order('id', { ascending: false }).limit(24)
           .then(function (r) { return r.error ? [] : r.data || []; }, function () { return []; });
@@ -439,6 +444,12 @@
         var out = { status: 'ok', reply: reply, left: lim - d.n, unlimited: RULES.chatUnlimited(c.doll, c.stars) };
         return new Promise(function (res) { setTimeout(function () { res(out); }, 700 + Math.random() * 600); });
       },
+      // 演示版的「记忆」：记下主人说过的最后几句（真实网站上是 AI 整理的）
+      chatMemory: function (code) {
+        var db = load(), log = ((db.chatLog || {})[normCode(code)] || []).filter(function (m) { return m.role === 'user'; }).slice(-4);
+        return ok(log.map(function (m) { return '- ' + m.content.slice(0, 60); }).join('\n'));
+      },
+      forgetChat: function (code) { var db = load(); if (db.chatLog) delete db.chatLog[normCode(code)]; save(db); return ok({ status: 'ok' }); },
       letters: function () {
         var db = load(); demoLetters(db); save(db);
         return ok((db.letters || []).filter(function (l) { return l.by === db.session; }).map(function (l) { return { id: l.id, code: l.code, month: l.month, content: l.content, created_at: l.created_at, read_at: l.read_at }; }));

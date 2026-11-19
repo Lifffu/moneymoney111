@@ -4,7 +4,7 @@
 // 可选：CHAT_MODEL（默认 claude-haiku-5-5）、PREMIUM_MODEL（默认 claude-sonnet-5-5，隐藏款 2★ 以上用）
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { asLang, systemPrompt } from "../_shared/prompt.ts";
+import { asLang, memoryPrompt, systemPrompt } from "../_shared/prompt.ts";
 import { PERSONAS } from "../_shared/personas.ts";
 
 const CORS: Record<string, string> = {
@@ -14,8 +14,10 @@ const CORS: Record<string, string> = {
 };
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") || "claude-haiku-5-5";
 const PREMIUM_MODEL = Deno.env.get("PREMIUM_MODEL") || "claude-sonnet-5-5";
-// 每次带上最近多少句对话（一问一答算 2 句），让它记得前面聊过什么。普通 30 句，隐藏款 2★ 以上 40 句
-const HISTORY = 30, HISTORY_PREMIUM = 40;
+// 每次带上最近多少句对话（一问一答算 2 句）：普通款 12 句，隐藏款 30 句，隐藏款 2★ 以上 40 句
+// 更早的事靠「长期记忆」：每聊 10 句，自动把重要的事整理进 chat_memory
+const HISTORY = { regular: 12, secret: 30, premium: 40 };
+const MEMORY_EVERY = 10;
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -43,6 +45,40 @@ function buildMessages(history: Msg[], text: string): Msg[] {
 function softLine(doll: string, lang: "zh" | "en" | "fr"): string {
   const lines: string[] = PERSONAS[doll]?.lines?.[lang] ?? [];
   return lines[Math.floor(Math.random() * lines.length)] ?? "…";
+}
+
+// Supabase 上用 EdgeRuntime.waitUntil：先回复用户，函数在后台把活干完
+function background(p: Promise<unknown>) {
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(p); else p.catch(() => {});
+}
+
+// 长期记忆：把最近 20 句对话 + 旧的记忆，交给 Haiku 整理成新的记忆
+async function updateMemory(code: string, uid: string, card: Parameters<typeof systemPrompt>[0], lang: "zh" | "en" | "fr", old: string) {
+  try {
+    const { data: rows } = await admin.from("chat_messages").select("role, content")
+      .eq("code", code).eq("user_id", uid).order("id", { ascending: false }).limit(20);
+    const convo = ((rows ?? []) as Msg[]).reverse().map((m) => (m.role === "user" ? "Keeper: " : "Plush: ") + m.content).join("\n");
+    const client = new Anthropic();
+    const resp = await client.messages.create({
+      model: CHAT_MODEL,
+      max_tokens: 1500,
+      ...(CHAT_MODEL.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
+      output_config: { effort: "low" as const },
+      system: memoryPrompt(card, lang),
+      messages: [{ role: "user", content: `Current notes:\n${old || "(none yet)"}\n\nLatest conversation:\n${convo}` }],
+    // deno-lint-ignore no-explicit-any
+    } as any);
+    if (resp.stop_reason === "refusal") return;
+    let notes = "";
+    for (const b of resp.content) if (b.type === "text") notes += b.text;
+    notes = notes.trim().split("\n").filter((l) => l.trim().startsWith("-")).slice(0, 25).join("\n").slice(0, 3000);
+    if (!notes && old) return;
+    await admin.from("chat_memory").update({ memory: notes, pending: 0, updated_at: new Date().toISOString() }).eq("code", code).eq("user_id", uid);
+  } catch (e) {
+    console.error("memory update failed", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
+  }
 }
 
 Deno.serve(async (req) => {
@@ -75,9 +111,12 @@ Deno.serve(async (req) => {
   if (take.status !== "ok") return json(take);
 
   const { data: rows } = await admin.from("chat_messages").select("role, content")
-    .eq("code", take.code).eq("user_id", user.id).order("id", { ascending: false }).limit(take.premium ? HISTORY_PREMIUM : HISTORY);
+    .eq("code", take.code).eq("user_id", user.id).order("id", { ascending: false })
+    .limit(take.premium ? HISTORY.premium : String(take.doll).startsWith("secret") ? HISTORY.secret : HISTORY.regular);
   const messages = buildMessages(((rows ?? []) as Msg[]).reverse(), text);
   const premium = !!take.premium;
+  const { data: mem } = await admin.from("chat_memory").select("memory").eq("code", take.code).eq("user_id", user.id).maybeSingle();
+  const card = { doll: take.doll, stars: take.stars, love: take.love, pet: take.pet, me: take.me, since: take.since };
 
   try {
     const client = new Anthropic(); // 从 ANTHROPIC_API_KEY 读 key
@@ -89,7 +128,7 @@ Deno.serve(async (req) => {
       output_config: { effort: "low" as const },
       // 省钱：Haiku 聊天不需要「先想再说」，关掉思考，少花输出 token、回得更快（Sonnet 5.5 不能这样关，保持默认）
       ...(model.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
-      system: systemPrompt({ doll: take.doll, stars: take.stars, love: take.love, pet: take.pet, me: take.me, since: take.since }, lang, "chat"),
+      system: systemPrompt(card, lang, "chat", mem?.memory ?? ""),
       messages,
     };
     // 隐藏款 2★ 用 Sonnet：被安全规则误拦时，服务器自动换一个模型重答
@@ -110,6 +149,9 @@ Deno.serve(async (req) => {
       { code: take.code, user_id: user.id, role: "user", content: text },
       { code: take.code, user_id: user.id, role: "assistant", content: reply },
     ]);
+    // 每聊满 10 句，在后台整理一次长期记忆（不耽误这次回复）
+    const { data: pending } = await admin.rpc("memory_bump", { p_code: take.code, p_uid: user.id, p_n: 2 });
+    if (typeof pending === "number" && pending >= MEMORY_EVERY) background(updateMemory(take.code, user.id, card, lang, mem?.memory ?? ""));
     return json({ status: "ok", reply, left: take.left, unlimited: !!take.unlimited });
   } catch (e) {
     const detail = e instanceof Anthropic.APIError ? `ai ${e.status}: ${e.message}` : "ai: " + String(e);

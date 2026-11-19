@@ -81,6 +81,8 @@ async function letters() {
     if (Date.now() > deadline) break;
     const lang = asLang(c.lang);
     const card = { doll: c.doll_id, stars: c.stars, love: c.love, pet: c.pet_name, me: c.owner_name, since: c.since };
+    // 信里提到它记得的事（长期记忆），更有温度
+    const { data: mem } = await admin.from("chat_memory").select("memory").eq("code", c.code).eq("user_id", c.user_id).maybeSingle();
     try {
       // deno-lint-ignore no-explicit-any
       const resp: any = await client.beta.messages.create({
@@ -89,7 +91,7 @@ async function letters() {
         output_config: { effort: "medium" },
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-        system: systemPrompt(card, lang, "letter"),
+        system: systemPrompt(card, lang, "letter", mem?.memory ?? ""),
         messages: [{ role: "user", content: `Please write this month's letter (${month}).` }],
       // deno-lint-ignore no-explicit-any
       } as any);

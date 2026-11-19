@@ -1787,7 +1787,9 @@
     var ov = overlay('chat-ov' + (SECRETS[card.doll_id] ? ' chat-secret' : ''),
       '<header class="chat-head"><button class="chat-x" data-ov-close aria-label="' + esc(t('chatClose')) + '"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>' +
         '<span class="chat-ava" style="--doll-soft:' + d.color + '">' + dollImg(d, 'chat-ava-img') + '</span>' +
-        '<div class="chat-who"><b>' + esc(name) + ' ' + starTag(st) + '</b><small id="chat-left"></small></div></header>' +
+        '<div class="chat-who"><b>' + esc(name) + ' ' + starTag(st) + '</b><small id="chat-left"></small></div>' +
+        '<button class="chat-mem-btn" type="button" data-mem aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>' + esc(t('memBtn')) + '</span></button></header>' +
+      '<div class="chat-mem" id="chat-mem" hidden></div>' +
       '<div class="chat-list" id="chat-list" aria-live="polite"></div>' +
       '<form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-input" maxlength="500" placeholder="' + esc(t('chatPh')) + '" enterkeyhint="send" />' +
         '<button class="chat-send" type="submit" aria-label="' + esc(t('chatSend')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-7z" fill="currentColor"/></svg></button></form>' +
@@ -1807,6 +1809,31 @@
       if (!r.unlimited && r.left <= 0) { input.disabled = true; input.placeholder = t('chatLimit'); }
     }
     state.api.chatStatus(card.code).then(setLeft, function () { /* ignore */ });
+    // 它记得的事（长期记忆）：可以看，也可以让它全部忘掉
+    var memBox = ov.querySelector('#chat-mem'), memBtn = ov.querySelector('[data-mem]');
+    function showMem() {
+      memBox.innerHTML = '<p class="chat-mem-t">' + esc(t('memTitle', { name: name })) + '</p><div class="chat-mem-list">…</div>';
+      state.api.chatMemory(card.code).then(function (m) {
+        var lines = String(m || '').split('\n').map(function (l) { return l.replace(/^\s*-\s*/, '').trim(); }).filter(Boolean);
+        memBox.querySelector('.chat-mem-list').innerHTML = lines.length ? '<ul>' + lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '<p>' + esc(t('memEmpty')) + '</p>';
+        memBox.insertAdjacentHTML('beforeend', '<p class="chat-mem-note">' + esc(t('memNote')) + '</p><button class="link-btn chat-forget" type="button" data-forget>' + esc(t('memForget')) + '</button>');
+      });
+    }
+    memBtn.addEventListener('click', function () {
+      var open = memBox.hidden; memBox.hidden = !open; memBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) showMem();
+    });
+    memBox.addEventListener('click', function (e) {
+      if (e.target.closest('[data-forget]')) {
+        memBox.querySelector('[data-forget]').outerHTML = '<p class="chat-mem-note">' + esc(t('memForgetAsk')) + '</p><div class="confirm-row"><button class="btn btn-ghost mini" type="button" data-forget-no>' + esc(t('cancel')) + '</button><button class="btn btn-danger mini" type="button" data-forget-yes>' + esc(t('memForgetYes')) + '</button></div>';
+      } else if (e.target.closest('[data-forget-no]')) { showMem(); }
+      else if (e.target.closest('[data-forget-yes]')) {
+        state.api.forgetChat(card.code).then(function () {
+          list.innerHTML = ''; memBox.hidden = true; memBtn.setAttribute('aria-expanded', 'false');
+          bubble('assistant', t('memForgot'));
+        }, function () { bubble('assistant', t('netError'), 'cb-sys'); });
+      }
+    });
     state.api.chatHistory(card.code).then(function (rows) {
       if (!rows.length) {
         var P = persona(card.doll_id).say, hi = P.mine || P.hi || [];
