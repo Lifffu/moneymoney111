@@ -109,9 +109,39 @@ REG = ['dog', 'panda', 'siamese', 'husky', 'otter', 'fox', 'penguin', 'teddy', '
 FR = {'dog': 'Truffe Blanche', 'panda': 'Sésame', 'siamese': 'Moka', 'husky': 'Earl Grey', 'otter': 'Latté', 'fox': 'Érable', 'penguin': 'Espresso',
       'teddy': 'Cacao', 'redpanda': 'Cannelle', 'elephant': 'Bleuet', 'piggy': 'Fraise', 'duck': 'Citron', 'bunny': 'Pêche', 'monkey': 'Caramel'}
 SECS = [('secret_sheep', '★ 1/68'), ('secret_cat', '1/34'), ('secret_bunny', '1/34')]
-def cast(w, h, fs):
+GOLD, VDARK, VLIGHT = '#f2c25b', '#3f3163', '#c7b6ee'
+SPARK = '<svg viewBox="0 0 20 20"><path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z" fill="#f2c25b"/></svg>'
+def vault(w, h, title=True, fs=1.0):
+    """隐藏款单独一格：深紫底 + 金色虚线框 + 三个拱门聚光位，剪影浅紫发光，金色问号，金色概率牌"""
+    nich = ''.join(f'<div class="vn"><div class="va"><div class="vs" style="-webkit-mask-image:url({crop_uri(n)});mask-image:url({crop_uri(n)})"></div>'
+                   f'<b style="font-size:{22*fs:.1f}pt">?</b></div><span style="font-size:{7.5*fs:.1f}pt">{o}</span></div>' for n, o in SECS)
+    head = (f'<div class="vh" style="font-size:{11*fs:.1f}pt"><i class="sp">{SPARK}</i>Éditions secrètes<i class="sp">{SPARK}</i>'
+            f'<small style="font-size:{7.5*fs:.1f}pt">Secret editions · 3</small></div>') if title else ''
+    stars = ''.join(f'<i class="vst" style="left:{x}%;top:{y}%;width:{z}mm">{SPARK}</i>' for x, y, z in ((6, 10, 3), (93, 14, 2.4), (88, 88, 3), (4, 80, 2.2), (50, 4, 2)))
+    return f'<div class="vault" style="width:{w}mm;height:{h}mm">{stars}{head}<div class="vrow">{nich}</div></div>'
+VAULT_CSS = f'''
+.vault {{ position: relative; box-sizing: border-box; border-radius: 7mm; padding: 3mm 3mm 3.5mm; display: flex; flex-direction: column;
+  background: radial-gradient(120% 80% at 50% 0%, #5b4a8a 0%, {VDARK} 70%); box-shadow: 0 0 0 1.2mm {CREAM}, 0 0 0 1.8mm {GOLD}, 0 1.5mm 0 1.8mm rgba(122,69,24,.25); }}
+.vault::before {{ content: ''; position: absolute; inset: 1.6mm; border: .45mm dashed {GOLD}; border-radius: 5.6mm; opacity: .8; pointer-events: none; }}
+.vh {{ text-align: center; color: {GOLD}; font-family: 'Baloo'; font-weight: 800; line-height: 1.05; margin: 1mm 0 1.5mm; }}
+.vh small {{ display: block; color: #e9defc; font-weight: 700; opacity: .85; }}
+.vh .sp {{ display: inline-block; width: .8em; height: .8em; margin: 0 1.2mm; vertical-align: .05em; }}
+.vst {{ position: absolute; aspect-ratio: 1; opacity: .9; }} .vst svg, .vh .sp svg {{ display: block; width: 100%; height: 100%; }}
+.vrow {{ flex: 1; display: flex; gap: 2.4mm; min-height: 0; }}
+.vn {{ flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; }}
+.va {{ position: relative; flex: 1; width: 100%; border-radius: 50% 50% 2.5mm 2.5mm / 30% 30% 2.5mm 2.5mm; overflow: hidden;
+  background: radial-gradient(70% 55% at 50% 62%, rgba(242,194,91,.45) 0%, rgba(242,194,91,0) 70%), #2c2148; box-shadow: inset 0 0 0 .5mm rgba(242,194,91,.7); }}
+.vs {{ position: absolute; left: 3%; right: 3%; top: 16%; bottom: 3%; background: linear-gradient(180deg, {VLIGHT}, #8f7bc6);
+  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center bottom; mask-position: center bottom;
+  filter: drop-shadow(0 0 1.4mm rgba(255,236,170,.9)); }}
+.va b {{ position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-family: 'Baloo'; font-weight: 800; line-height: 1; color: {GOLD};
+  text-shadow: 0 .5mm 0 {VDARK}, 0 0 2mm rgba(63,49,99,.9); }}
+.vn span {{ margin-top: 1.4mm; background: {GOLD}; color: {VDARK}; font-family: 'Baloo'; font-weight: 800; line-height: 1; padding: .7mm 2mm .4mm; border-radius: 9mm; white-space: nowrap; }}
+'''
+def cast(w, h, fs, secrets=True):
     """全系列站成一排（不加方块）：照片 + 法语名字；隐藏款 = 剪影 + 问号 + 概率"""
     out = ''.join(f'<figure class="cf" style="width:{w}mm"><img src="{crop_uri(n)}" style="height:{h}mm"><figcaption style="font-size:{fs}pt">{FR[n]}</figcaption></figure>' for n in REG)
+    if not secrets: return out
     out += ''.join(f'<figure class="cf cs" style="width:{w}mm"><div class="sm" style="height:{h}mm;-webkit-mask-image:url({crop_uri(n)});mask-image:url({crop_uri(n)})"><b style="font-size:{fs * 2.6:.0f}pt">?</b></div>'
                    f'<figcaption style="font-size:{fs}pt">{o}</figcaption></figure>' for n, o in SECS)
     return out
@@ -124,7 +154,7 @@ STITCH = (f'<svg class="stitch" viewBox="0 0 {CW} {CH}" style="width:{CW}mm;heig
           f'<path d="{stitch_d}" fill="none" stroke="#c98a3c" stroke-width="3.2" stroke-dasharray="3.4 2.4" transform="translate(0 0)" vector-effect="non-scaling-stroke"/></svg>')
 CARD_INNER = f'''
   {back_puffs}{figs}{front}
-  <div class="stage"><div class="bunting">{BUNTING}</div><div class="cast">{cast(23.2, 33, 6.2)}</div>
+  <div class="stage"><div class="bunting">{BUNTING}</div><div class="cast">{cast(22.2, 33, 6.2, False)}<div class="vwrap">{vault(76, 41, False, .62)}</div></div>
 </div>
   <div class="ctext"><b>Série 1 · 14 modèles + 3 secrets</b><i>Series 1 · 14 designs + 3 secrets</i></div>
   <div class="cbadge">{cloud_badge(178, 66, '<b>BUDOUDOU</b>', 'c')}<div class="bowtop">{bow(46, 'c')}</div>{ribbon('Peluches surprises · Mystery plush', 150, 12)}</div>
@@ -135,7 +165,7 @@ CARD_INNER = f'''
 GINGHAM = ('repeating-linear-gradient(0deg, rgba(240,176,52,.42) 0 5mm, transparent 5mm 10mm),'
            'repeating-linear-gradient(90deg, rgba(240,176,52,.42) 0 5mm, transparent 5mm 10mm), #fdf0c9')
 SCALLOP = f'radial-gradient(circle at 4mm 0, transparent 2.6mm, {CREAM} 2.8mm) 0 0 / 8mm 100% repeat-x'
-CSS = f'''{fonts}
+CSS = f'''{fonts}{VAULT_CSS}
 * {{ box-sizing: border-box; margin: 0; padding: 0; }}
 .cardart {{ position: absolute; width: {CW}mm; height: {CH}mm; overflow: hidden; background: #fffaf0; }}
 .cardart i.cl {{ position: absolute; border-radius: 50%; display: block; background: #fffaf0; }}
@@ -168,6 +198,7 @@ CSS = f'''{fonts}
 .lineup .ls {{ position: relative; width: 19.5mm; height: 28mm; background: {SEC}; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center bottom; mask-position: center bottom; }}
 .lineup .ls b {{ position: absolute; left: 0; right: 0; top: 8mm; text-align: center; font-family: 'Baloo'; font-weight: 800; font-size: 18pt; line-height: 1; color: #f6d27a; }}
 .cast {{ position: absolute; left: 4mm; right: 4mm; top: 12mm; display: flex; justify-content: space-between; align-items: flex-end; }}
+.vwrap {{ margin-left: 2mm; align-self: flex-end; }}
 .cf {{ text-align: center; display: flex; flex-direction: column; align-items: center; }}
 .cf img {{ width: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 .7mm 0 rgba(122,69,24,.2)); }}
 .cf figcaption {{ font-family: 'Baloo'; font-weight: 800; color: {BROWN}; line-height: 1; margin-top: .8mm; white-space: nowrap; background: {CREAM}; border-radius: 1.4mm; padding: .5mm 1.2mm .2mm; }}
@@ -263,10 +294,11 @@ html, body {{ width: 1600px; height: 1500px; background: #efe7da; overflow: hidd
 .cushion {{ position: absolute; left: 6mm; right: 6mm; bottom: 4mm; height: 22mm; border-radius: 50%; background: {GINGHAM}; box-shadow: inset 0 -3mm 0 rgba(122,69,24,.12), 0 1.2mm 0 rgba(122,69,24,.18); }}
 .ufh2 {{ position: absolute; left: 0; right: 0; bottom: 12mm; display: flex; justify-content: center; align-items: flex-end; }}
 .ufh2 img {{ filter: drop-shadow(0 1mm 0 rgba(122,69,24,.18)); }}
-.ltp {{ position: absolute; left: 34mm; right: 34mm; top: 12mm; bottom: 12mm; background: {CREAM}; border-radius: 10mm; border: .7mm dashed #c98a3c; text-align: center; color: {BROWN}; }}
-.lth {{ margin-top: 6mm; }} .lth b {{ font-family: 'Baloo'; font-weight: 800; font-size: 18pt; }} .lth i {{ font-style: normal; font-family: 'Baloo'; font-weight: 800; font-size: 18pt; opacity: .75; margin-left: 4mm; }}
+.ltp {{ position: absolute; left: 12mm; right: 12mm; top: 8mm; bottom: 8mm; background: {CREAM}; border-radius: 10mm; border: .7mm dashed #c98a3c; text-align: center; color: {BROWN}; }}
+.lth {{ margin-top: 4mm; }} .lth b {{ font-family: 'Baloo'; font-weight: 800; font-size: 18pt; }} .lth i {{ font-style: normal; font-family: 'Baloo'; font-weight: 800; font-size: 18pt; opacity: .75; margin-left: 4mm; }}
 .ltg {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 3mm; margin: 5mm 8mm 0; }}
-.ltc {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 2mm 3mm; margin: 4mm 10mm 0; }} .ltc .cf {{ width: 36mm !important; }}
+.ltbody {{ display: flex; align-items: center; justify-content: space-between; margin: 4mm 9mm 0; height: 108mm; }}
+.ltc {{ width: 252mm; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3mm 1mm; }} .ltc .cf {{ width: 100% !important; }} .ltc .cf img {{ width: 33mm; }}
 .scp {{ position: absolute; left: 10mm; right: 10mm; top: 14mm; bottom: 14mm; background: {CREAM}; border-radius: 10mm; border: .7mm dashed #c98a3c; text-align: center; color: {BROWN}; }}
 .scp p {{ margin-top: 6mm; font-family: 'Baloo'; font-weight: 800; font-size: 11pt; line-height: 1.25; }} .scp p i {{ font-style: normal; opacity: .75; }}
 '''
@@ -286,7 +318,7 @@ open(os.path.join(HERE, 'display6_gingham_open.html'), 'w').write(page(open_worl
 
 # 合上：盖顶 + 前面（前盖板 + 前墙） + 侧面
 lid_top = (f'<div class="lidtop"><div class="ltp"><div class="lth"><b>Collectionne les 17</b><i>Collect all 17</i></div>'
-           f'<div class="ltc">{cast(34, 40, 8.5)}</div></div>'
+           f'<div class="ltbody"><div class="ltc">{cast(34, 40, 8.5, False)}</div>{vault(118, 96)}</div></div>'
            f'{ic(CHERRY, 14, 12, 20, -10)}{ic(FLOWER, 392, 14, 18, 6)}{ic(SPRIG, 8, 130, 18, -20)}{ic(DAISY, 400, 136, 12)}</div>')
 HERO_CL = "".join(f"<img src='{crop_uri(n)}' style='width:{w}mm;margin:0 -7mm'>" for n, w in (("fox", 56), ("dog", 64), ("piggy", 54)))
 front_closed = (f'<div class="flap" style="height:{Hf}mm;position:absolute;left:0;right:0;top:0">'
@@ -297,7 +329,7 @@ front_closed = (f'<div class="flap" style="height:{Hf}mm;position:absolute;left:
                 f'{ic(CHERRY, 14, 70, 16, -14)}{ic(FLOWER, 198, 8, 12, 0)}{ic(DAISY, 214, 22, 8)}{ic(SPRIG, 236, 78, 14, 24)}</div></div>'
                 f'<div style="position:absolute;left:0;right:0;bottom:0;height:{hf}mm">{front_wall}</div>')
 side_closed = (f'<div class="ging" style="position:absolute;inset:0"><div class="scp"><div class="lth"><b>Éditions secrètes</b><i>Secret editions</i></div>'
-               f'<div class="ltg">{tiles((), 40, 48, ("secret_sheep", "secret_cat", "secret_bunny"))}</div><p>Grand secret 1/68 · secrets 1/34<br><i>Big secret 1/68 · secrets 1/34</i></p></div>'
+               f'<div style="display:flex;justify-content:center;margin-top:5mm">{vault(124, 82, False)}</div><p>Grand secret 1/68 · secrets 1/34<br><i>Big secret 1/68 · secrets 1/34</i></p></div>'
                f'{ic(FLOWER, 8, 8, 14)}{ic(CHERRY, 140, 150, 16, 12)}</div>')
 closed_world = grp(0, -Hb / 2, 0,
                    face(L + 3, Dl, '', f'rotateX(90deg) translateZ({Hb/2}mm)', lid_top) +
