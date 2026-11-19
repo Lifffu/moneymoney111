@@ -1264,7 +1264,7 @@
   function starTag(n) { return n > 1 ? '<span class="star-tag s' + n + '">' + stars(n) + '</span>' : ''; }
   function gameOn() { return !!(state.api && state.api.gameState && state.game && state.gameCols); }
   function canName(id, st) { return !!SECRETS[id] || (st || 1) >= 2; }
-  function canChat(id, st) { return SECRETS[id] ? (st || 1) >= 2 : (st || 1) >= 3; }
+  function canChat(id, st) { return SECRETS[id] ? true : (st || 1) >= 2; }
   function rowState(r) { return r.state || 'active'; }
   function myCards(id) {
     return (state.cards || []).filter(function (r) { return r.doll_id === id && rowState(r) === 'active'; })
@@ -1402,7 +1402,7 @@
         '<button class="btn btn-primary" type="submit">' + esc(t('nameSave')) + '</button><p class="tap-name-note">' + esc(t('nameNote')) + '</p></form>';
     } else if (kind === 'chat') {
       var st = cur.stars || 1;
-      h = '<p class="picker-note">' + esc(canChat(cur.doll_id, st) ? t('chatSoon', { name: cur.pet_name || L(d.name) }) : t('chatLocked', { need: SECRETS[cur.doll_id] ? '2★' : '3★' })) + '</p>';
+      h = '<p class="picker-note">' + esc(canChat(cur.doll_id, st) ? t('chatSoon', { name: cur.pet_name || L(d.name) }) : t('chatLocked', { need: '2★' })) + '</p>';
     } else if (kind === 'shred') {
       var gain = window.GAME_RULES.shred[cur.stars || 1];
       h = '<p class="picker-note">' + esc(t('shredConfirm', { s: cur.stars || 1, name: L(d.name), p: gain })) + '</p>' +

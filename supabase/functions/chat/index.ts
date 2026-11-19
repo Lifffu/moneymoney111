@@ -1,0 +1,107 @@
+// Edge Function「chat」：和布兜兜聊天
+// 部署：Supabase 后台 → Edge Functions → Deploy new function → 名字填 chat → 把这个文件和 _shared 里的文件放进去
+// 需要的 Secrets（Edge Functions → Secrets）：ANTHROPIC_API_KEY
+// 可选：CHAT_MODEL（默认 claude-haiku-5-5）、PREMIUM_MODEL（默认 claude-sonnet-5-5，隐藏款 2★ 以上用）
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { asLang, systemPrompt } from "../_shared/prompt.ts";
+import { PERSONAS } from "../_shared/personas.ts";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const CHAT_MODEL = Deno.env.get("CHAT_MODEL") || "claude-haiku-5-5";
+const PREMIUM_MODEL = Deno.env.get("PREMIUM_MODEL") || "claude-sonnet-5-5";
+const HISTORY = 16; // 带上最近几句对话，让它记得刚才聊了什么
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+}
+
+type Msg = { role: "user" | "assistant"; content: string };
+
+// API 要求：第一句是用户说的，用户 / 布兜兜轮流说
+function buildMessages(history: Msg[], text: string): Msg[] {
+  const out: Msg[] = [];
+  for (const m of [...history, { role: "user" as const, content: text }]) {
+    if (!out.length && m.role !== "user") continue;
+    const last = out[out.length - 1];
+    if (last && last.role === m.role) last.content += "\n" + m.content;
+    else out.push({ ...m });
+  }
+  return out;
+}
+
+// AI 拒绝回答时，用它自己的一句台词圆过去
+function softLine(doll: string, lang: "zh" | "en" | "fr"): string {
+  const lines: string[] = PERSONAS[doll]?.lines?.[lang] ?? [];
+  return lines[Math.floor(Math.random() * lines.length)] ?? "…";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ status: "bad_method" }, 405);
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ status: "off" });
+
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: auth } = await admin.auth.getUser(jwt);
+  const user = auth?.user;
+  if (!user) return json({ status: "not_signed_in" }, 401);
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return json({ status: "bad_request" }, 400); }
+  const lang = asLang(body.lang);
+  const text = String(body.message ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 500);
+  if (!text) return json({ status: "empty" }, 400);
+
+  // 扣一句额度（数据库里检查：是不是你的、星级够不够、今天还剩几句）
+  const { data: take, error } = await admin.rpc("chat_take", { p_uid: user.id, p_code: String(body.code ?? "") });
+  if (error || !take) { console.error("chat_take", error); return json({ status: "error" }, 500); }
+  if (take.status !== "ok") return json(take);
+
+  const { data: rows } = await admin.from("chat_messages").select("role, content")
+    .eq("code", take.code).order("id", { ascending: false }).limit(HISTORY);
+  const messages = buildMessages(((rows ?? []) as Msg[]).reverse(), text);
+  const premium = !!take.premium;
+
+  try {
+    const client = new Anthropic(); // 从 ANTHROPIC_API_KEY 读 key
+    const params = {
+      model: premium ? PREMIUM_MODEL : CHAT_MODEL,
+      max_tokens: 1024,
+      cache_control: { type: "ephemeral" as const },
+      output_config: { effort: "low" as const },
+      system: systemPrompt({ doll: take.doll, stars: take.stars, love: take.love, pet: take.pet, me: take.me, since: take.since }, lang, "chat"),
+      messages,
+    };
+    // 隐藏款 2★ 用 Sonnet：被安全规则误拦时，服务器自动换一个模型重答
+    // deno-lint-ignore no-explicit-any
+    const resp: any = premium
+      // deno-lint-ignore no-explicit-any
+      ? await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } as any)
+      // deno-lint-ignore no-explicit-any
+      : await client.messages.create(params as any);
+
+    let reply = "";
+    if (resp.stop_reason === "refusal") reply = softLine(take.doll, lang);
+    else for (const b of resp.content ?? []) if (b.type === "text") reply += b.text;
+    reply = reply.trim().slice(0, 1500);
+    if (!reply) throw new Error("empty reply (" + resp.stop_reason + ")");
+
+    await admin.from("chat_messages").insert([
+      { code: take.code, user_id: user.id, role: "user", content: text },
+      { code: take.code, user_id: user.id, role: "assistant", content: reply },
+    ]);
+    return json({ status: "ok", reply, left: take.left, unlimited: !!take.unlimited });
+  } catch (e) {
+    console.error("chat failed", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
+    await admin.rpc("chat_refund", { p_code: take.code });
+    return json({ status: "error" }, 502);
+  }
+});

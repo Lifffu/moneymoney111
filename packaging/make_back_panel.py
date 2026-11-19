@@ -9,7 +9,7 @@
 import base64, html, json, os, sys
 
 INFO = {
-    'neq': None,                      # 例如 '1234567890'
+    'neq': '2282789629',              # 2026-11-18 注册（Registraire des entreprises）
     'email': None,                    # 例如 'bonjour@budoudou.ca'
     'size_cm': None,                  # 例如 '20'（玩偶高度，厘米）
     'age': '3',                       # 适用年龄（看供应商检测报告再定）
