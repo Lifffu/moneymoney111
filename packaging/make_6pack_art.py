@@ -91,7 +91,7 @@ def lid_html():
               f'<span>+ 3 secrètes<em>3 secret editions</em></span></div>')
     return f'''
   <div class="lid-top">
-    <div class="logo xl">budoudou</div>
+    <div class="logo xl">budoudou<sup class="tm">™</sup></div>
     <div class="series big">COFFRET DE 6<br>BOX OF 6<br><span>SÉRIE 1 · SERIES 1</span></div>
   </div>
   {doodle(180, 18, 9, 9)}{doodle(198, 32, 5, 5, color='#1f2a48')}{doodle(16, 74, 28, 5, SQUIG)}{doodle(404, 76, 8, 8)}
@@ -105,7 +105,7 @@ def lid_html():
 # 正面外板 FRONT：423 × 83（上沿中间有手指缺口，留空）
 def front_html():
     return f'''
-  <div class="logo md onnavy">budoudou</div>
+  <div class="logo md onnavy">budoudou<sup class="tm">™</sup></div>
   <div class="front-txt"><b>6 peluches surprises</b><span>6 mystery plushies</span></div>
   <div class="front-r"><b>17 modèles · dont 3 secrètes</b><span>17 designs · 3 secret editions</span></div>
   {doodle(150, 52, 6, 6, color='#ffd84d')}{doodle(272, 20, 4, 4, color='#ff7aa2')}'''
@@ -119,12 +119,12 @@ def back_html():
     <div>
       <p><strong>Contenu :</strong> 6 boîtes-surprises (6 unités). Chaque boîte contient 1 peluche au hasard parmi 17 modèles, dont 3 secrètes. Probabilités approximatives par boîte : grand secret 1/68, chaque secret 1/34. Les modèles ne peuvent pas être choisis.</p>
       <p class="w">{WARN}<span><strong>MISE EN GARDE :</strong> Retirer tous les emballages avant de donner à un enfant. Garder les sachets hors de la portée des bébés et des enfants afin d'éviter tout risque d'étouffement.</span></p>
-      <p><strong>Distribué par :</strong> Peluches Budoudou, Montréal (Québec) Canada · NEQ {todo(INFO['neq'])} · {e}<br><strong>Fabriqué en Chine.</strong> Lot {INFO['batch']} · Boîte recyclable</p>
+      <p>Budoudou™ est une marque de commerce de Peluches Budoudou.<br><strong>Distribué par :</strong> Peluches Budoudou, Montréal (Québec) Canada · NEQ {todo(INFO['neq'])} · {e}<br><strong>Fabriqué en Chine.</strong> Lot {INFO['batch']} · Boîte recyclable</p>
     </div>
     <div>
       <p><strong>Contents:</strong> 6 blind boxes (6 units). Each box holds 1 random plush out of 17 designs, including 3 secret editions. Approximate odds per box: big secret 1/68, each secret 1/34. Designs cannot be chosen.</p>
       <p class="w">{WARN}<span><strong>WARNING:</strong> Remove all packaging before giving to a child. Keep the bags away from babies and children to avoid danger of suffocation.</span></p>
-      <p><strong>Distributed by:</strong> Peluches Budoudou, Montréal (Québec) Canada<br><strong>Made in China.</strong> Batch {INFO['batch']} · Recyclable box</p>
+      <p>Budoudou™ is a trademark of Peluches Budoudou.<br><strong>Distributed by:</strong> Peluches Budoudou, Montréal (Québec) Canada<br><strong>Made in China.</strong> Batch {INFO['batch']} · Recyclable box</p>
     </div>
     <div class="qr"><div>{qr}</div>budoudou.ca<br><span class="age">{INFO['age']}+</span></div>
   </div>'''
@@ -157,7 +157,7 @@ def inner_html(n):
 # 底面（盒底外面）：423 × 363
 def base_html():
     return '''
-  <div class="base-c"><div class="logo lg">budoudou</div>
+  <div class="base-c"><div class="logo lg">budoudou<sup class="tm">™</sup></div>
   <p>Peluches surprises · Mystery plush · Série 1</p><p class="s">Boîte recyclable · Recyclable box · budoudou.ca</p></div>'''
 
 
@@ -198,6 +198,7 @@ body {{ font-family: 'Nunito', sans-serif; font-weight: 600; color: #1f2a48; -we
 .nat {{ position: absolute; transform-origin: center; overflow: hidden; }}
 .cream {{ background: #ffe680; }} .navy {{ background: #1f2a48; color: #fff; }} .pink {{ background: #ffd3df; }}
 .doodle {{ position: absolute; }} .doodle svg {{ width: 100%; height: 100%; display: block; fill: currentColor; }}
+.logo .tm {{ font-size: .32em; vertical-align: super; line-height: 0; margin-left: .2em; text-shadow: none; }}
 .logo {{ font-family: 'Baloo'; font-weight: 800; line-height: .8; color: #ec4f7c; display: inline-block; transform: rotate(-3deg); transform-origin: left; }}
 .logo.xl {{ font-size: 118pt; text-shadow: 2.2mm 2.2mm 0 #1f2a48; }}
 .logo.lg {{ font-size: 70pt; text-shadow: 1.4mm 1.4mm 0 #1f2a48; }}

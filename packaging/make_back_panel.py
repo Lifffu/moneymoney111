@@ -89,6 +89,7 @@ html, body {{ width: 146mm; height: 186mm; }}
 body {{ font-family: 'Nunito', sans-serif; font-weight: 600; color: #1f2a48; background: #ffe680; position: relative; overflow: hidden;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
 .top {{ position: absolute; left: 8mm; right: 8mm; top: 8mm; display: flex; justify-content: space-between; align-items: flex-start; }}
+.logo .tm {{ font-size: .32em; vertical-align: super; line-height: 0; margin-left: .2em; text-shadow: none; }}
 .logo {{ font-family: 'Baloo'; font-weight: 800; font-size: 22pt; line-height: .8; color: #ec4f7c; text-shadow: .45mm .45mm 0 #1f2a48; transform: rotate(-3deg); transform-origin: left; }}
 .series {{ text-align: right; font-family: 'Baloo'; font-weight: 800; font-size: 7.5pt; line-height: 1.1; letter-spacing: .03em; }}
 .series span {{ display: inline-block; background: #1f2a48; color: #ffe680; padding: .5mm 1.8mm .2mm; border-radius: 1mm; transform: rotate(2deg); font-size: 6.5pt; margin-top: 1mm; }}
@@ -133,7 +134,7 @@ body {{ font-family: 'Nunito', sans-serif; font-weight: 600; color: #1f2a48; bac
 .todo {{ background: #ff7aa2; color: #fff; border-radius: .6mm; padding: 0 .6mm; font-weight: 900; }}
 </style></head><body>
   <div class="top">
-    <div class="logo">budoudou</div>
+    <div class="logo">budoudou<sup class="tm">™</sup></div>
     <div class="series">PELUCHE SURPRISE<br>MYSTERY PLUSH<br><span>SÉRIE 1 · SERIES 1</span></div>
   </div>
   <div class="doodle" style="left:46mm;top:9mm;width:4mm;height:4mm">{STAR}</div>
@@ -155,13 +156,13 @@ body {{ font-family: 'Nunito', sans-serif; font-weight: 600; color: #1f2a48; bac
       <p><strong>Contenu :</strong> 1 peluche au hasard parmi 17 modèles, dont 3 secrètes. Probabilités approximatives : grand secret 1/68, chaque secret 1/34. Le modèle ne peut pas être choisi.</p>
       <p><strong>Taille :</strong> env. {todo(INFO['size_cm'])} cm. <strong>Matériaux :</strong> {mat_fr} <strong>Entretien :</strong> nettoyer en surface seulement.</p>
       <p class="w">{WARN}<span><strong>MISE EN GARDE :</strong> Retirer tous les emballages avant de donner à un enfant. Garder le sachet hors de la portée des bébés et des enfants afin d'éviter tout risque d'étouffement.</span></p>
-      <p><strong>Distribué par :</strong> Peluches Budoudou, Montréal (Québec) Canada · NEQ {todo(INFO['neq'])} · {todo(INFO['email'])}<br><strong>Fabriqué en Chine.</strong> Lot {html.escape(INFO['batch'])}</p>
+      <p>Budoudou™ est une marque de commerce de Peluches Budoudou.<br><strong>Distribué par :</strong> Peluches Budoudou, Montréal (Québec) Canada · NEQ {todo(INFO['neq'])} · {todo(INFO['email'])}<br><strong>Fabriqué en Chine.</strong> Lot {html.escape(INFO['batch'])}</p>
     </div>
     <div>
       <p><strong>Contents:</strong> 1 random plush out of 17 designs, including 3 secret editions. Approximate odds: big secret 1/68, each secret 1/34. Design cannot be chosen.</p>
       <p><strong>Size:</strong> approx. {todo(INFO['size_cm'], False)} cm. <strong>Materials:</strong> {mat_en} <strong>Care:</strong> surface wash only.</p>
       <p class="w">{WARN}<span><strong>WARNING:</strong> Remove all packaging before giving to a child. Keep the bag away from babies and children to avoid danger of suffocation.</span></p>
-      <p><strong>Distributed by:</strong> Peluches Budoudou, Montréal (Québec) Canada<br><strong>Made in China.</strong> Batch {html.escape(INFO['batch'])}</p>
+      <p>Budoudou™ is a trademark of Peluches Budoudou.<br><strong>Distributed by:</strong> Peluches Budoudou, Montréal (Québec) Canada<br><strong>Made in China.</strong> Batch {html.escape(INFO['batch'])}</p>
     </div>
     <div class="qr"><div>{qr}</div>Fais le test<br>Take the quiz<br>budoudou.ca<br><span class="age">{age}+</span></div>
   </div>

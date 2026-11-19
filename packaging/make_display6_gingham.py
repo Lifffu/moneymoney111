@@ -160,7 +160,7 @@ CARD_INNER = f'''
   <div class="stage"><div class="bunting">{BUNTING}</div><div class="cast">{cast(22.2, 33, 6.2, False)}<div class="vwrap">{vault(76, 41, False, .62)}</div></div>
 </div>
   <div class="ctext"><b>Série 1 · 14 modèles + 3 secrets</b><i>Series 1 · 14 designs + 3 secrets</i></div>
-  <div class="cbadge">{cloud_badge(178, 66, '<b>BUDOUDOU</b>', 'c')}<div class="bowtop">{bow(46, 'c')}</div>{ribbon('Peluches surprises · Mystery plush', 150, 12)}</div>
+  <div class="cbadge">{cloud_badge(178, 66, '<b>BUDOUDOU<sup class="tm">™</sup></b>', 'c')}<div class="bowtop">{bow(46, 'c')}</div>{ribbon('Peluches surprises · Mystery plush', 150, 12)}</div>
   {ic(CHERRY, 30, top - 128, 16, -14)}{ic(FLOWER, 372, top - 132, 14, 10)}{ic(DAISY, 392, top - 116, 10)}{ic(SPRIG, 14, top - 112, 13, -20)}
   {deco(PAW, 58, top - 104, 8, '#e8b04a', -12)}{deco(STAR, 348, top - 106, 8, '#e8b04a')}{deco(STAR, 112, top - 132, 6, '#f29bb0')}{deco(STAR, 292, top - 138, 6, '#f29bb0')}
   <div class="inset-stitch">{STITCH}</div>'''
@@ -216,6 +216,7 @@ CSS = f'''{fonts}{VAULT_CSS}
 .cs figcaption {{ background: {SEC}; color: #fff; }}
 .ctext {{ position: absolute; left: 50%; transform: translateX(-50%); top: {top - 96:.2f}mm; text-align: center; color: {BROWN}; font-family: 'Baloo'; font-weight: 800; font-size: 15pt; line-height: 1.15; background: {CREAM}; border: .7mm solid {BROWN}; border-radius: 8mm; padding: 2.4mm 9mm 2mm; white-space: nowrap; box-shadow: 0 1.2mm 0 rgba(122,69,24,.25); }}
 .ctext b {{ display: block; }} .ctext i {{ display: block; font-style: normal; opacity: .8; }}
+.tm {{ font-size: .38em; vertical-align: super; line-height: 0; margin-left: .3mm; }}
 .deco {{ position: absolute; }} .deco svg {{ width: 100%; height: 100%; fill: currentColor; display: block; }}
 .inset-stitch {{ position: absolute; inset: 0; pointer-events: none; }} .inset-stitch svg {{ position: absolute; left: 0; top: 0; overflow: visible; }}
 '''
@@ -242,7 +243,7 @@ def grp(x, y, z, inner): return f'<div class="grp" style="transform:translate3d(
 # 单盒正面：照着 V07 的样子（格子底 + 奶油面板 + 棕色字标 + 蝴蝶结 + 三只主图）
 HERO3 = ''.join(f'<img src="{crop_uri(n)}" style="width:{w}mm;margin:0 -6mm">' for n, w in (('duck', 44), ('fox', 52), ('elephant', 44)))
 def unit_front(i):
-    return (f'<div class="uf"><div class="ufp"><div class="ufbow">{bow(30, f"u{i}")}</div><b>BUDOUDOU</b>'
+    return (f'<div class="uf"><div class="ufp"><div class="ufbow">{bow(30, f"u{i}")}</div><b>BUDOUDOU<sup class="tm">™</sup></b>'
             f'<span>Peluche surprise · Mystery plush</span><div class="ufh">{HERO3}</div>{ic(CHERRY, 4, 40, 12, -12)}{ic(FLOWER, 106, 36, 10, 8)}</div></div>')
 _ui = [0]
 def unit(x, z):
@@ -331,7 +332,7 @@ lid_top = (f'<div class="lidtop"><div class="ltp"><div class="lth"><b>Collection
            f'{ic(CHERRY, 14, 12, 20, -10)}{ic(FLOWER, 392, 14, 18, 6)}{ic(SPRIG, 8, 130, 18, -20)}{ic(DAISY, 400, 136, 12)}</div>')
 HERO_CL = "".join(f"<img src='{crop_uri(n)}' style='width:{w}mm;margin:0 -7mm'>" for n, w in (("fox", 56), ("dog", 64), ("piggy", 54)))
 front_closed = (f'<div class="flap" style="height:{Hf}mm;position:absolute;left:0;right:0;top:0">'
-                f'<div class="fcp"><div class="fcl">{cloud_badge(150, 56, "<b style=\'font-size:44pt\'>BUDOUDOU</b>", "fc")}<div class="bowtop">{bow(40, "fc")}</div>'
+                f'<div class="fcp"><div class="fcl">{cloud_badge(150, 56, "<b style=\'font-size:44pt\'>BUDOUDOU<sup class=\'tm\'>™</sup></b>", "fc")}<div class="bowtop">{bow(40, "fc")}</div>'
                 f'{ribbon("Peluches surprises · Mystery plush", 130, 11)}<p>Ouvre le couvercle : la boîte devient une scène.<br><i>Open the lid: the box becomes a stage.</i></p></div>'
                 f'<div class="fch"><div class="cushion"></div><div class="ufh2">{HERO_CL}</div></div>'
                 f'<div style="position:absolute;right:44mm;top:6mm">{stamp("6", "surprises<br>surprises", 36)}</div>'

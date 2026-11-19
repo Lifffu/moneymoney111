@@ -1923,7 +1923,7 @@
     g.lineWidth = 2; g.strokeRect(66, 66, W - 132, H - 132);
     var font = function (w, sz) { return w + ' ' + sz + 'px "Nunito","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'; };
     g.textAlign = 'center'; g.fillStyle = '#9c7a2e';
-    g.font = font(800, 30); g.fillText('BUDOUDOU · ' + t('certSeason').toUpperCase(), W / 2, 150);
+    g.font = font(800, 30); g.fillText('BUDOUDOU™ · ' + t('certSeason').toUpperCase(), W / 2, 150);
     g.fillStyle = '#1f2a48'; g.font = font(800, 64); g.fillText(t('certTitle'), W / 2, 240);
     return Promise.all([loadImage('images/cutouts-realistic/' + card.doll_id + '.webp'), loadImage(d.img)]).then(function (ims) {
       var im = ims[0] || ims[1];
