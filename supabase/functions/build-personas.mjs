@@ -37,3 +37,23 @@ const ts = '// 自动生成，不要手改：node supabase/functions/build-perso
   '// deno-lint-ignore-file\nexport const PERSONAS: Record<string, any> = ' + JSON.stringify(out, null, 1) + ';\n';
 fs.writeFileSync(new URL('supabase/functions/_shared/personas.ts', root), ts);
 console.log('wrote', Object.keys(out).length, 'personas');
+
+// ---- 打包：每个函数合成一个文件（方便在 Supabase 后台网页里直接粘贴部署） ----
+// 输出到 supabase/functions/dist/<名字>/index.ts
+const fnDir = new URL('supabase/functions/', root);
+const strip = (src) => src.split('\n').filter((l) => !/^import .* from "\.\.?\/.*";$/.test(l)).join('\n').replace(/^export /gm, '');
+const shared = strip(fs.readFileSync(new URL('_shared/personas.ts', fnDir), 'utf8')) + '\n' + strip(fs.readFileSync(new URL('_shared/prompt.ts', fnDir), 'utf8'));
+for (const name of ['chat', 'notify']) {
+  const src = fs.readFileSync(new URL(name + '/index.ts', fnDir), 'utf8').split('\n');
+  const head = [], body = [];
+  let inHeader = true;
+  for (const l of src) {
+    if (inHeader && (l.startsWith('//') || l.startsWith('import '))) { if (!/from "\.\.?\//.test(l)) head.push(l); continue; }
+    inHeader = false; body.push(l);
+  }
+  const out = '// ⚠️ 自动生成的单文件版本（node supabase/functions/build-personas.mjs），直接整段粘贴到 Supabase 部署\n' +
+    head.join('\n') + '\n\n// ---------- 角色资料和提示词（来自 _shared） ----------\n' + shared + '\n// ---------- 函数本体 ----------\n' + body.join('\n');
+  fs.mkdirSync(new URL('dist/' + name + '/', fnDir), { recursive: true });
+  fs.writeFileSync(new URL('dist/' + name + '/index.ts', fnDir), out);
+  console.log('bundled', name, out.length, 'chars');
+}

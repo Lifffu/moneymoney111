@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>生成推送通知密钥（VAPID）</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 640px; margin: 40px auto; padding: 0 18px; color: #1f2a48; background: #fbf3ea; line-height: 1.6; }
+  h1 { font-size: 22px; }
+  .box { background: #fff; border-radius: 16px; padding: 18px; margin: 16px 0; box-shadow: 0 8px 20px -14px rgba(0,0,0,.3); }
+  textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, Menlo, monospace; padding: 10px; border-radius: 10px; border: 1px solid #ddd; resize: none; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 20px; background: #1f2a48; color: #fff; cursor: pointer; }
+  .warn { color: #b3261e; font-weight: 700; }
+  small { color: #5b6685; }
+</style>
+</head>
+<body>
+<h1>生成推送通知密钥（VAPID）</h1>
+<p>这一页只在你自己的电脑上运行，密钥在你的浏览器里生成，<b>不会发送到任何地方</b>。生成一次就够了，以后不要再换（换了以后，已经开启通知的人要重新开启）。</p>
+<p><button id="go">生成一对密钥</button></p>
+<div id="out" hidden>
+  <div class="box">
+    <b>① 公钥（public key）</b><br>
+    <small>填两个地方：网站 <code>config.js</code> 里的 <code>vapidPublicKey: '……'</code>；以及 Supabase → Edge Functions → Secrets，名字填 <code>VAPID_PUBLIC_KEY</code></small>
+    <textarea id="pub" rows="3" readonly></textarea>
+  </div>
+  <div class="box">
+    <b>② 私钥（private key）</b> <span class="warn">只填进 Supabase Secrets，不要发给任何人、不要写进网站文件</span><br>
+    <small>Supabase → Edge Functions → Secrets，名字填 <code>VAPID_PRIVATE_KEY</code></small>
+    <textarea id="priv" rows="2" readonly></textarea>
+  </div>
+  <p><small>都填好以后，可以关掉这一页。</small></p>
+</div>
+<p id="err" class="warn" hidden>这个浏览器不支持生成密钥。请用最新版 Chrome 或 Safari 打开这个文件。</p>
+<script>
+  function b64u(buf) {
+    var s = '', a = new Uint8Array(buf);
+    for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  document.getElementById('go').addEventListener('click', function () {
+    if (!window.crypto || !crypto.subtle) { document.getElementById('err').hidden = false; return; }
+    crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']).then(function (k) {
+      return Promise.all([crypto.subtle.exportKey('raw', k.publicKey), crypto.subtle.exportKey('jwk', k.privateKey)]);
+    }).then(function (r) {
+      document.getElementById('pub').value = b64u(r[0]);
+      document.getElementById('priv').value = r[1].d;
+      document.getElementById('out').hidden = false;
+    }).catch(function () { document.getElementById('err').hidden = false; });
+  });
+</script>
+</body>
+</html>

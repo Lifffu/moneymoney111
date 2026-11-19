@@ -947,3 +947,13 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 
 /* ---- 乐园里的「聊天」 ---- */
 .sel-chat { font-weight: 800; color: var(--pink-dark) !important; }
+
+/* ================= 添加到桌面 / 通知 ================= */
+.app-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: linear-gradient(135deg, #fff, #fff6f8); border: 1px solid #f6d6e0; }
+.app-card p { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+.app-title { font-size: 16px; }
+.app-ios { display: flex; gap: 8px; align-items: flex-start; color: var(--ink) !important; }
+.app-ios .ico { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+.app-note { font-size: 12px !important; }
+.app-later { font-size: 13px; color: var(--ink-soft); }
+.app-done { color: var(--ink) !important; font-weight: 700; }

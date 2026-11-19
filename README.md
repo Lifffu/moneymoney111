@@ -169,6 +169,53 @@ python3 -m http.server 8000
 - **晚上**：21 点到 6 点它们挤在一起睡，夜猫子除外。网址加 `?day=1` / `?night=1` 可以强制白天或晚上，方便测试。
 - 乐园里用的是 `images/cutouts-realistic/` 里没有白描边的照片。
 
+### AI 聊天、每月来信、收藏证书、宫殿（升级 5）
+
+**星级能得到什么**（数字在 `supabase/upgrade-05-chat.sql` 的 `chat_limit` 里，网站显示用的在 `backend.js` 的 `GAME_RULES.chatLimit`，两边要一起改）：
+
+| | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| 隐藏款 | 会说话（每天 10 句）、收藏证书、乐园宝座、贵人效应 | 想聊多久聊多久（后台其实每天 200 句封顶，防止被刷）、每月 1 号来一封信 | 名人堂、宫殿背景、现实特权（还没定，网站上写「即将公布」） |
+| 普通款 | — | 取名字、记得你、每天 5 句 | 每天 20 句 |
+
+- **贵人效应**：你有隐藏款时，在乐园里陪别的布兜兜玩，每次亲密度 +3（平时 +2）。
+- **收藏证书**：隐藏款面板里的「收藏证书」，生成一张带编号、名字、发现日期、「S1 初代」的图，可以保存、分享。
+- **聊天用的模型**：普通聊天 `claude-haiku-5-5`（便宜、快）；隐藏款 2★ 以上和每月来信用 `claude-sonnet-5-5`（文笔更好）。想换就在 Secrets 里加 `CHAT_MODEL` / `PREMIUM_MODEL`，不用改代码。
+- **费用**：粗算 Haiku 每句约 0.0002 美元，Sonnet 每句约 0.005 美元。首批 997 个盒子，一个月 AI 费用大概几美元。
+- **角色设定**：从网站的 `data.js` 和 `persona.js` 自动生成。改了台词以后，在项目根目录跑 `node supabase/functions/build-personas.mjs`，再重新部署两个函数。
+- **安全规则**写在 `supabase/functions/_shared/prompt.ts`：考虑到买家可能是小孩，它不聊成人内容、不问个人信息；有人提到想伤害自己，会温和地劝他找大人，并给出 9-8-8 和 Kids Help Phone。
+
+**上线步骤（按顺序）：**
+
+1. **Supabase → SQL Editor**：粘贴 `supabase/upgrade-05-chat.sql` → Run（需要先跑过 upgrade-04）。
+2. **申请 Claude 的 API key**：去 console.anthropic.com 注册 → 充值（预付费，用完就停，不会超支）→ 在 Limits 里再设一个每月上限 → API Keys 里新建一个 key。
+   - ⚠️ **这个 key 不要发到任何聊天里（包括发给我），也不要写进网站文件。** 只粘贴到下一步的 Supabase Secrets 里。
+3. **Supabase → Edge Functions → Secrets**：新建 `ANTHROPIC_API_KEY`，值填上一步的 key。
+4. **部署聊天函数**：Edge Functions → Deploy a new function → Via Editor → 名字填 `chat` → 把 `supabase/functions/dist/chat/index.ts` **整个文件**粘进去 → Deploy。（「Verify JWT」保持打开。）
+5. 打开网站，用有资格的布兜兜（隐藏款或 2★ 普通款）点「和它聊天」试一下。没部署好的时候网站会显示「聊天还没开通」，不会出错。
+6. **隐私政策**里要加一句：和布兜兜聊天的内容会交给 AI 服务商（Anthropic）生成回复。魁北克的 Law 25 要求告诉用户个人信息会给谁处理。
+
+### 做成 app、布兜兜主动找你（推送通知）
+
+- 网站已经是一个「网页 app」（PWA）：手机上「添加到主屏幕」以后，就像 app 一样全屏打开，断网也能打开。图鉴页会出现「把布兜兜放到手机桌面」的引导卡片（iPhone 会教用户用 Safari 的分享按钮添加）。
+- **通知**：每天傍晚给开了通知的人发一句它的话（用它自己的台词，不花 AI 费用）；每月 1 号隐藏款写好信以后也会发通知。iPhone 必须先添加到主屏幕，从桌面打开才能开通知（苹果的规定）。
+- 不设置下面这些，网站照常能用，只是不显示「开启通知」，也不会有每月来信。
+
+**设置步骤：**
+
+1. **生成密钥**：用 Chrome 或 Safari 打开 `supabase/vapid-keys.html`（直接双击这个文件），点「生成一对密钥」。
+   - 公钥：填进网站 `config.js` 的 `vapidPublicKey`，同时在 Supabase Secrets 里新建 `VAPID_PUBLIC_KEY`。
+   - 私钥：**只**填进 Supabase Secrets，名字 `VAPID_PRIVATE_KEY`。不要发给任何人。
+   - 生成一次就够，以后别换。
+2. **Supabase Secrets** 里再加两个：
+   - `VAPID_SUBJECT` = `mailto:你的店铺邮箱`
+   - `CRON_SECRET` = 自己编一串长密码，随便打 30 个以上的字母数字。
+3. **部署通知函数**：Deploy a new function → Via Editor → 名字 `notify` → 粘贴 `supabase/functions/dist/notify/index.ts` → **关掉「Verify JWT」** → Deploy。
+4. **定时任务**：SQL Editor 打开 `supabase/upgrade-06-cron.sql`，把第一句里的「把这里换成你的 CRON_SECRET」换成第 2 步的那串密码 → Run。
+   - 每天 23:30 UTC（蒙特利尔 18:30 / 夏天 19:30）发每日通知。
+   - 每月 1~3 号写信（1 号没写完的，后两天接着写）。
+5. 重新部署网站（`config.js` 改了公钥）。
+
 ## NFC 激活怎么上线
 
 ### 原理

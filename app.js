@@ -1298,6 +1298,7 @@
     cb.disabled = !g.can_checkin;
     cb.textContent = g.can_checkin ? t('checkin', { n: window.GAME_RULES.checkin }) : t('checkedIn');
     renderLetterBtn();
+    renderAppCard();
   }
   function setPoints(n, delta) {
     if (!state.game || n == null) return;
@@ -1701,6 +1702,66 @@
 
   /* ---------- 乐园（playground.js） ---------- */
 
+  /* ---------- 做成 app：添加到桌面 + 通知 ---------- */
+  var installEvt = null, swReg = null;
+  var APP_HIDE = 'bdd_app_card_hide';
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function pushCapable() { return !!(CFG.vapidPublicKey && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); }
+  function b64ToBytes(b64) {
+    var s = (b64 + '===='.slice((b64.length + 3) % 4 + 1)).replace(/-/g, '+').replace(/_/g, '/'), raw = atob(s), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function registerSW() {
+    if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
+    navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; renderAppCard(); }, function () { /* ignore */ });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderAppCard(); });
+  window.addEventListener('appinstalled', function () { installEvt = null; renderAppCard(); });
+  function pushState() {
+    if (!pushCapable() || !swReg) return Promise.resolve(null);
+    if (Notification.permission === 'denied') return Promise.resolve('denied');
+    return swReg.pushManager.getSubscription().then(function (sub) { return sub ? 'on' : 'off'; }, function () { return 'off'; });
+  }
+  function renderAppCard() {
+    var box = $('#app-card'); if (!box) return;
+    var hide = 0; try { hide = Number(localStorage.getItem(APP_HIDE)) || 0; } catch (e) { /* ignore */ }
+    var has = state.user && (state.cards || []).some(function (c) { return rowState(c) === 'active'; });
+    if (!has || Date.now() < hide) { box.hidden = true; return; }
+    var standalone = isStandalone(), ios = isIOS();
+    pushState().then(function (ps) {
+      var html = '', canInstall = !standalone && (installEvt || ios);
+      var canPush = ps === 'off' && (!ios || standalone);
+      if (canInstall) {
+        html += '<b class="app-title">' + esc(t('installTitle')) + '</b><p>' + esc(t('installText')) + '</p>';
+        html += ios ? '<p class="app-ios"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(t('installIOS')) + '</p>'
+          : '<button class="btn btn-buy mini" data-app="install">' + esc(t('installBtn')) + '</button>';
+        if (ios && pushCapable()) html += '<p class="app-note">' + esc(t('pushIOS')) + '</p>';
+      } else if (canPush) {
+        html += '<b class="app-title">' + esc(t('pushAsk')) + '</b><button class="btn btn-buy mini" data-app="push">' + esc(t('pushOn')) + '</button>';
+      } else { box.hidden = true; return; }
+      html += '<button class="link-btn app-later" data-app="later">' + esc(t('installLater')) + '</button>';
+      box.innerHTML = html; box.hidden = false;
+    });
+  }
+  function enablePush() {
+    var box = $('#app-card');
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { box.innerHTML = '<p>' + esc(t('pushDenied')) + '</p>'; return; }
+      return swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(CFG.vapidPublicKey) }).then(function (sub) {
+        return state.api.savePush(sub, state.lang);
+      }).then(function () { box.innerHTML = '<p class="app-done">' + esc(t('pushDone')) + '</p>'; setTimeout(function () { box.hidden = true; }, 4000); });
+    }).catch(function () { box.innerHTML = '<p>' + esc(t('netError')) + '</p>'; });
+  }
+  function onAppCard(e) {
+    var b = e.target.closest('[data-app]'); if (!b) return;
+    var a = b.getAttribute('data-app');
+    if (a === 'install' && installEvt) { installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; renderAppCard(); }); }
+    if (a === 'push') enablePush();
+    if (a === 'later') { try { localStorage.setItem(APP_HIDE, String(Date.now() + 14 * 86400000)); } catch (err) { /* ignore */ } $('#app-card').hidden = true; }
+  }
+
   /* ---------- AI 聊天 ---------- */
   function overlay(cls, html) {
     var ov = document.createElement('div');
@@ -2007,6 +2068,7 @@
       btn.addEventListener('click', function () { setLang(btn.getAttribute('data-lang')); });
     });
     $('#btn-letters').addEventListener('click', openLetters);
+    $('#app-card').addEventListener('click', onAppCard);
 
     document.addEventListener('click', function (e) {
       var buy = e.target.closest('[data-buy]');
@@ -2021,6 +2083,7 @@
 
   initHome();
   bind();
+  registerSW();
   setLang(detectLang());
 
   // 账户 / 激活：后台准备好之后再处理卡片网址

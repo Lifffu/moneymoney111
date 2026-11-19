@@ -33,6 +33,11 @@ window.SHOP_CONFIG = {
   supabaseUrl: 'https://rvlpbqztocvsgnhhvmah.supabase.co',
   supabaseAnonKey: 'sb_publishable_4rmutES4RD89eu_2WeHi3w_ML4CP6Ss',
 
+  // 推送通知（布兜兜主动找你）用的 VAPID「公钥」。生成方法见 README「推送通知」。
+  // 只填公钥（public key）。私钥（private key）只能放进 Supabase 的 Secrets，绝对不要写在这里。
+  // 没填 = 网站上不显示「开启通知」
+  vapidPublicKey: '',
+
   // ---------- 购买方式（至少填一种） ----------
 
   // 1) 盲盒购买链接：Shopify / Etsy / Instagram 商店 / 任何网店链接
