@@ -987,3 +987,9 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .del-msg { color: #c4473a; min-height: 1.2em; font-weight: 700; }
 .del-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .btn-danger { background: #c4473a; color: #fff; border-color: #c4473a; }
+
+/* App（Capacitor）里：给刘海 / 状态栏留位置 */
+html.native body { padding-top: env(safe-area-inset-top); }
+html.native .topbar { height: calc(60px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+html.native .tap-lang { top: calc(14px + env(safe-area-inset-top)); }
+@media (min-width: 960px) { html.native .topbar { height: calc(68px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); } }

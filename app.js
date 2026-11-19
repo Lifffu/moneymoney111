@@ -625,9 +625,11 @@
     return t('netError') + (raw ? '（' + String(raw).slice(0, 120) + '）' : '');
   }
   // 确认邮件里的链接：回到网站，并带上待激活的卡号（在别的手机/浏览器打开也能激活）
+  // 网站自己的地址；在 App 里用正式网址（App 内部地址 capacitor://localhost 别人打不开）
+  function siteBase() { return window.BDD_NATIVE ? (CFG.siteUrl || 'https://budoudou.ca/') : location.origin + location.pathname; }
   function confirmRedirect() {
     var pending = getPending();
-    return location.origin + location.pathname + (pending ? '?c=' + pending : '');
+    return siteBase() + (pending ? '?c=' + pending : '');
   }
   function submitAuth(e) {
     e.preventDefault();
@@ -1715,6 +1717,7 @@
     return out;
   }
   function registerSW() {
+    if (window.BDD_NATIVE) return;   // App 里不用 service worker（离线和推送交给 App 本身）
     if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
     navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; renderAppCard(); }, function () { /* ignore */ });
   }
@@ -1729,7 +1732,7 @@
     var box = $('#app-card'); if (!box) return;
     var hide = 0; try { hide = Number(localStorage.getItem(APP_HIDE)) || 0; } catch (e) { /* ignore */ }
     var has = state.user && (state.cards || []).some(function (c) { return rowState(c) === 'active'; });
-    if (!has || Date.now() < hide) { box.hidden = true; return; }
+    if (window.BDD_NATIVE || !has || Date.now() < hide) { box.hidden = true; return; }
     var standalone = isStandalone(), ios = isIOS();
     pushState().then(function (ps) {
       var html = '', canInstall = !standalone && (installEvt || ios);
@@ -1982,7 +1985,7 @@
         cv.toBlob(function (blob) {
           var f = new File([blob], 'budoudou-certificate.png', { type: 'image/png' });
           var data = { files: [f], title: t('certTitle') };
-          if (navigator.canShare && !navigator.canShare(data)) data = { title: t('certTitle'), url: location.origin };
+          if (navigator.canShare && !navigator.canShare(data)) data = { title: t('certTitle'), url: window.BDD_NATIVE ? (CFG.siteUrl || 'https://budoudou.ca/') : location.origin };
           navigator.share(data).catch(function () { /* 用户取消 */ });
         });
       });
@@ -2091,7 +2094,7 @@
     $('#forgot-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var email = $('#forgot-email').value.trim(), b = $('#forgot-submit'); b.disabled = true;
-      state.api.resetPassword(email, location.origin + location.pathname).then(function () {
+      state.api.resetPassword(email, siteBase()).then(function () {
         state.forgotSent = true; fmsg('#forgot-msg', t('forgotSent'), true); refreshCollection();
       }, function (err) { fmsg('#forgot-msg', errText(err)); }).then(function () { b.disabled = false; });
     });

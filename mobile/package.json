@@ -1,0 +1,26 @@
+{
+  "name": "budoudou-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Budoudou iOS / Android app (Capacitor) — wraps the website in ../",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && npx cap sync",
+    "assets": "npx capacitor-assets generate --iconBackgroundColor '#fbf3ea' --splashBackgroundColor '#fbf3ea'",
+    "android": "npm run sync && npx cap open android",
+    "ios": "npm run sync && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4",
+    "@supabase/supabase-js": "^2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.6.2"
+  }
+}

@@ -520,7 +520,7 @@
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return Promise.resolve(demoBackend(allIds));
     return new Promise(function (resolve) {
       var s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.src = window.BDD_SUPABASE_JS || 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';   // App 里用打包好的本地文件
       s.onload = function () { resolve(supabaseBackend(cfg)); };
       s.onerror = function () { console.error('Supabase SDK failed to load, falling back to demo mode'); resolve(demoBackend(allIds)); };
       document.head.appendChild(s);

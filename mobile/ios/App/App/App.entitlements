@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 碰 NFC 卡 / 点 https://budoudou.ca 链接 → 直接打开 App（Universal Links，需要网站上的 .well-known/apple-app-site-association） -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:budoudou.ca</string>
+		<string>applinks:www.budoudou.ca</string>
+	</array>
+</dict>
+</plist>

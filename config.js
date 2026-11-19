@@ -27,6 +27,9 @@ window.SHOP_CONFIG = {
   showOdds: true,
   secretOdds: { secret_sheep: '1/68', secret_cat: '1/34', secret_bunny: '1/34' },
 
+  // 正式网址：App 里发确认邮件、分享证书时用它（App 内部地址别人打不开）
+  siteUrl: 'https://budoudou.ca/',
+
   // ---------- 账户 + NFC 激活（Supabase） ----------
   // 没填 = 演示模式（数据只存在访客自己的浏览器里，用来体验流程）
   // 填法见 README「NFC 激活怎么上线」
