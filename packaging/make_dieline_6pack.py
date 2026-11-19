@@ -108,7 +108,8 @@ lab = [((x0 + L / 2, mid(yLf, yH) - 6), '盖面 LID（外表面 · 主视觉）'
        ((x0 + L / 2, mid(y0 + W, y0 + W + H) + 2), '正面 FRONT（外）', 6, INK),
        ((x0 + L / 2, mid(y0 + W + H, yb) + 2), '正面内翻板（卷进去，锁扣插入底面）', 4.5, INK)]
 for (x, y), s, sz, col in lab: text(x, y, s, sz, col, weight='bold' if sz >= 6 else 'normal')
-for xs, nm in ((mid(x0 - H, x0), '左侧板（外）'), (mid(xiL, x0 - H), '左侧内翻板'), (mid(x0 + L, x0 + L + H), '右侧板（外）'), (mid(x0 + L + H, xiR), '右侧内翻板')):
+# 展开图是「外面朝上」看的，和折好后从正面看左右相反：展开图左边那块是盒子的右侧
+for xs, nm in ((mid(x0 - H, x0), '右侧板（外）'), (mid(xiL, x0 - H), '右侧内翻板'), (mid(x0 + L, x0 + L + H), '左侧板（外）'), (mid(x0 + L + H, xiR), '左侧内翻板')):
     text(xs, y0 + W / 2, nm, 4.5, rot=-90)
 for xs in (x0 - E / 2, x0 + L + E / 2):
     text(xs, mid(yH, y0) + 1.5, '耳片', 3.6, SOFT); text(xs, mid(y0 + W, y0 + W + H) + 1.5, '耳片', 3.6, SOFT)
@@ -126,7 +127,7 @@ dim_v(x0 + 14, y0, y0 + W, f'内宽 {W:g}')
 dim_v(x0 + L - 14, y0 + W, y0 + W + H, f'高 {H:g}')
 dim_h(xiL - TABD, xiR + TABD, yb + TABD + 14, f'展开宽 {FLAT_W:.0f}')
 dim_v(xiR + TABD + 16, yTk, yb + TABD, f'展开高 {FLAT_H:.0f}')
-text(M, M + 6, '外面朝上（印刷面）OUTSIDE VIEW', 4, SOFT, anchor='start')
+text(M, M + 6, '外面朝上（印刷面）OUTSIDE VIEW · 左右按「站在正面看盒子」命名', 4, SOFT, anchor='start')
 
 # ---------- 右侧说明 ----------
 LX = xiR + TABD + 40; ly = M + 14
