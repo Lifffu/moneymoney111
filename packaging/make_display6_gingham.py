@@ -48,6 +48,43 @@ def bow(w, uid):
 <path d="M54 36 L38 62 L48 58 L52 64 L58 38 Z"/><path d="M66 36 L82 62 L72 58 L68 64 L62 38 Z"/>
 <rect x="50" y="24" width="20" height="16" rx="6"/></g>
 <path d="M18 16 C24 12 34 14 42 22 M102 16 C96 12 86 14 78 22" fill="none" stroke="{BROWN}" stroke-width="1.4" opacity=".5"/></svg>'''
+PINK, RED, GREEN = '#f29bb0', '#e8553e', '#8cc47e'
+CHERRY = ('<svg viewBox="0 0 40 40" style="width:100%;height:100%;display:block"><path d="M21 4 C18 12 13 18 11 24 M21 4 C23 13 27 18 29 22" fill="none" stroke="#6b8f3a" stroke-width="2" stroke-linecap="round"/>'
+          '<path d="M21 4 C27 1 34 4 35 9 C29 10 24 8 21 4Z" fill="#8cc47e"/><circle cx="11" cy="29" r="8" fill="#e8553e"/><circle cx="29" cy="27" r="8" fill="#e8553e"/>'
+          '<circle cx="8" cy="26" r="2.2" fill="#fff" opacity=".7"/><circle cx="26" cy="24" r="2.2" fill="#fff" opacity=".7"/></svg>')
+FLOWER = ('<svg viewBox="0 0 40 40" style="width:100%;height:100%;display:block"><g fill="#f29bb0">' +
+          ''.join(f'<ellipse cx="20" cy="10" rx="7" ry="9" transform="rotate({a} 20 20)"/>' for a in (0, 72, 144, 216, 288)) +
+          '</g><circle cx="20" cy="20" r="5.5" fill="#f6c453"/></svg>')
+DAISY = FLOWER.replace('#f29bb0', '#ffffff').replace('<g fill="#ffffff">', '<g fill="#ffffff" stroke="#e7cf9a" stroke-width="1">')
+SPRIG = ('<svg viewBox="0 0 40 40" style="width:100%;height:100%;display:block"><path d="M6 36 C14 26 22 16 34 6" fill="none" stroke="#6b8f3a" stroke-width="2" stroke-linecap="round"/>'
+         '<g fill="#8cc47e"><ellipse cx="14" cy="24" rx="6" ry="3" transform="rotate(-50 14 24)"/><ellipse cx="22" cy="16" rx="6" ry="3" transform="rotate(-50 22 16)"/>'
+         '<ellipse cx="18" cy="28" rx="6" ry="3" transform="rotate(20 18 28)"/><ellipse cx="26" cy="20" rx="6" ry="3" transform="rotate(20 26 20)"/></g></svg>')
+def ic(svg, x, y, s, rot=0):   # 彩色图标（自带颜色）
+    return f'<div class="ic" style="left:{x}mm;top:{y}mm;width:{s}mm;height:{s}mm;transform:rotate({rot}deg)">{svg}</div>'
+CLOUD_PATH = 'M30 92 C10 92 4 74 16 64 C4 52 14 32 32 36 C34 16 58 10 70 24 C80 6 112 6 120 24 C132 10 160 14 162 34 C182 30 196 48 184 62 C198 72 190 92 170 92 Z'
+def cloud_badge(w, h, inner, uid):
+    """单盒同款：奶油云朵框 + 棕色虚线缝边，里面放字标"""
+    return (f'<div class="cbx" style="width:{w}mm;height:{h}mm"><svg viewBox="0 0 200 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">'
+            f'<path d="{CLOUD_PATH}" fill="#fff6df" stroke="#e2b25a" stroke-width="3"/>'
+            f'<path d="{CLOUD_PATH}" fill="none" stroke="#b7782f" stroke-width="1.2" stroke-dasharray="3 2.4" transform="translate(100 50) scale(.93) translate(-100 -50)"/></svg>'
+            f'<div class="cbi">{inner}</div></div>')
+def ribbon(text, w, fs):
+    """黄色丝带横幅（两头折角）"""
+    return (f'<div class="rib" style="width:{w}mm;font-size:{fs}pt"><svg viewBox="0 0 200 30" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">'
+            f'<path d="M0 8 L14 8 L14 26 L0 26 L7 17 Z M200 8 L186 8 L186 26 L200 26 L193 17 Z" fill="#e2a83a"/>'
+            f'<path d="M12 2 H188 V24 H12 Z" fill="#f6c453" stroke="#b7782f" stroke-width="1"/></svg><span>{text}</span></div>')
+def stamp(big, small, d):
+    """圆形花边贴纸"""
+    return (f'<div class="stamp" style="width:{d}mm;height:{d}mm"><svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%">'
+            + ''.join(f'<circle cx="{50 + 44 * __import__("math").cos(k * 0.3927):.2f}" cy="{50 + 44 * __import__("math").sin(k * 0.3927):.2f}" r="8" fill="#fff6df"/>' for k in range(16))
+            + '<circle cx="50" cy="50" r="44" fill="#fff6df"/><circle cx="50" cy="50" r="38" fill="none" stroke="#b7782f" stroke-width="1.2" stroke-dasharray="3 2.4"/></svg>'
+            f'<b>{big}</b><i>{small}</i></div>')
+TILE_BG = ['#fde2e4', '#e2ecf9', '#fdeccf', '#e8f3df', '#efe4f7', '#fff1c9', '#fde2e4']
+def tiles(names, w, h, secret_names=()):
+    out = ''.join(f'<div class="tile" style="width:{w}mm;height:{h}mm;background:{TILE_BG[k % len(TILE_BG)]}"><img src="{crop_uri(n)}"></div>' for k, n in enumerate(names))
+    out += ''.join(f'<div class="tile sec-t" style="width:{w}mm;height:{h}mm"><div class="sm" style="-webkit-mask-image:url({crop_uri(n)});mask-image:url({crop_uri(n)})"></div><b>?</b></div>' for n in secret_names)
+    return out
+BUNTING = ''.join(f'<i style="border-top-color:{c}"></i>' for c in ([PINK, YEL, '#fff6df', '#8fc3e8'] * 8)[:26])
 PAW = '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="5.5" ry="4.5"/><circle cx="5" cy="10" r="2.4"/><circle cx="9.5" cy="5.5" r="2.4"/><circle cx="14.5" cy="5.5" r="2.4"/><circle cx="19" cy="10" r="2.4"/></svg>'
 STAR = '<svg viewBox="0 0 24 24"><path d="M12 3c.6 4.3 2.3 6.4 7 7.2-4.7.9-6.4 2.9-7 7.8-.7-4.9-2.4-6.9-7-7.8 4.6-.8 6.4-2.9 7-7.2z"/></svg>'
 def deco(svg, x, y, s, color, rot=0):
@@ -69,8 +106,7 @@ for p in CC.PLACE:
     else:
         figs += f'<img class="fig" src="{crop_uri(p["name"])}" style="{st}">'
 REG = ['dog', 'panda', 'siamese', 'husky', 'otter', 'fox', 'penguin', 'teddy', 'redpanda', 'elephant', 'piggy', 'duck', 'bunny', 'monkey']
-LINEUP = ''.join(f'<img src="{crop_uri(n)}">' for n in REG) + ''.join(
-    f'<div class="ls" style="-webkit-mask-image:url({crop_uri(n)});mask-image:url({crop_uri(n)})"><b>?</b></div>' for n in ('secret_sheep', 'secret_cat', 'secret_bunny'))
+LINEUP = tiles(REG, 19, 24, ('secret_sheep', 'secret_cat', 'secret_bunny'))
 CARD_CLIP = ','.join(f'{x / CW * 100:.3f}% {(top - y) / CH * 100:.3f}%' for x, y in pts)
 CARD_CLIP_SHOW = ','.join(f'{x / CW * 100:.3f}% {(top - max(y, 0)) / CH * 100:.3f}%' for x, y in pts)
 # 沿刀线内侧一圈棕色虚线「缝线」，和单盒的云朵框一样
@@ -80,10 +116,12 @@ STITCH = (f'<svg class="stitch" viewBox="0 0 {CW} {CH}" style="width:{CW}mm;heig
           f'<path d="{stitch_d}" fill="none" stroke="#c98a3c" stroke-width="3.2" stroke-dasharray="3.4 2.4" transform="translate(0 0)" vector-effect="non-scaling-stroke"/></svg>')
 CARD_INNER = f'''
   {back_puffs}{figs}{front}
-  <div class="stage"><div class="label"><b>Série 1 · 17 modèles, dont 3 secrets</b><i>Series 1 · 17 designs, 3 secrets</i></div></div>
+  <div class="stage"><div class="bunting">{BUNTING}</div><div class="label"><b>Série 1 · 17 modèles, dont 3 secrets</b><i>Series 1 · 17 designs, 3 secrets</i></div>
+    {ic(CHERRY, 22, 16, 15, -12)}{ic(FLOWER, 384, 18, 13)}{ic(DAISY, 360, 30, 9)}{ic(SPRIG, 40, 30, 12, 20)}</div>
   <div class="lineup">{LINEUP}</div>
-  <div class="cbadge"><div class="bowtop">{bow(54, 'c')}</div><b>BUDOUDOU</b><span>Peluches surprises · Mystery plush</span></div>
-  {deco(PAW, 30, top - 120, 9, '#e8b04a', -12)}{deco(STAR, 380, top - 112, 8, '#e8b04a')}{deco(STAR, 22, top - 92, 6, '#f29bb0')}
+  <div class="cbadge">{cloud_badge(178, 66, '<b>BUDOUDOU</b>', 'c')}<div class="bowtop">{bow(46, 'c')}</div>{ribbon('Peluches surprises · Mystery plush', 150, 12)}</div>
+  {ic(CHERRY, 30, top - 128, 16, -14)}{ic(FLOWER, 372, top - 132, 14, 10)}{ic(DAISY, 392, top - 116, 10)}{ic(SPRIG, 14, top - 112, 13, -20)}
+  {deco(PAW, 58, top - 104, 8, '#e8b04a', -12)}{deco(STAR, 348, top - 106, 8, '#e8b04a')}{deco(STAR, 112, top - 132, 6, '#f29bb0')}{deco(STAR, 292, top - 138, 6, '#f29bb0')}
   <div class="inset-stitch">{STITCH}</div>'''
 
 GINGHAM = ('repeating-linear-gradient(0deg, rgba(240,176,52,.42) 0 5mm, transparent 5mm 10mm),'
@@ -98,14 +136,26 @@ CSS = f'''{fonts}
 .q {{ position: absolute; text-align: center; font-family: 'Baloo'; font-weight: 800; font-size: 76pt; line-height: 1; color: #f6d27a; }}
 .odds {{ position: absolute; text-align: center; font-family: 'Baloo'; font-weight: 700; font-size: 10.5pt; line-height: 1.05; color: #fff; }}
 .stage {{ position: absolute; left: 0; right: 0; top: {top - 58:.2f}mm; height: {58 + CC.LEG_L}mm; background: {GINGHAM}; }}
-.stage .label {{ position: absolute; left: 50%; top: 12mm; transform: translateX(-50%); width: 300mm; background: {CREAM}; border: .7mm dashed #c98a3c; border-radius: 9mm; padding: 3mm 0 2.6mm; text-align: center; color: {BROWN}; }}
+.stage .label {{ position: absolute; left: 50%; top: 18mm; transform: translateX(-50%); width: 300mm; background: {CREAM}; border: .7mm dashed #c98a3c; border-radius: 9mm; padding: 3mm 0 2.6mm; text-align: center; color: {BROWN}; }}
 .stage .label b {{ display: block; font-family: 'Baloo'; font-weight: 800; font-size: 15pt; line-height: 1.1; }}
 .stage .label i {{ display: block; font-style: normal; font-family: 'Baloo'; font-weight: 800; font-size: 15pt; line-height: 1.1; opacity: .8; }}
-.cbadge {{ position: absolute; left: 50%; top: {top - 156:.2f}mm; transform: translateX(-50%); text-align: center; color: {BROWN}; }}
-.cbadge .bowtop {{ position: absolute; left: 50%; top: -22mm; transform: translateX(-50%); }}
-.cbadge b {{ display: block; font-family: 'Baloo'; font-weight: 800; font-size: 64pt; line-height: 1; letter-spacing: .01em; }}
+.cbadge {{ position: absolute; left: 50%; top: {top - 172:.2f}mm; transform: translateX(-50%); text-align: center; color: {BROWN}; width: 178mm; }}
+.cbadge .bowtop {{ position: absolute; left: 50%; top: -15mm; transform: translateX(-50%); }}
+.cbadge .rib {{ margin: -9mm auto 0; }}
+.cbx {{ position: relative; margin: 0 auto; }} .cbi {{ position: absolute; inset: 0; display: grid; place-items: center; }}
+.cbx b {{ font-family: 'Baloo'; font-weight: 800; font-size: 56pt; line-height: 1; color: {BROWN}; letter-spacing: .01em; margin-top: 4mm; }}
+.rib {{ position: relative; height: 10mm; display: grid; place-items: center; font-family: 'Baloo'; font-weight: 800; color: {BROWN}; }} .rib span {{ position: relative; margin-top: -1mm; }}
+.stamp {{ position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: {BROWN}; transform: rotate(10deg); }}
+.stamp b {{ position: relative; font-family: 'Baloo'; font-weight: 800; font-size: 34pt; line-height: .9; color: #e8553e; }} .stamp i {{ position: relative; font-style: normal; font-family: 'Baloo'; font-weight: 800; font-size: 9pt; line-height: 1.05; }}
+.tile {{ position: relative; border-radius: 3mm; border: .5mm solid #fff; box-shadow: 0 .6mm 0 rgba(122,69,24,.18); display: grid; place-items: end center; overflow: hidden; }}
+.tile img {{ width: 92%; height: 92%; object-fit: contain; object-position: center bottom; }}
+.tile.sec-t {{ background: {SEC}; }} .tile .sm {{ position: absolute; inset: 8% 6% 0; background: rgba(255,255,255,.22); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center bottom; mask-position: center bottom; }}
+.tile.sec-t b {{ position: absolute; left: 0; right: 0; top: 22%; text-align: center; font-family: 'Baloo'; font-weight: 800; font-size: 20pt; line-height: 1; color: #f6d27a; }}
+.ic {{ position: absolute; }}
+.bunting {{ position: absolute; left: 6mm; right: 6mm; top: 0; height: 12mm; display: flex; justify-content: space-between; border-top: .6mm solid #b7782f; }}
+.bunting i {{ width: 0; height: 0; border-left: 6mm solid transparent; border-right: 6mm solid transparent; border-top: 10mm solid; }}
 .cbadge span {{ display: inline-block; margin-top: 1.5mm; background: {YEL}; color: {BROWN}; font-family: 'Baloo'; font-weight: 800; font-size: 13pt; padding: 1mm 6mm .6mm; border-radius: 2mm; }}
-.lineup {{ position: absolute; left: 28mm; right: 28mm; top: {top - 104:.2f}mm; height: 34mm; display: flex; justify-content: space-between; align-items: flex-end; }}
+.lineup {{ position: absolute; left: 30mm; right: 30mm; top: {top - 100:.2f}mm; height: 26mm; display: flex; justify-content: space-between; align-items: flex-end; }}
 .lineup img {{ width: 19.5mm; height: 28mm; object-fit: contain; filter: drop-shadow(0 .5mm 0 rgba(122,69,24,.15)); }}
 .lineup .ls {{ position: relative; width: 19.5mm; height: 28mm; background: {SEC}; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center bottom; mask-position: center bottom; }}
 .lineup .ls b {{ position: absolute; left: 0; right: 0; top: 8mm; text-align: center; font-family: 'Baloo'; font-weight: 800; font-size: 18pt; line-height: 1; color: #f6d27a; }}
@@ -136,7 +186,7 @@ def grp(x, y, z, inner): return f'<div class="grp" style="transform:translate3d(
 HERO3 = ''.join(f'<img src="{crop_uri(n)}" style="width:{w}mm;margin:0 -6mm">' for n, w in (('duck', 44), ('fox', 52), ('elephant', 44)))
 def unit_front(i):
     return (f'<div class="uf"><div class="ufp"><div class="ufbow">{bow(30, f"u{i}")}</div><b>BUDOUDOU</b>'
-            f'<span>Peluche surprise · Mystery plush</span><div class="ufh">{HERO3}</div></div></div>')
+            f'<span>Peluche surprise · Mystery plush</span><div class="ufh">{HERO3}</div>{ic(CHERRY, 4, 40, 12, -12)}{ic(FLOWER, 106, 36, 10, 8)}</div></div>')
 _ui = [0]
 def unit(x, z):
     _ui[0] += 1
@@ -145,13 +195,17 @@ def unit(x, z):
                face(BD, BH, 'ging shade', f'rotateY(90deg) translateZ({BW/2}mm)'))
 units = ''.join(unit(-BW + i * BW, D / 2 - BD / 2 - 1.5 - row * BD) for row in (1, 0) for i in range(3))
 
-backdrop = (f'<div class="bd"><div class="bdi">'
+backdrop = (f'<div class="bd"><div class="bdi"><div class="valance"></div>'
+            + ''.join(ic(svg, x, y, s, r) for svg, x, y, s, r in [
+                (CHERRY, 22, 34, 22, -12), (FLOWER, 392, 30, 18, 8), (DAISY, 372, 52, 12, 0), (SPRIG, 8, 58, 18, -24),
+                (FLOWER, 30, 150, 14, -6), (CHERRY, 386, 150, 18, 14), (DAISY, 400, 120, 10, 0), (SPRIG, 402, 176, 16, 30)])
             + ''.join(deco(PAW if k % 2 else STAR, x, y, s, c, r) for k, (x, y, s, c, r) in enumerate(
-                [(30, 30, 9, '#e8b04a', -10), (380, 40, 8, '#f29bb0', 0), (60, 120, 7, '#e8b04a', 14), (350, 130, 10, '#f29bb0', -6),
-                 (200, 18, 7, '#e8b04a', 0), (390, 210, 7, '#e8b04a', 8), (20, 220, 8, '#f29bb0', 0)]))
+                [(70, 24, 8, '#e8b04a', -10), (340, 26, 8, '#f29bb0', 0), (14, 104, 9, '#e8b04a', 14), (404, 96, 8, '#f29bb0', -6),
+                 (200, 14, 7, '#e8b04a', 0), (60, 200, 7, '#e8b04a', 8), (360, 214, 8, '#f29bb0', 0)]))
             + '</div></div>')
 front_wall = (f'<div class="fw"><div class="fwl"><div class="fwbow">{bow(26, "f")}</div>'
-              f'<b>Coffret de 6 peluches surprises</b><i>Box of 6 mystery plushies</i></div></div>')
+              f'<b>Coffret de 6 peluches surprises</b><i>Box of 6 mystery plushies</i></div>'
+              f'{ic(CHERRY, 30, 16, 20, -12)}{ic(FLOWER, 380, 14, 18, 8)}{ic(DAISY, 400, 34, 10)}{ic(SPRIG, 52, 30, 16, 20)}</div>')
 side_art = '<div class="ging" style="position:absolute;inset:0"></div>'
 
 SCENE_CSS = CSS + f'''
@@ -165,6 +219,7 @@ html, body {{ width: 1600px; height: 1500px; background: #efe7da; overflow: hidd
 .kraft {{ background: #eadfc8; }}
 .bd {{ position: absolute; inset: 0; background: {GINGHAM}; }}
 .bdi {{ position: absolute; inset: 0; }}
+.valance {{ position: absolute; left: 0; right: 0; top: 0; height: 13mm; background: radial-gradient(circle at 6mm 0, #fff6df 6mm, transparent 6.3mm) 0 7mm / 12mm 8mm repeat-x, linear-gradient(#fff6df, #fff6df) 0 0 / 100% 7mm no-repeat; }}
 .uf {{ position: absolute; inset: 0; background: {GINGHAM}; }}
 .ufp {{ position: absolute; left: 9mm; right: 9mm; top: 14mm; bottom: 12mm; background: {CREAM}; border-radius: 9mm; border: .6mm dashed #c98a3c; text-align: center; color: {BROWN}; }}
 .ufbow {{ position: absolute; left: 50%; top: -9mm; transform: translateX(-50%); }}
@@ -179,9 +234,23 @@ html, body {{ width: 1600px; height: 1500px; background: #efe7da; overflow: hidd
 .fwl i {{ display: block; font-style: normal; font-family: 'Baloo'; font-weight: 800; font-size: 17pt; line-height: 1.1; opacity: .8; }}
 .shadow {{ position: absolute; left: -700px; top: 40px; width: 1400px; height: 260px; background: radial-gradient(ellipse at center, rgba(90,60,20,.26), transparent 65%); filter: blur(10px); }}
 .lidtop {{ position: absolute; inset: 0; background: {GINGHAM}; }}
-.lidtop .ufp {{ left: 70mm; right: 70mm; top: 26mm; bottom: 26mm; }}
+
 .lidtop .ufp b {{ font-size: 44pt; margin-top: 18mm; }} .lidtop .ufp span {{ font-size: 12pt; padding: 1mm 4mm .5mm; }}
 .flap {{ position: absolute; inset: 0; background: {GINGHAM}; }}
+.fcp {{ position: absolute; left: 8mm; right: 8mm; top: 8mm; bottom: 6mm; background: {CREAM}; border-radius: 10mm; border: .7mm dashed #c98a3c; }}
+.fcl {{ position: absolute; left: 14mm; top: 10mm; width: 150mm; text-align: center; color: {BROWN}; }}
+.fcl .bowtop {{ position: absolute; left: 50%; top: -12mm; transform: translateX(-50%); }}
+.fcl .rib {{ margin: -6mm auto 0; }}
+.fcl p {{ margin-top: 4mm; font-family: 'Baloo'; font-weight: 700; font-size: 10.5pt; line-height: 1.25; }} .fcl p i {{ font-style: normal; opacity: .75; }}
+.fch {{ position: absolute; right: 30mm; bottom: 0; width: 170mm; height: 104mm; }}
+.cushion {{ position: absolute; left: 6mm; right: 6mm; bottom: 4mm; height: 22mm; border-radius: 50%; background: {GINGHAM}; box-shadow: inset 0 -3mm 0 rgba(122,69,24,.12), 0 1.2mm 0 rgba(122,69,24,.18); }}
+.ufh2 {{ position: absolute; left: 0; right: 0; bottom: 12mm; display: flex; justify-content: center; align-items: flex-end; }}
+.ufh2 img {{ filter: drop-shadow(0 1mm 0 rgba(122,69,24,.18)); }}
+.ltp {{ position: absolute; left: 34mm; right: 34mm; top: 12mm; bottom: 12mm; background: {CREAM}; border-radius: 10mm; border: .7mm dashed #c98a3c; text-align: center; color: {BROWN}; }}
+.lth {{ margin-top: 6mm; }} .lth b {{ font-family: 'Baloo'; font-weight: 800; font-size: 18pt; }} .lth i {{ font-style: normal; font-family: 'Baloo'; font-weight: 800; font-size: 18pt; opacity: .75; margin-left: 4mm; }}
+.ltg {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 3mm; margin: 5mm 8mm 0; }}
+.scp {{ position: absolute; left: 10mm; right: 10mm; top: 14mm; bottom: 14mm; background: {CREAM}; border-radius: 10mm; border: .7mm dashed #c98a3c; text-align: center; color: {BROWN}; }}
+.scp p {{ margin-top: 6mm; font-family: 'Baloo'; font-weight: 800; font-size: 11pt; line-height: 1.25; }} .scp p i {{ font-style: normal; opacity: .75; }}
 '''
 open_world = (grp(0, -Hb / 2, -D / 2, face(L, Hb, 'kraft', '')) +
               grp(0, -Hb - (Dl + Hf) / 2, -D / 2 - 3, face(L + 3, Dl + Hf, '', '', backdrop)) +
@@ -198,16 +267,23 @@ def page(world, rot):
 open(os.path.join(HERE, 'display6_gingham_open.html'), 'w').write(page(open_world, 'scale(.5) rotateX(-10deg) rotateY(-22deg) translateY(120mm)'))
 
 # 合上：盖顶 + 前面（前盖板 + 前墙） + 侧面
-lid_top = (f'<div class="lidtop"><div class="ufp"><div class="ufbow">{bow(48, "l")}</div><b>BUDOUDOU</b>'
-           f'<span>Coffret de 6 · Box of 6</span></div></div>')
+lid_top = (f'<div class="lidtop"><div class="ltp"><div class="lth"><b>Collectionne les 17</b><i>Collect all 17</i></div>'
+           f'<div class="ltg">{tiles(REG, 30, 36, ("secret_sheep", "secret_cat", "secret_bunny"))}</div></div>'
+           f'{ic(CHERRY, 14, 12, 20, -10)}{ic(FLOWER, 392, 14, 18, 6)}{ic(SPRIG, 8, 130, 18, -20)}{ic(DAISY, 400, 136, 12)}</div>')
+HERO_CL = "".join(f"<img src='{crop_uri(n)}' style='width:{w}mm;margin:0 -7mm'>" for n, w in (("fox", 56), ("dog", 64), ("piggy", 54)))
 front_closed = (f'<div class="flap" style="height:{Hf}mm;position:absolute;left:0;right:0;top:0">'
-                f'<div class="ufp" style="left:70mm;right:70mm;top:12mm;bottom:8mm;overflow:hidden"><div class="ufbow">{bow(34, "fc")}</div>'
-                f'<b style="font-size:30pt;margin-top:9mm">BUDOUDOU</b><span style="font-size:10pt">Peluches surprises · Mystery plush</span>'
-                f'<div class="ufh" style="top:auto;bottom:5mm">{"".join(f"<img src=\'{crop_uri(n)}\' style=\'width:{w}mm;margin:0 -5mm\'>" for n, w in (("fox", 38), ("dog", 42), ("piggy", 37)))}</div></div></div>'
+                f'<div class="fcp"><div class="fcl">{cloud_badge(150, 56, "<b style=\'font-size:44pt\'>BUDOUDOU</b>", "fc")}<div class="bowtop">{bow(40, "fc")}</div>'
+                f'{ribbon("Peluches surprises · Mystery plush", 130, 11)}<p>Ouvre le couvercle : la boîte devient une scène.<br><i>Open the lid: the box becomes a stage.</i></p></div>'
+                f'<div class="fch"><div class="cushion"></div><div class="ufh2">{HERO_CL}</div></div>'
+                f'<div style="position:absolute;right:44mm;top:6mm">{stamp("6", "surprises<br>surprises", 36)}</div>'
+                f'{ic(CHERRY, 14, 70, 16, -14)}{ic(FLOWER, 198, 8, 12, 0)}{ic(DAISY, 214, 22, 8)}{ic(SPRIG, 236, 78, 14, 24)}</div></div>'
                 f'<div style="position:absolute;left:0;right:0;bottom:0;height:{hf}mm">{front_wall}</div>')
+side_closed = (f'<div class="ging" style="position:absolute;inset:0"><div class="scp"><div class="lth"><b>Éditions secrètes</b><i>Secret editions</i></div>'
+               f'<div class="ltg">{tiles((), 40, 48, ("secret_sheep", "secret_cat", "secret_bunny"))}</div><p>Grand secret 1/68 · secrets 1/34<br><i>Big secret 1/68 · secrets 1/34</i></p></div>'
+               f'{ic(FLOWER, 8, 8, 14)}{ic(CHERRY, 140, 150, 16, 12)}</div>')
 closed_world = grp(0, -Hb / 2, 0,
                    face(L + 3, Dl, '', f'rotateX(90deg) translateZ({Hb/2}mm)', lid_top) +
                    face(L + 3, Hb, '', f'translateZ({Dl/2}mm)', front_closed) +
-                   face(Dl, Hb, 'ging shade', f'rotateY(90deg) translateZ({(L + 3)/2}mm)'))
+                   face(Dl, Hb, 'shade', f'rotateY(90deg) translateZ({(L + 3)/2}mm)', side_closed))
 open(os.path.join(HERE, 'display6_gingham_closed.html'), 'w').write(page(closed_world, 'scale(.62) rotateX(-24deg) rotateY(-30deg) translateY(-20mm)'))
 print('ok')
