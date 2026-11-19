@@ -108,12 +108,12 @@ for p in CC.PLACE:
 REG = ['dog', 'panda', 'siamese', 'husky', 'otter', 'fox', 'penguin', 'teddy', 'redpanda', 'elephant', 'piggy', 'duck', 'bunny', 'monkey']
 FR = {'dog': 'Truffe Blanche', 'panda': 'Sésame', 'siamese': 'Moka', 'husky': 'Earl Grey', 'otter': 'Latté', 'fox': 'Érable', 'penguin': 'Espresso',
       'teddy': 'Cacao', 'redpanda': 'Cannelle', 'elephant': 'Bleuet', 'piggy': 'Fraise', 'duck': 'Citron', 'bunny': 'Pêche', 'monkey': 'Caramel'}
-SECS = [('secret_sheep', '★ 1/68'), ('secret_cat', '1/34'), ('secret_bunny', '1/34')]
+SECS = [('secret_cat', '1/34'), ('secret_sheep', '★ 1/68'), ('secret_bunny', '1/34')]  # 大隐藏放中间
 GOLD, VDARK, VLIGHT = '#f2c25b', '#3f3163', '#c7b6ee'
 SPARK = '<svg viewBox="0 0 20 20"><path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z" fill="#f2c25b"/></svg>'
 def vault(w, h, title=True, fs=1.0):
     """隐藏款单独一格：深紫底 + 金色虚线框 + 三个拱门聚光位，剪影浅紫发光，金色问号，金色概率牌"""
-    nich = ''.join(f'<div class="vn"><div class="va"><div class="vs" style="-webkit-mask-image:url({crop_uri(n)});mask-image:url({crop_uri(n)})"></div>'
+    nich = ''.join(f'<div class="vn{" big" if n == "secret_sheep" else ""}"><div class="va"><div class="vs" style="-webkit-mask-image:url({crop_uri(n)});mask-image:url({crop_uri(n)})"></div>'
                    f'<b style="font-size:{22*fs:.1f}pt">?</b></div><span style="font-size:{7.5*fs:.1f}pt">{o}</span></div>' for n, o in SECS)
     head = (f'<div class="vh" style="font-size:{11*fs:.1f}pt"><i class="sp">{SPARK}</i>Éditions secrètes<i class="sp">{SPARK}</i>'
             f'<small style="font-size:{7.5*fs:.1f}pt">Secret editions · 3</small></div>') if title else ''
@@ -127,7 +127,10 @@ VAULT_CSS = f'''
 .vh small {{ display: block; color: #e9defc; font-weight: 700; opacity: .85; }}
 .vh .sp {{ display: inline-block; width: .8em; height: .8em; margin: 0 1.2mm; vertical-align: .05em; }}
 .vst {{ position: absolute; aspect-ratio: 1; opacity: .9; }} .vst svg, .vh .sp svg {{ display: block; width: 100%; height: 100%; }}
-.vrow {{ flex: 1; display: flex; gap: 2.4mm; min-height: 0; }}
+.vrow {{ flex: 1; display: flex; gap: 2.4mm; min-height: 0; align-items: stretch; }}
+.vn:not(.big) .va {{ margin-top: 12%; }}
+.vn.big {{ flex: 1.3; }} .vn.big .va {{ box-shadow: inset 0 0 0 .7mm {GOLD}, 0 0 2.5mm rgba(242,194,91,.6); background: radial-gradient(75% 60% at 50% 60%, rgba(255,214,120,.7) 0%, rgba(242,194,91,0) 72%), #2c2148; }}
+.vn.big span {{ font-size: 1.15em; }}
 .vn {{ flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; }}
 .va {{ position: relative; flex: 1; width: 100%; border-radius: 50% 50% 2.5mm 2.5mm / 30% 30% 2.5mm 2.5mm; overflow: hidden;
   background: radial-gradient(70% 55% at 50% 62%, rgba(242,194,91,.45) 0%, rgba(242,194,91,0) 70%), #2c2148; box-shadow: inset 0 0 0 .5mm rgba(242,194,91,.7); }}
@@ -150,8 +153,8 @@ CARD_CLIP_SHOW = ','.join(f'{x / CW * 100:.3f}% {(top - max(y, 0)) / CH * 100:.3
 # 沿刀线内侧一圈棕色虚线「缝线」，和单盒的云朵框一样
 stitch_d = 'M' + ' L'.join(f'{x:.2f},{top - y:.2f}' for x, y in pts if y >= 0) + ' Z'
 STITCH = (f'<svg class="stitch" viewBox="0 0 {CW} {CH}" style="width:{CW}mm;height:{CH}mm">'
-          f'<path d="{stitch_d}" fill="none" stroke="{BROWN}" stroke-width="7" stroke-opacity=".0"/>'
-          f'<path d="{stitch_d}" fill="none" stroke="#c98a3c" stroke-width="3.2" stroke-dasharray="3.4 2.4" transform="translate(0 0)" vector-effect="non-scaling-stroke"/></svg>')
+          f'<path d="{stitch_d}" fill="none" stroke="{BROWN}" stroke-width="9" vector-effect="non-scaling-stroke"/>'
+          f'<path d="{stitch_d}" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="7 5" transform="translate(0 0)" vector-effect="non-scaling-stroke" opacity=".95"/></svg>')
 CARD_INNER = f'''
   {back_puffs}{figs}{front}
   <div class="stage"><div class="bunting">{BUNTING}</div><div class="cast">{cast(22.2, 33, 6.2, False)}<div class="vwrap">{vault(76, 41, False, .62)}</div></div>
@@ -167,8 +170,8 @@ GINGHAM = ('repeating-linear-gradient(0deg, rgba(240,176,52,.42) 0 5mm, transpar
 SCALLOP = f'radial-gradient(circle at 4mm 0, transparent 2.6mm, {CREAM} 2.8mm) 0 0 / 8mm 100% repeat-x'
 CSS = f'''{fonts}{VAULT_CSS}
 * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-.cardart {{ position: absolute; width: {CW}mm; height: {CH}mm; overflow: hidden; background: #fffaf0; }}
-.cardart i.cl {{ position: absolute; border-radius: 50%; display: block; background: #fffaf0; }}
+.cardart {{ position: absolute; width: {CW}mm; height: {CH}mm; overflow: hidden; background: radial-gradient(circle, rgba(255,255,255,.95) 1.3mm, transparent 1.45mm) 0 0 / 9mm 9mm, radial-gradient(circle, rgba(255,255,255,.95) 1.3mm, transparent 1.45mm) 4.5mm 4.5mm / 9mm 9mm, #f9d3dc; }}
+.cardart i.cl {{ position: absolute; border-radius: 50%; display: block; background: transparent; }}
 .fig {{ position: absolute; filter: drop-shadow(0 1.2mm 0 rgba(122,69,24,.16)); }}
 .sec {{ position: absolute; background: {SEC}; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }}
 .q {{ position: absolute; text-align: center; font-family: 'Baloo'; font-weight: 800; font-size: 76pt; line-height: 1; color: #f6d27a; }}
@@ -205,7 +208,7 @@ CSS = f'''{fonts}{VAULT_CSS}
 .cs .sm {{ position: relative; width: 100%; background: {SEC}; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center bottom; mask-position: center bottom; }}
 .cs .sm b {{ position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-family: 'Baloo'; font-weight: 800; line-height: 1; color: #f6d27a; }}
 .cs figcaption {{ background: {SEC}; color: #fff; }}
-.ctext {{ position: absolute; left: 0; right: 0; top: {top - 96:.2f}mm; text-align: center; color: {BROWN}; font-family: 'Baloo'; font-weight: 800; font-size: 14pt; line-height: 1.15; }}
+.ctext {{ position: absolute; left: 50%; transform: translateX(-50%); top: {top - 96:.2f}mm; text-align: center; color: {BROWN}; font-family: 'Baloo'; font-weight: 800; font-size: 15pt; line-height: 1.15; background: {CREAM}; border: .7mm solid {BROWN}; border-radius: 8mm; padding: 2.4mm 9mm 2mm; white-space: nowrap; box-shadow: 0 1.2mm 0 rgba(122,69,24,.25); }}
 .ctext b {{ display: block; }} .ctext i {{ display: block; font-style: normal; opacity: .8; }}
 .deco {{ position: absolute; }} .deco svg {{ width: 100%; height: 100%; fill: currentColor; display: block; }}
 .inset-stitch {{ position: absolute; inset: 0; pointer-events: none; }} .inset-stitch svg {{ position: absolute; left: 0; top: 0; overflow: visible; }}
