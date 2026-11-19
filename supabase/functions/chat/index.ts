@@ -14,7 +14,7 @@ const CORS: Record<string, string> = {
 };
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") || "claude-haiku-5-5";
 const PREMIUM_MODEL = Deno.env.get("PREMIUM_MODEL") || "claude-sonnet-5-5";
-const HISTORY = 16; // 带上最近几句对话，让它记得刚才聊了什么
+const HISTORY = 10; // 带上最近几句对话，让它记得刚才聊了什么（越多越贵）
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -80,11 +80,14 @@ Deno.serve(async (req) => {
 
   try {
     const client = new Anthropic(); // 从 ANTHROPIC_API_KEY 读 key
+    const model = premium ? PREMIUM_MODEL : CHAT_MODEL;
     const params = {
-      model: premium ? PREMIUM_MODEL : CHAT_MODEL,
+      model,
       max_tokens: 1024,
       cache_control: { type: "ephemeral" as const },
       output_config: { effort: "low" as const },
+      // 省钱：Haiku 聊天不需要「先想再说」，关掉思考，少花输出 token、回得更快（Sonnet 5.5 不能这样关，保持默认）
+      ...(model.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
       system: systemPrompt({ doll: take.doll, stars: take.stars, love: take.love, pet: take.pet, me: take.me, since: take.since }, lang, "chat"),
       messages,
     };
