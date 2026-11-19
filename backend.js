@@ -122,9 +122,12 @@
           if (!r.error) return r.data && r.data.status ? r.data : { status: 'off' };
           var ctx = r.error.context;
           // 函数还没部署（404）之类：当作「还没开通」
-          if (ctx && typeof ctx.json === 'function') return ctx.json().then(function (d) { return d && d.status ? d : { status: 'off' }; }, function () { return { status: 'error' }; });
-          return { status: 'error' };
-        }, function () { return { status: 'error' }; });
+          if (ctx && typeof ctx.json === 'function') {
+            var code = ctx.status;
+            return ctx.json().then(function (d) { return d && d.status ? d : { status: 'off', detail: 'http ' + code + ' ' + JSON.stringify(d).slice(0, 120) }; }, function () { return { status: 'error', detail: 'http ' + code }; });
+          }
+          return { status: 'error', detail: 'network: ' + String(r.error.message || r.error).slice(0, 120) };
+        }, function (e) { return { status: 'error', detail: 'network: ' + String(e && e.message || e).slice(0, 120) }; });
       },
       letters: function () {
         return client.from('letters').select('id, code, month, content, created_at, read_at').order('id', { ascending: false }).limit(24)

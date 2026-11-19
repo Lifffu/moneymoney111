@@ -957,3 +957,4 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .app-note { font-size: 12px !important; }
 .app-later { font-size: 13px; color: var(--ink-soft); }
 .app-done { color: var(--ink) !important; font-weight: 700; }
+.cb-detail { display: block; margin-top: 4px; font-size: 11px; color: #9aa1b8; word-break: break-all; }

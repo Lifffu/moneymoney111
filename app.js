@@ -1825,7 +1825,9 @@
         var st = r && r.status;
         if (st === 'ok') { bubble('assistant', r.reply); setLeft(r); return; }
         if (st === 'limit') { bubble('assistant', t('chatLimit')); setLeft({ left: 0 }); return; }
-        bubble('assistant', st === 'off' ? t('chatOff') : t('chatErr'), 'cb-sys');
+        var sys = bubble('assistant', st === 'off' ? t('chatOff') : t('chatErr'), 'cb-sys');
+        // 出错原因（小字）：方便店主截图排查
+        if (r && r.detail) { var dt = document.createElement('small'); dt.className = 'cb-detail'; dt.textContent = r.detail; sys.appendChild(dt); }
         if (st !== 'off') input.value = text;
       }, function () { typing.remove(); busy = false; input.value = text; bubble('assistant', t('chatErr'), 'cb-sys'); });
     });

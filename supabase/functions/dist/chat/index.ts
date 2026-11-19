@@ -1481,9 +1481,9 @@ ${task === "chat"
 
 // ---------- 函数本体 ----------
 
-const CORS = {
+const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") || "claude-haiku-5-5";
@@ -1519,7 +1519,10 @@ function softLine(doll: string, lang: "zh" | "en" | "fr"): string {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  // 浏览器先问「能不能带这些请求头」：问什么就答应什么，免得 supabase-js 升级加了新请求头就被拦
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: { ...CORS, "Access-Control-Allow-Headers": req.headers.get("Access-Control-Request-Headers") || CORS["Access-Control-Allow-Headers"] } });
+  }
   if (req.method !== "POST") return json({ status: "bad_method" }, 405);
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ status: "off" });
 
@@ -1536,7 +1539,12 @@ Deno.serve(async (req) => {
 
   // 扣一句额度（数据库里检查：是不是你的、星级够不够、今天还剩几句）
   const { data: take, error } = await admin.rpc("chat_take", { p_uid: user.id, p_code: String(body.code ?? "") });
-  if (error || !take) { console.error("chat_take", error); return json({ status: "error" }, 500); }
+  if (error || !take) {
+    console.error("chat_take", error);
+    // detail 只给主人自己看，方便排查（比如：数据库还没跑 upgrade-05）
+    return json({ status: "error", detail: "db: " + String(error?.message ?? "no data").slice(0, 160) }, 500);
+  }
+  if (!take.status) return json({ status: "error", detail: "db: chat_take returned " + JSON.stringify(take).slice(0, 80) }, 500);
   if (take.status !== "ok") return json(take);
 
   const { data: rows } = await admin.from("chat_messages").select("role, content")
@@ -1574,8 +1582,9 @@ Deno.serve(async (req) => {
     ]);
     return json({ status: "ok", reply, left: take.left, unlimited: !!take.unlimited });
   } catch (e) {
-    console.error("chat failed", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
+    const detail = e instanceof Anthropic.APIError ? `ai ${e.status}: ${e.message}` : "ai: " + String(e);
+    console.error("chat failed", detail);
     await admin.rpc("chat_refund", { p_code: take.code });
-    return json({ status: "error" }, 502);
+    return json({ status: "error", detail: detail.slice(0, 200) }, 502);
   }
 });
