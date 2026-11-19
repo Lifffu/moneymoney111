@@ -978,3 +978,12 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .chat-topup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: #fff8e6; border-top: 1px solid #f2e2b8; }
 .chat-topup p { margin: 0; flex: 1 1 100%; font-size: 13px; color: var(--ink); line-height: 1.5; }
 .chat-topup small { font-size: 12px; color: var(--ink-soft); }
+
+/* 删除账号 */
+.link-danger { color: #c4473a; }
+.del-ov .ov-box { max-width: 420px; padding: 22px; }
+.del-title { margin: 0 0 8px; }
+.del-body { color: var(--ink-soft); line-height: 1.5; }
+.del-msg { color: #c4473a; min-height: 1.2em; font-weight: 700; }
+.del-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.btn-danger { background: #c4473a; color: #fff; border-color: #c4473a; }

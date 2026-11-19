@@ -71,6 +71,14 @@
         });
       },
       signOut: function () { return client.auth.signOut(); },
+      // 删除账号（App Store / Google Play 要求）：服务器上删账号 + 放回所有卡，然后本机退出
+      deleteAccount: function () {
+        return client.rpc('delete_my_account').then(function (r) {
+          if (r.error) throw r.error;
+          if (!r.data || r.data.status !== 'deleted') throw new Error((r.data && r.data.status) || 'delete_failed');
+          return client.auth.signOut({ scope: 'local' }).then(function () { return r.data; }, function () { return r.data; });
+        });
+      },
       // 忘记密码：发重设邮件；点邮件里的链接回到网站后，会收到 PASSWORD_RECOVERY 事件
       resetPassword: function (email, redirectTo) {
         return client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (r) { if (r.error) throw r.error; });
@@ -277,6 +285,16 @@
         return Promise.resolve(user(db));
       },
       signOut: function () { var db = load(); db.session = null; save(db); emit(null); return Promise.resolve(); },
+      deleteAccount: function () {
+        var db = load(), me = db.session, n = 0;
+        if (!me) return fail('not_signed_in');
+        Object.keys(db.cards).forEach(function (k) { if (db.cards[k].by === me) { delete db.cards[k]; n++; } });
+        if (db.wallets) delete db.wallets[me];
+        if (db.letters) db.letters = db.letters.filter(function (l) { return l.by !== me; });
+        delete db.users[me]; db.session = null;
+        save(db); emit(null);
+        return Promise.resolve({ status: 'deleted', cards: n });
+      },
       resetPassword: function (email) {
         var db = load(); db.resetFor = String(email).trim().toLowerCase(); save(db); return Promise.resolve();
       },

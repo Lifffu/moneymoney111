@@ -1763,6 +1763,27 @@
     if (a === 'later') { try { localStorage.setItem(APP_HIDE, String(Date.now() + 14 * 86400000)); } catch (err) { /* ignore */ } $('#app-card').hidden = true; }
   }
 
+  /* ---------- 删除账号（商店要求 App 里能自己删） ---------- */
+  function openDeleteAccount() {
+    var ov = overlay('del-ov',
+      '<h3 class="del-title">' + esc(t('delTitle')) + '</h3><p class="del-body">' + esc(t('delBody')) + '</p>' +
+      '<p class="del-msg" aria-live="polite"></p>' +
+      '<div class="del-actions"><button class="btn" type="button" data-ov-close>' + esc(t('delNo')) + '</button>' +
+      '<button class="btn btn-danger" type="button" data-del-yes>' + esc(t('delYes')) + '</button></div>');
+    var yes = ov.querySelector('[data-del-yes]');
+    yes.addEventListener('click', function () {
+      yes.disabled = true;
+      state.api.deleteAccount().then(function () {
+        ov.close(); toast(t('delDone'));
+        try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* ignore */ }
+        location.hash = '#home';
+      }, function (err) {
+        yes.disabled = false;
+        ov.querySelector('.del-msg').textContent = t('delFail') + (err && err.message ? ' (' + err.message + ')' : '');
+      });
+    });
+  }
+
   /* ---------- AI 聊天 ---------- */
   function overlay(cls, html) {
     var ov = document.createElement('div');
@@ -2092,6 +2113,7 @@
       renderAuthTexts();
     });
     $('#btn-signout').addEventListener('click', function () { state.api.signOut(); });
+    $('#btn-delacct').addEventListener('click', openDeleteAccount);
     $('#code-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var v = $('#code-input').value;
