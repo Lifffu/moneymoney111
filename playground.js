@@ -11,7 +11,7 @@
   var B, park, actorsEl, fxEl, trayEl, msgEl, selEl, skyEl, farEl, groundEl, weatherEl, lightEl;
   var W = 0, H = 0, GT = 0, GB = 0, SIZE = 100;
   var actors = [], balls = [], foods = [], bubbles = [], kite = null, pods = [], decor = [];
-  var running = false, lastT = 0, raf = 0, sel = null, night = false, theme = 'studio', visitor = false, pointerX = null;
+  var running = false, patronTold = false, lastT = 0, raf = 0, sel = null, night = false, theme = 'studio', visitor = false, pointerX = null;
   var parX = 0, parY = 0, tgtX = 0, tgtY = 0;
   // 访客：只有一只来串门，待一会儿就回家；空台子上是还没拥有的剪影
   var visit = null, ghosts = [], VISIT_SECONDS = 45;
@@ -96,6 +96,8 @@
     beach:  { wall: ['#e5f5fb', '#cbeaf5'], floor: ['#f6e7c9', '#ead1a5'], pods: ['#bfe6f2', '#ffe0b8', '#ffffff', '#ffd3dc'], arch: '#a8dbee', sphere: '#ffe7a3' },
     snow:   { wall: ['#f5f9ff', '#e2edfa'], floor: ['#f8fbff', '#e3ecf7'], pods: ['#ffffff', '#dbe9fb', '#efe7ff', '#e6f3ff'], arch: '#d6e5f7', sphere: '#ffffff', weather: 'snow' },
     sakura: { wall: ['#fff2f6', '#fcdfe8'], floor: ['#fbe4eb', '#f3cfdb'], pods: ['#ffffff', '#ffc9d8', '#fff0b8', '#f1dcf5'], arch: '#ffc3d4', sphere: '#ffffff', weather: 'petal' },
+    // 宫殿：只有 3★ 隐藏款的主人能用（大理石地面、金色）
+    palace: { wall: ['#f8f0e1', '#eadbbd'], floor: ['#f3ebdd', '#ddcdb2'], pods: ['#fff8e6', '#f2dca6', '#ffffff', '#eadcf3'], arch: '#e3c47a', sphere: '#f2c94c' },
     stars:  { wall: ['#2b3566', '#1b2348'], floor: ['#2c3662', '#212a51'], pods: ['#3e4b88', '#4d4080', '#2f5b7c', '#5b4b8c'], arch: '#35417c', sphere: '#ffd84d', dark: 1 }
   };
   // 展台：圆台 cyl / 方台 box。r、rd 是占地的半宽、半深，h 是高度
@@ -550,7 +552,11 @@
     if (visitor || !a.code || !B.state.user || !B.state.api.play) return;
     var now = Date.now(); if (now - a.lastPlay < 3500) return; a.lastPlay = now;
     B.state.api.play(a.code).then(function (r) {
-      if (r && r.status === 'ok') { a.card.love = r.love; hearts(a, 4); if (sel === a) renderSel(); }
+      if (r && r.status === 'ok') {
+        a.card.love = r.love; hearts(a, r.gained > 2 ? 6 : 4); if (sel === a) renderSel();
+        // 贵人效应：第一次触发时提示一下，同时让隐藏款「看过来」
+        if (r.gained > 2 && !patronTold) { patronTold = true; toast(t('patronOn'), 3200); actors.filter(isSecret).forEach(function (s) { s.face = s.x < a.x ? 1 : -1; hearts(s, 3, 'i-star'); }); }
+      }
       else if (r && r.status === 'tired' && !a.toldTired) { a.toldTired = true; say(a, t('playTired')); }
     }, function () { /* ignore */ });
   }
@@ -669,7 +675,7 @@
     selEl.hidden = false;
     selEl.innerHTML = '<div class="sel-main"><b>' + B.esc(c.pet_name || B.L(d.name)) + '</b> ' + B.starTag(c.stars || 1) +
       (visitor ? '' : '<span class="sel-love">' + B.esc(t('loveLv', { lv: li.lv })) + '</span>') +
-      (visitor || !sel.code ? '' : '<button class="link-btn" data-sel-more>' + B.esc(t('morePanel')) + '</button>') + '</div>' +
+      (visitor || !sel.code ? '' : (B.canChat(sel.id, c.stars || 1) ? '<button class="link-btn sel-chat" data-sel-chat>' + B.esc(t('actChat')) + '</button>' : '') + '<button class="link-btn" data-sel-more>' + B.esc(t('morePanel')) + '</button>') + '</div>' +
       '<div class="sel-traits"><span>' + B.esc(t('likesLabel')) + ' ' + B.esc(likesTxt) + '</span>' + (noTxt ? '<span>' + B.esc(t('dislikesLabel')) + ' ' + B.esc(noTxt) + '</span>' : '') +
       '<span class="quirk">' + B.esc(t('quirkLabel')) + ' ' + B.esc(visitor ? t('quirkHidden') : t('q_' + sel.quirk)) + '</span></div>' +
       (visitor ? '<button class="btn btn-buy mini sel-take" data-cta="buy">' + B.esc(t('takeHome')) + '</button>' : '');
@@ -1025,14 +1031,21 @@
     if (!park.dataset.bound) {
       park.dataset.bound = '1'; bindTray();
       window.addEventListener('resize', function () { if (running) { measure(); layoutScene(); } });
-      selEl.addEventListener('click', function (e) { if (e.target.closest('[data-sel-more]') && sel) B.openSheet(sel.id, sel.code); });
+      selEl.addEventListener('click', function (e) {
+        if (e.target.closest('[data-sel-more]') && sel) B.openSheet(sel.id, sel.code);
+        if (e.target.closest('[data-sel-chat]') && sel) {
+          var who = sel, ov = B.openChat(who.card);
+          // 聊天时它在乐园里「竖起耳朵」：不乱跑
+          who.mode = 'idle'; who.t = 999; ov.onClose = function () { who.t = rand(.5, 1.5); };
+        }
+      });
       msgEl.addEventListener('click', function (e) { var b = e.target.closest('[data-buy-toy]'); if (b) { msgEl.classList.remove('on'); buyToy(b.getAttribute('data-buy-toy')); } });
       park.addEventListener('click', function (e) {
         var c = e.target.closest('[data-cta]'); if (!c) return;
         if (c.getAttribute('data-cta') === 'buy') { if (B.openBuy) B.openBuy('box'); }
         else if (c.getAttribute('data-cta') === 'again') { $('#park-cta').hidden = true; populate(); layoutScene(); renderTray(); }
       });
-      park.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pa') && sel) { sel.el.classList.remove('sel'); sel = null; selEl.hidden = true; } });
+      park.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pa') && !selEl.contains(e.target) && sel) { sel.el.classList.remove('sel'); sel = null; selEl.hidden = true; } });
       park.addEventListener('pointermove', function (e) { var q = parkXY(e); pointerX = q.X; tgtX = clamp(q.X / W * 2 - 1, -1, 1); tgtY = clamp(q.Y / H * 2 - 1, -1, 1); });
       park.addEventListener('pointerdown', function () { ac(); }, true);
       window.addEventListener('deviceorientation', function (e) { if (!running || e.gamma == null) return; tgtX = clamp(e.gamma / 25, -1, 1); tgtY = clamp((e.beta - 45) / 30, -1, 1); });

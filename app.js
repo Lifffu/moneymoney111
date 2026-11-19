@@ -77,6 +77,7 @@
     if (state.page === 'result' && state.currentDoll) renderResult(state.currentDoll, state.scores, true);
     if (state.page === 'collection') renderCollection();
     renderTapTexts();
+    if (state.user && state.api && state.api.setLang) state.api.setLang(lang);
   }
 
   // 刷新所有固定文字
@@ -686,6 +687,7 @@
     if (state.page === 'collection') refreshCollection();
     // 刚登录且有待激活的卡：自动激活
     if (u && !was && getPending()) activateCode(getPending());
+    if (u && !was && state.api.setLang) state.api.setLang(state.lang);
   }
 
   /* ---------------- 图鉴 ---------------- */
@@ -1295,6 +1297,7 @@
     var cb = $('#btn-checkin');
     cb.disabled = !g.can_checkin;
     cb.textContent = g.can_checkin ? t('checkin', { n: window.GAME_RULES.checkin }) : t('checkedIn');
+    renderLetterBtn();
   }
   function setPoints(n, delta) {
     if (!state.game || n == null) return;
@@ -1348,6 +1351,7 @@
     }
     if (canName(id, st) && state.api.nameCard) html += '<button class="act" data-act="name"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>' + esc(t('actName')) + '</span></button>';
     if (game) html += '<button class="act' + (canChat(id, st) ? '' : ' locked') + '" data-act="chat"><svg class="ico" aria-hidden="true"><use href="#' + (canChat(id, st) ? 'i-cloud' : 'i-lock') + '"/></svg><span>' + esc(t('actChat')) + '</span></button>';
+    if (sec) html += '<button class="act act-gold" data-act="cert"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>' + esc(t('actCert')) + '</span></button>';
     html += '<button class="act" data-act="preview"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>' + esc(t('actPreview')) + '</span></button>';
     if (game && !sec) html += '<button class="act act-danger" data-act="shred"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span>' + esc(t('actShred')) + '</span></button>';
     html += '</div><div class="sheet-picker" id="sheet-picker"></div>';
@@ -1402,7 +1406,7 @@
         '<button class="btn btn-primary" type="submit">' + esc(t('nameSave')) + '</button><p class="tap-name-note">' + esc(t('nameNote')) + '</p></form>';
     } else if (kind === 'chat') {
       var st = cur.stars || 1;
-      h = '<p class="picker-note">' + esc(canChat(cur.doll_id, st) ? t('chatSoon', { name: cur.pet_name || L(d.name) }) : t('chatLocked', { need: '2★' })) + '</p>';
+      h = '<p class="picker-note">' + esc(t('chatLocked', { need: '2★' })) + '</p>';
     } else if (kind === 'shred') {
       var gain = window.GAME_RULES.shred[cur.stars || 1];
       h = '<p class="picker-note">' + esc(t('shredConfirm', { s: cur.stars || 1, name: L(d.name), p: gain })) + '</p>' +
@@ -1434,6 +1438,8 @@
       var a = el.getAttribute('data-act');
       if (a === 'preview') { $('#modal-sheet').hidden = true; showTap(cur.doll_id, 'preview', { code: cur.code }); return; }
       if (a === 'play') { $('#modal-sheet').hidden = true; openPlay(); return; }
+      if (a === 'chat' && canChat(cur.doll_id, cur.stars || 1)) { openChat(cur); return; }
+      if (a === 'cert') { openCert(cur); return; }
       if (s.picker === a) { s.picker = null; $('#sheet-picker').innerHTML = ''; el.classList.remove('on'); return; }
       renderPicker(a); return;
     }
@@ -1694,6 +1700,159 @@
   }
 
   /* ---------- 乐园（playground.js） ---------- */
+
+  /* ---------- AI 聊天 ---------- */
+  function overlay(cls, html) {
+    var ov = document.createElement('div');
+    ov.className = 'ov ' + cls; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = '<div class="ov-mask" data-ov-close></div><div class="ov-box">' + html + '</div>';
+    document.body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add('on'); });
+    function close() {
+      if (!ov.parentNode) return;
+      document.removeEventListener('keydown', onKey);
+      ov.classList.remove('on'); setTimeout(function () { ov.remove(); }, 250);
+      if (ov.onClose) ov.onClose();
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    ov.addEventListener('click', function (e) { if (e.target.closest('[data-ov-close]')) close(); });
+    ov.close = close;
+    return ov;
+  }
+  function chatName(card) { return card.pet_name || L(ALL[card.doll_id].name); }
+  function openChat(card) {
+    var d = ALL[card.doll_id], st = card.stars || 1, name = chatName(card);
+    var ov = overlay('chat-ov' + (SECRETS[card.doll_id] ? ' chat-secret' : ''),
+      '<header class="chat-head"><button class="chat-x" data-ov-close aria-label="' + esc(t('chatClose')) + '"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+        '<span class="chat-ava" style="--doll-soft:' + d.color + '">' + dollImg(d, 'chat-ava-img') + '</span>' +
+        '<div class="chat-who"><b>' + esc(name) + ' ' + starTag(st) + '</b><small id="chat-left"></small></div></header>' +
+      '<div class="chat-list" id="chat-list" aria-live="polite"></div>' +
+      '<form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-input" maxlength="500" placeholder="' + esc(t('chatPh')) + '" enterkeyhint="send" />' +
+        '<button class="chat-send" type="submit" aria-label="' + esc(t('chatSend')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-7z" fill="currentColor"/></svg></button></form>' +
+      '<p class="chat-note">' + esc(t('chatNote')) + '</p>');
+    var list = ov.querySelector('#chat-list'), form = ov.querySelector('#chat-form'), input = ov.querySelector('#chat-input'), leftEl = ov.querySelector('#chat-left');
+    var busy = false;
+    function bubble(role, text, extra) {
+      var b = document.createElement('div');
+      b.className = 'cb ' + (role === 'user' ? 'cb-me' : 'cb-it') + (extra ? ' ' + extra : '');
+      b.textContent = text;
+      list.appendChild(b); list.scrollTop = list.scrollHeight;
+      return b;
+    }
+    function setLeft(r) {
+      if (!r || r.left == null) return;
+      leftEl.textContent = r.unlimited ? t('chatUnlimited') : t('chatLeft', { n: r.left });
+      if (!r.unlimited && r.left <= 0) { input.disabled = true; input.placeholder = t('chatLimit'); }
+    }
+    state.api.chatStatus(card.code).then(setLeft, function () { /* ignore */ });
+    state.api.chatHistory(card.code).then(function (rows) {
+      if (!rows.length) {
+        var P = persona(card.doll_id).say, hi = P.mine || P.hi || [];
+        if (typeof hi === 'string') hi = [hi];
+        bubble('assistant', hi[Math.floor(Math.random() * hi.length)] || '…');
+      }
+      rows.forEach(function (m) { bubble(m.role, m.content); });
+    }, function () { /* ignore */ });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim(); if (!text || busy) return;
+      busy = true; input.value = ''; bubble('user', text);
+      var typing = bubble('assistant', '', 'cb-typing'); typing.innerHTML = '<i></i><i></i><i></i>';
+      state.api.chat(card.code, text, state.lang).then(function (r) {
+        typing.remove(); busy = false;
+        var st = r && r.status;
+        if (st === 'ok') { bubble('assistant', r.reply); setLeft(r); return; }
+        if (st === 'limit') { bubble('assistant', t('chatLimit')); setLeft({ left: 0 }); return; }
+        bubble('assistant', st === 'off' ? t('chatOff') : t('chatErr'), 'cb-sys');
+        if (st !== 'off') input.value = text;
+      }, function () { typing.remove(); busy = false; input.value = text; bubble('assistant', t('chatErr'), 'cb-sys'); });
+    });
+    setTimeout(function () { if (!('ontouchstart' in window)) input.focus(); }, 300);
+    return ov;
+  }
+
+  /* ---------- 来信 ---------- */
+  function renderLetterBtn() {
+    var g = state.game, b = $('#btn-letters'); if (!b) return;
+    b.hidden = !g || !(state.cards || []).some(function (c) { return rowState(c) === 'active' && SECRETS[c.doll_id] && (c.stars || 1) >= 2; }) && !g.letters;
+    b.classList.toggle('has-new', !!(g && g.letters));
+    b.setAttribute('data-n', g && g.letters ? g.letters : '');
+  }
+  function openLetters() {
+    var ov = overlay('letters-ov', '<button class="chat-x" data-ov-close aria-label="' + esc(t('chatClose')) + '"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button><div class="letters" id="letters-list"><p class="letters-empty">…</p></div>');
+    state.api.letters().then(function (rows) {
+      var box = ov.querySelector('#letters-list');
+      if (!rows.length) { box.innerHTML = '<p class="letters-empty">' + esc(t('letterNone')) + '</p>'; return; }
+      box.innerHTML = rows.map(function (l) {
+        var c = (state.cards || []).filter(function (x) { return x.code === l.code; })[0] || {}, d = ALL[c.doll_id] || ALL.secret_sheep;
+        var name = c.pet_name || L(d.name);
+        return '<article class="letter' + (l.read_at ? '' : ' unread') + '" data-letter="' + l.id + '">' +
+          '<header><span class="chat-ava" style="--doll-soft:' + d.color + '">' + dollImg(d, 'chat-ava-img') + '</span><div><b>' + esc(t('letterTitle', { name: name })) + '</b><small>' + esc(l.month) + '</small></div></header>' +
+          String(l.content).split(/\n+/).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</article>';
+      }).join('');
+      rows.forEach(function (l) { if (!l.read_at) state.api.readLetter(l.id); });
+      if (state.game) { state.game.letters = 0; renderLetterBtn(); }
+    });
+  }
+
+  /* ---------- 收藏证书（隐藏款） ---------- */
+  function loadImage(src) {
+    return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
+  }
+  function drawCert(card, no) {
+    var d = ALL[card.doll_id], W = 1080, H = 1440, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fbf6ec'); bg.addColorStop(1, '#f1e6d2'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(46, 46, W - 92, H - 92);
+    g.lineWidth = 2; g.strokeRect(66, 66, W - 132, H - 132);
+    var font = function (w, sz) { return w + ' ' + sz + 'px "Nunito","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'; };
+    g.textAlign = 'center'; g.fillStyle = '#9c7a2e';
+    g.font = font(800, 30); g.fillText('BUDOUDOU · ' + t('certSeason').toUpperCase(), W / 2, 150);
+    g.fillStyle = '#1f2a48'; g.font = font(800, 64); g.fillText(t('certTitle'), W / 2, 240);
+    return Promise.all([loadImage('images/cutouts-realistic/' + card.doll_id + '.webp'), loadImage(d.img)]).then(function (ims) {
+      var im = ims[0] || ims[1];
+      var halo = g.createRadialGradient(W / 2, 620, 20, W / 2, 620, 330); halo.addColorStop(0, 'rgba(255,225,150,.75)'); halo.addColorStop(1, 'rgba(255,225,150,0)');
+      g.fillStyle = halo; g.beginPath(); g.arc(W / 2, 620, 340, 0, Math.PI * 2); g.fill();
+      if (im) { var sz = 520, r = Math.min(sz / im.width, sz / im.height); g.drawImage(im, W / 2 - im.width * r / 2, 620 - im.height * r / 2, im.width * r, im.height * r); }
+      g.fillStyle = '#9c7a2e'; g.font = font(800, 30); g.fillText('★ ' + t('certSecret').toUpperCase() + ' ★', W / 2, 955);
+      g.fillStyle = '#1f2a48'; g.font = font(800, 76); g.fillText(card.pet_name || L(d.name), W / 2, 1045);
+      g.fillStyle = '#5b6380'; g.font = font(700, 34); g.fillText((card.pet_name ? L(d.name) + ' · ' : '') + L(d.title), W / 2, 1100);
+      g.strokeStyle = 'rgba(156,122,46,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(200, 1150); g.lineTo(W - 200, 1150); g.stroke();
+      var date = card.activated_at ? new Date(card.activated_at) : new Date();
+      var ds; try { ds = new Intl.DateTimeFormat(LOCALES[state.lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date); } catch (e) { ds = date.toISOString().slice(0, 10); }
+      var rows = [[t('serialBadge', { no: no || '—' }), ''], [t('certFound'), ds]];
+      if (card.owner_name) rows.push([t('certOwner'), card.owner_name]);
+      g.font = font(700, 36); g.fillStyle = '#1f2a48';
+      rows.forEach(function (r, i) { g.fillText(r[1] ? r[0] + ' · ' + r[1] : r[0], W / 2, 1215 + i * 54); });
+      g.fillStyle = '#9c7a2e'; g.font = font(800, 26); g.fillText('budoudou.ca', W / 2, H - 100);
+      return cv;
+    });
+  }
+  function openCert(card) {
+    var ov = overlay('cert-ov', '<button class="chat-x" data-ov-close aria-label="' + esc(t('chatClose')) + '"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+      '<div class="cert-wrap" id="cert-wrap"><div class="cert-loading"></div></div>' +
+      '<div class="cert-actions"><a class="btn btn-buy" id="cert-save" download="budoudou-certificate.png">' + esc(t('certSave')) + '</a>' +
+      (navigator.share ? '<button class="btn btn-ghost" id="cert-share" type="button">' + esc(t('certShare')) + '</button>' : '') + '</div>' +
+      '<p class="cert-note">' + esc(t('certNote')) + '</p>');
+    var noP = state.api.cardStatus ? state.api.cardStatus(card.code).then(function (r) { return r && r.no; }, function () { return null; }) : Promise.resolve(null);
+    noP.then(function (no) { return drawCert(card, no); }).then(function (cv) {
+      var url = cv.toDataURL('image/png'), img = new Image();
+      img.src = url; img.alt = t('certTitle'); img.className = 'cert-img';
+      var wrap = ov.querySelector('#cert-wrap'); wrap.innerHTML = ''; wrap.appendChild(img);
+      ov.querySelector('#cert-save').href = url;
+      var sh = ov.querySelector('#cert-share');
+      if (sh) sh.addEventListener('click', function () {
+        cv.toBlob(function (blob) {
+          var f = new File([blob], 'budoudou-certificate.png', { type: 'image/png' });
+          var data = { files: [f], title: t('certTitle') };
+          if (navigator.canShare && !navigator.canShare(data)) data = { title: t('certTitle'), url: location.origin };
+          navigator.share(data).catch(function () { /* 用户取消 */ });
+        });
+      });
+    });
+  }
+
   function openPlay() {
     show('play');
     var go = function () { if (state.page === 'play' && window.Playground) window.Playground.start(); };
@@ -1702,7 +1861,8 @@
   window.BDD = {
     t: t, L: L, esc: esc, state: state, persona: persona, mergeCeremony: mergeCeremony, ALL: ALL, DOLLS: DOLLS, SECRETS: SECRETS,
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
-    shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast
+    shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast,
+    openChat: openChat, canChat: canChat, myCards: myCards
   };
 
   /* ---------------- 事件绑定 ---------------- */
@@ -1846,6 +2006,7 @@
     $$('.lang-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { setLang(btn.getAttribute('data-lang')); });
     });
+    $('#btn-letters').addEventListener('click', openLetters);
 
     document.addEventListener('click', function (e) {
       var buy = e.target.closest('[data-buy]');
@@ -1877,6 +2038,9 @@
       loadFame();
       if (linkError && !u) { openCollection(); authMsg(t('linkExpired')); }
       if (recoveryLink && u) { state.recovery = true; openCollection(); }
+      // 从通知点进来：#play 去乐园，#letters 打开来信
+      if (u && location.hash === '#play') openPlay();
+      if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       if (urlCode) {
         handleCardTap(urlCode);
       } else if (u && getPending()) {

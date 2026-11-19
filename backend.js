@@ -12,6 +12,13 @@
     activateBonus: 20, checkin: 5, playLove: 2, playPerDay: 6,
     shred: { 1: 50, 2: 180, 3: 600 },
     coupon: { cost: 600, amount: 3 },
+    // 每天能聊几句（和 upgrade-05-chat.sql 里的 chat_limit 一样）。隐藏款 2★ 以上「不限量」（其实每天 200 句封顶）
+    chatLimit: function (doll, stars) {
+      if (/^secret/.test(doll)) return stars >= 2 ? 200 : 10;
+      return stars >= 3 ? 20 : stars >= 2 ? 5 : 0;
+    },
+    chatUnlimited: function (doll, stars) { return /^secret/.test(doll) && stars >= 2; },
+    patronGain: 3,
     shop: [
       { id: 'cookie', kind: 'food', price: 10, love: 3 }, { id: 'milk', kind: 'food', price: 20, love: 7 },
       { id: 'cake', kind: 'food', price: 50, love: 20 }, { id: 'yarn', kind: 'toy', price: 80, love: 0 },
@@ -104,6 +111,32 @@
         }, function () { return RULES.shop; });
       },
       hallOfFame: function () { return client.rpc('hall_of_fame').then(function (r) { return r.data || []; }, function () { return []; }); },
+      // ---- AI 聊天、来信、通知（需要 upgrade-05-chat.sql + Edge Function「chat」） ----
+      chatStatus: function (code) { return client.rpc('chat_status', { p_code: normCode(code) }).then(rpcData); },
+      chatHistory: function (code) {
+        return client.from('chat_messages').select('role, content, created_at').eq('code', normCode(code))
+          .order('id', { ascending: false }).limit(40).then(function (r) { if (r.error) throw r.error; return (r.data || []).reverse(); });
+      },
+      chat: function (code, message, lang) {
+        return client.functions.invoke('chat', { body: { code: normCode(code), message: message, lang: lang } }).then(function (r) {
+          if (!r.error) return r.data && r.data.status ? r.data : { status: 'off' };
+          var ctx = r.error.context;
+          // 函数还没部署（404）之类：当作「还没开通」
+          if (ctx && typeof ctx.json === 'function') return ctx.json().then(function (d) { return d && d.status ? d : { status: 'off' }; }, function () { return { status: 'error' }; });
+          return { status: 'error' };
+        }, function () { return { status: 'error' }; });
+      },
+      letters: function () {
+        return client.from('letters').select('id, code, month, content, created_at, read_at').order('id', { ascending: false }).limit(24)
+          .then(function (r) { return r.error ? [] : r.data || []; }, function () { return []; });
+      },
+      readLetter: function (id) { return client.rpc('read_letter', { p_id: id }).then(function () {}, function () {}); },
+      setLang: function (l) { return client.rpc('set_lang', { p_lang: l }).then(function () {}, function () {}); },
+      savePush: function (sub, lang) {
+        var j = sub.toJSON();
+        return client.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_lang: lang }).then(rpcData);
+      },
+      dropPush: function (endpoint) { return client.rpc('drop_push', { p_endpoint: endpoint }).then(function () {}, function () {}); },
       // 碰一碰：查卡片状态（不用登录）。new = 没激活（不透露是哪只），activated = 已激活
       cardStatus: function (code) {
         return client.rpc('card_status', { p_code: normCode(code) }).then(function (r) {
@@ -172,6 +205,31 @@
     }
     function myActive(db, code) { var c = db.cards[normCode(code)]; return c && c.by === db.session && card(c).state === 'active' ? c : null; }
     function item(id) { return RULES.shop.filter(function (x) { return x.id === id; })[0]; }
+    function mineActive(db) { return Object.keys(db.cards).filter(function (k) { var c = card(db.cards[k]); return c.by === db.session && c.state === 'active'; }); }
+    function isPatron(db) { return mineActive(db).some(function (k) { return /^secret/.test(db.cards[k].doll); }); }
+    function hasPalace(db) { return mineActive(db).some(function (k) { var c = db.cards[k]; return /^secret/.test(c.doll) && c.stars >= 3; }); }
+    function demoLang() { try { return localStorage.getItem('budoudou_lang') || 'zh'; } catch (e) { return 'zh'; } }
+    function demoLine(doll, lang) {
+      var P = (window.PERSONAS || {})[doll] || {}, s = P[lang] || P.en || {};
+      var arr = [].concat(s.pokes || [], s.idle || []).filter(function (x) { return typeof x === 'string' && !/^[（(]/.test(x); });
+      return arr[Math.floor(Math.random() * arr.length)] || '…';
+    }
+    function threeLines(doll, lang) {
+      var out = []; for (var i = 0; i < 12 && out.length < 3; i++) { var l = demoLine(doll, lang); if (out.indexOf(l) < 0) out.push(l); }
+      return out.join(' ');
+    }
+    // 演示模式：隐藏款 2★ 以上，每月自动来一封信（真实网站上是 AI 写的）
+    function demoLetters(db) {
+      var m = today().slice(0, 7); db.letters = db.letters || [];
+      mineActive(db).forEach(function (k) {
+        var c = db.cards[k]; if (!RULES.chatUnlimited(c.doll, c.stars)) return;
+        if (db.letters.some(function (l) { return l.code === k && l.month === m; })) return;
+        var lang = demoLang(), hi = { zh: '亲爱的主人：', en: 'Dear keeper,', fr: 'Cher gardien, chère gardienne,' }[lang] || 'Dear keeper,';
+        var demo = { zh: '（演示：真实网站上，这封信由 AI 按它的性格来写。）', en: '(Demo: on the real site, this letter is written by AI in its own voice.)', fr: '(Démo : sur le vrai site, cette lettre est écrite par une IA, avec sa propre voix.)' }[lang];
+        db.letters.unshift({ id: Date.now() + Math.floor(Math.random() * 1000), code: k, by: db.session, month: m, created_at: new Date().toISOString(), read_at: null,
+          content: hi + '\n\n' + threeLines(c.doll, lang) + '\n\n' + demo });
+      });
+    }
 
     return {
       demo: true,
@@ -268,7 +326,10 @@
       gameState: function () {
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
         var w = wallet(db); save(db);
-        return ok({ status: 'ok', points: w.points, can_checkin: w.last_checkin !== today(), coupon_ok: w.last_coupon_month !== today().slice(0, 7), bgs: w.bgs.slice() });
+        var bgs = w.bgs.slice(); if (hasPalace(db)) bgs.push('bg_palace');
+        demoLetters(db); save(db);
+        return ok({ status: 'ok', points: w.points, can_checkin: w.last_checkin !== today(), coupon_ok: w.last_coupon_month !== today().slice(0, 7), bgs: bgs,
+          patron: isPatron(db), letters: (db.letters || []).filter(function (l) { return l.by === db.session && !l.read_at; }).length });
       },
       checkin: function () {
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
@@ -320,7 +381,7 @@
       },
       setBg: function (code, id) {
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
-        var w = wallet(db); if (id && w.bgs.indexOf(id) < 0) return ok({ status: 'not_owned' });
+        var w = wallet(db); if (id && w.bgs.indexOf(id) < 0 && !(id === 'bg_palace' && hasPalace(db))) return ok({ status: 'not_owned' });
         var c = myActive(db, code); if (!c) return ok({ status: 'not_yours' });
         c.bg = id || null; save(db);
         return ok({ status: 'ok', bg: c.bg });
@@ -330,8 +391,9 @@
         var c = myActive(db, code); if (!c) return ok({ status: 'not_yours' });
         if (c.play_day !== today()) { c.play_day = today(); c.play_count = 0; }
         if (c.play_count >= RULES.playPerDay) return ok({ status: 'tired', love: c.love });
-        c.play_count++; c.love += RULES.playLove; save(db);
-        return ok({ status: 'ok', love: c.love, left: RULES.playPerDay - c.play_count });
+        var gain = !/^secret/.test(c.doll) && isPatron(db) ? RULES.patronGain : RULES.playLove;
+        c.play_count++; c.love += gain; save(db);
+        return ok({ status: 'ok', love: c.love, left: RULES.playPerDay - c.play_count, gained: gain });
       },
       redeemCoupon: function () {
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
@@ -349,6 +411,39 @@
         return ok((db.coupons || []).filter(function (c) { return c.by === db.session; }).map(function (c) { return { code: c.code, amount: c.amount, created_at: c.created_at, redeemed_at: null }; }));
       },
       shopItems: function () { return ok(RULES.shop); },
+      // ---- AI 聊天（演示版：用它自己的台词回答，额度规则和真实的一样） ----
+      chatStatus: function (code) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var c = myActive(db, code); if (!c) return ok({ status: 'not_yours' });
+        var lim = RULES.chatLimit(c.doll, c.stars); if (!lim) return ok({ status: 'locked' });
+        var d = (db.chatDays || {})[normCode(code)], used = d && d.day === today() ? d.n : 0;
+        return ok({ status: 'ok', left: Math.max(0, lim - used), unlimited: RULES.chatUnlimited(c.doll, c.stars) });
+      },
+      chatHistory: function (code) { var db = load(); return ok(((db.chatLog || {})[normCode(code)] || []).slice(-40)); },
+      chat: function (code, message, lang) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var k = normCode(code), c = myActive(db, k); if (!c) return ok({ status: 'not_yours' });
+        var lim = RULES.chatLimit(c.doll, c.stars); if (!lim) return ok({ status: 'locked' });
+        db.chatDays = db.chatDays || {}; var d = db.chatDays[k];
+        if (!d || d.day !== today()) d = db.chatDays[k] = { day: today(), n: 0 };
+        if (d.n >= lim) return ok({ status: 'limit', left: 0 });
+        d.n++;
+        var reply = demoLine(c.doll, lang);
+        db.chatLog = db.chatLog || {}; var log = db.chatLog[k] = db.chatLog[k] || [];
+        log.push({ role: 'user', content: String(message).slice(0, 500) }, { role: 'assistant', content: reply });
+        if (log.length > 80) log.splice(0, log.length - 80);
+        save(db);
+        var out = { status: 'ok', reply: reply, left: lim - d.n, unlimited: RULES.chatUnlimited(c.doll, c.stars) };
+        return new Promise(function (res) { setTimeout(function () { res(out); }, 700 + Math.random() * 600); });
+      },
+      letters: function () {
+        var db = load(); demoLetters(db); save(db);
+        return ok((db.letters || []).filter(function (l) { return l.by === db.session; }).map(function (l) { return { id: l.id, code: l.code, month: l.month, content: l.content, created_at: l.created_at, read_at: l.read_at }; }));
+      },
+      readLetter: function (id) { var db = load(); (db.letters || []).forEach(function (l) { if (l.id === id && !l.read_at) l.read_at = new Date().toISOString(); }); save(db); return ok(); },
+      setLang: function () { return ok(); },
+      savePush: function () { return ok({ status: 'ok' }); },
+      dropPush: function () { return ok(); },
       hallOfFame: function () {
         var db = load();
         return ok(Object.keys(db.cards).filter(function (k) { var c = card(db.cards[k]); return c.state === 'active' && /^secret/.test(c.doll) && c.stars >= 3; })
