@@ -11,11 +11,11 @@ import base64, html, json, os, sys
 INFO = {
     'neq': '2282789629',              # 2026-11-18 注册（Registraire des entreprises）
     'email': 'contact@budoudou.ca',
-    'size_cm': None,                  # 例如 '20'（玩偶高度，厘米）
+    'size_cm': '16',
     'age': '3',                       # 适用年龄（看供应商检测报告再定）
-    'materials_fr': 'Polyester. Rembourrage : fibres de polyester neuves.',
-    'materials_en': 'Polyester. Filling: new polyester fibre.',
-    'materials_confirmed': False,     # 和供应商确认材质后改成 True
+    'materials_fr': 'Peluche : polyester. Rembourrage : fibres de polyester.',
+    'materials_en': 'Plush: polyester. Filling: polyester fibre.',
+    'materials_confirmed': True,
     'batch': 'S1',
 }
 
