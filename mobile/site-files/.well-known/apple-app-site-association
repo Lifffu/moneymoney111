@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.ca.budoudou.app"],
+        "components": [
+          { "/": "*", "comment": "budoudou.ca 的所有链接（包括 NFC 卡 ?c=卡号）都用 App 打开" }
+        ]
+      }
+    ]
+  }
+}
