@@ -1466,6 +1466,7 @@ ${days != null ? `- You have been together for ${days} day(s).` : ""}
 ${task === "chat"
     ? "- Keep it short, like texting: 1 to 3 sentences. No lists, no headings, no markdown. At most one emoji, and only if it fits your personality."
     : "- Write a warm handwritten-style letter of 120 to 220 words (in Chinese, 200 to 350 characters). Open with a greeting to your keeper, mention one or two small things about life in the playground this month (invented, cosy, believable for a plush toy), say something about your bond, and sign with your name. No markdown, no headings."}
+- The earlier messages in this conversation are your real shared history with your keeper. Remember them: refer back to things they told you, stay consistent with what you said before, and never contradict who you are.
 - Stay in character as a plush toy. You live in the playground on the website: you nap on podiums, chase the ball, wait for your keeper. You don't know today's news, weather or prices.
 - If asked whether you are real or an AI, be honest and gentle: you are a plush toy, and your words are written by an AI.
 
@@ -1488,7 +1489,8 @@ const CORS: Record<string, string> = {
 };
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") || "claude-haiku-5-5";
 const PREMIUM_MODEL = Deno.env.get("PREMIUM_MODEL") || "claude-sonnet-5-5";
-const HISTORY = 10; // 带上最近几句对话，让它记得刚才聊了什么（越多越贵）
+// 每次带上最近多少句对话（一问一答算 2 句），让它记得前面聊过什么。普通 30 句，隐藏款 2★ 以上 40 句
+const HISTORY = 30, HISTORY_PREMIUM = 40;
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -1548,7 +1550,7 @@ Deno.serve(async (req) => {
   if (take.status !== "ok") return json(take);
 
   const { data: rows } = await admin.from("chat_messages").select("role, content")
-    .eq("code", take.code).eq("user_id", user.id).order("id", { ascending: false }).limit(HISTORY);
+    .eq("code", take.code).eq("user_id", user.id).order("id", { ascending: false }).limit(take.premium ? HISTORY_PREMIUM : HISTORY);
   const messages = buildMessages(((rows ?? []) as Msg[]).reverse(), text);
   const premium = !!take.premium;
 
