@@ -10,15 +10,24 @@ from public.cards
 where activated_at is not null
 order by activated_at;
 
--- ② 只重置一张卡（把 GPZRGYKN05BG 换成你要重置的卡号）
+-- ② 只重置一张卡（把 GPZRGYKN05BG 换成你要重置的卡号；三行里的卡号都要换）
+delete from public.chat_messages where code = 'GPZRGYKN05BG';
+delete from public.chat_days     where code = 'GPZRGYKN05BG';
+delete from public.letters       where code = 'GPZRGYKN05BG';
+update public.cards set merged_into = null where merged_into = 'GPZRGYKN05BG';
 update public.cards
-   set activated_by = null, activated_at = null, pet_name = null, owner_name = null
+   set activated_by = null, activated_at = null, pet_name = null, owner_name = null,
+       stars = 1, state = 'active', merged_into = null, love = 0, bg = null, last_fed = null, play_day = null, play_count = 0
  where code = 'GPZRGYKN05BG';
 
--- ③ 全部重置（只在测试阶段用！）
+-- ③ 全部重置（只在测试阶段用！会同时清掉聊天记录、来信）
+delete from public.chat_messages;
+delete from public.chat_days;
+delete from public.letters;
 update public.cards
-   set activated_by = null, activated_at = null, pet_name = null, owner_name = null
- where activated_at is not null;
+   set activated_by = null, activated_at = null, pet_name = null, owner_name = null,
+       stars = 1, state = 'active', merged_into = null, love = 0, bg = null, last_fed = null, play_day = null, play_count = 0
+ where activated_at is not null or state <> 'active' or stars <> 1;
 
 -- ④ 确认：结果是 0 就是全部清空了
 select count(*) as activated from public.cards where activated_at is not null;

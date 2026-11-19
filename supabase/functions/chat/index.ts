@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
   if (take.status !== "ok") return json(take);
 
   const { data: rows } = await admin.from("chat_messages").select("role, content")
-    .eq("code", take.code).order("id", { ascending: false }).limit(HISTORY);
+    .eq("code", take.code).eq("user_id", user.id).order("id", { ascending: false }).limit(HISTORY);
   const messages = buildMessages(((rows ?? []) as Msg[]).reverse(), text);
   const premium = !!take.premium;
 

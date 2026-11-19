@@ -1003,3 +1003,45 @@ $$;
 revoke all on function public.letter_targets(text) from public, anon, authenticated;
 revoke all on function public.push_targets() from public, anon, authenticated;
 grant execute on function public.letter_targets(text), public.push_targets() to service_role;
+
+-- ---------- 激活：新卡一律从 1★、正常状态开始（修复：测试时合成过又重置的卡，重新激活后不显示） ----------
+create or replace function public.activate_card(p_code text)
+returns json language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_code text := norm_code(p_code);
+  v_doll text; v_owner uuid; v_at timestamptz; v_rank json; v_pts int;
+begin
+  if v_uid is null then return json_build_object('status', 'not_signed_in'); end if;
+  -- 新激活的卡从头开始：之前测试时留下的星级、合成、亲密度等一律清空
+  update cards set activated_by = v_uid, activated_at = now(),
+         stars = 1, state = 'active', merged_into = null, love = 0, bg = null, last_fed = null,
+         play_day = null, play_count = 0, pet_name = null, owner_name = null
+   where code = v_code and activated_at is null
+  returning doll_id, activated_at into v_doll, v_at;
+  if found then
+    v_pts := add_points(v_uid, 20, 'activate', v_code);
+    if v_doll like 'secret%' then
+      v_rank := secret_rank(v_doll, v_at, v_code);
+      return json_build_object('status', 'ok', 'doll', v_doll, 'no', v_rank->'no', 'of', v_rank->'of', 'bonus', 20, 'points', v_pts);
+    end if;
+    return json_build_object('status', 'ok', 'doll', v_doll, 'bonus', 20, 'points', v_pts);
+  end if;
+  select doll_id, activated_by, activated_at into v_doll, v_owner, v_at from cards where code = v_code;
+  if not found then return json_build_object('status', 'invalid'); end if;
+  if v_owner = v_uid then
+    if v_doll like 'secret%' then
+      v_rank := secret_rank(v_doll, v_at, v_code);
+      return json_build_object('status', 'already_mine', 'doll', v_doll, 'no', v_rank->'no', 'of', v_rank->'of');
+    end if;
+    return json_build_object('status', 'already_mine', 'doll', v_doll);
+  end if;
+  return json_build_object('status', 'already_used');
+end;
+$$;
+revoke all on function public.activate_card(text) from public, anon;
+grant execute on function public.activate_card(text) to authenticated;
+-- 已经出问题的卡（没合成在别的卡里、却标着 merged 之类）：恢复成正常
+update public.cards c set state = 'active', merged_into = null
+ where c.state = 'merged' and (c.merged_into is null or not exists (
+   select 1 from public.cards t where t.code = c.merged_into and t.activated_by = c.activated_by));
