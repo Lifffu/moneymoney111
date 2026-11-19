@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 INFO = {   # 和单盒背面一致；没确定的保留 None，会印成粉色「[à confirmer]」
-    'neq': '2282789629', 'email': None, 'age': '3', 'batch': 'S1',
+    'neq': '2282789629', 'email': 'contact@budoudou.ca', 'age': '3', 'batch': 'S1',
 }
 
 # ---------- 刀版几何（直接跑刀版脚本，拿到所有坐标） ----------

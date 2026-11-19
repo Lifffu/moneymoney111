@@ -63,6 +63,7 @@ html[lang^="zh"] .tap-name, html[lang^="zh"] .quiz-q, html[lang^="zh"] .col-head
 .logo:hover .logo-word { animation: wiggle .5s ease; }
 .logo-word .tm, .tm { font-size: .4em; vertical-align: super; line-height: 0; margin-left: 1px; text-shadow: none; letter-spacing: 0; }
 .tm-note { font-size: 12px; opacity: .75; margin-top: 4px; }
+.tm-note a { color: inherit; }
 .topnav { display: none; }
 .nav-link { font-weight: 800; font-size: 15px; padding: 8px 12px; border-radius: 999px; color: var(--ink); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .nav-link:hover { background: var(--blue-soft); }

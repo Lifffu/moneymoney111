@@ -12,7 +12,7 @@ import base64, html, os, re, sys
 
 INFO = {
     'gtin': None,            # GS1 Canada 给你的 12 位 UPC-A，例如 '06xxxxxxxxxx'（有校验位）
-    'email': None,           # 例如 'bonjour@budoudou.ca'
+    'email': 'contact@budoudou.ca',
     'size_cm': '16',         # 玩偶高度（厘米）
     'age': '3',              # 适用年龄，看工厂检测报告
     'materials_fr': 'Peluche : polyester. Rembourrage : fibres de polyester.',  # 貂绒=仿貂绒（合成），PP棉=聚酯纤维棉
