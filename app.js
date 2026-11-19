@@ -913,11 +913,12 @@
   // 卡片网址：https://你的域名/?c=激活码 （NFC 贴纸里写的就是这个）
   // 也支持 #c-激活码（方便在预览里测试）
   function readCodeFromUrl() {
-    var m = /[?&]c=([A-Za-z0-9_-]+)/.exec(location.search);
+    // 正常是 ?c=卡号；手打网址漏了「=」（?c卡号）也认
+    var m = /[?&]c=([A-Za-z0-9_-]+)/.exec(location.search) || /[?&]c([A-Za-z0-9]{6,16})(?:&|$)/.exec(location.search);
     var h = /^#c-([A-Za-z0-9_-]+)$/.exec(location.hash);
     if (!m && !h) return null;
     try {
-      var url = location.pathname + location.search.replace(/([?&])c=[^&]*&?/, '$1').replace(/[?&]$/, '') + (h ? '' : location.hash);
+      var url = location.pathname + location.search.replace(/([?&])c=?[A-Za-z0-9_-]*&?/, '$1').replace(/[?&]$/, '') + (h ? '' : location.hash);
       history.replaceState(null, '', url);
     } catch (e) { /* ignore */ }
     return (m || h)[1];
