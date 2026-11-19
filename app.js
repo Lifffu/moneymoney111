@@ -1251,7 +1251,7 @@
     });
   }
 
-  /* ================= 合成 / 粉碎 / 积分 / 养成 =================
+  /* ================= 合成 / 分解 / 积分 / 养成 =================
    *  规则在数据库（upgrade-03-game.sql）里判断，这里只负责显示和动画
    * ============================================================ */
   var LOVE_STEPS = [0, 15, 40, 80, 140, 220, 320, 450, 600, 800];
@@ -1803,11 +1803,35 @@
       list.appendChild(b); list.scrollTop = list.scrollHeight;
       return b;
     }
+    var T = window.GAME_RULES.chatTopup, topBar = null;
     function setLeft(r) {
       if (!r || r.left == null) return;
       leftEl.textContent = r.unlimited ? t('chatUnlimited') : t('chatLeft', { n: r.left });
-      if (!r.unlimited && r.left <= 0) { input.disabled = true; input.placeholder = t('chatLimit'); }
+      var out = !r.unlimited && r.left <= 0;
+      input.disabled = out; input.placeholder = out ? t('chatLimit') : t('chatPh');
+      if (out) showTopup(); else if (topBar) { topBar.remove(); topBar = null; }
     }
+    // 当天聊完了：花积分续聊
+    function showTopup(msg) {
+      if (!state.api.chatTopup) return;
+      if (!topBar) { topBar = document.createElement('div'); topBar.className = 'chat-topup'; form.parentNode.insertBefore(topBar, form); }
+      var pts = state.game ? state.game.points : null;
+      topBar.innerHTML = '<p>' + esc(msg || t('topupText', { cost: T.cost, n: T.n })) + '</p>' +
+        (msg ? '' : '<button class="btn btn-buy mini" type="button" data-topup>' + esc(t('topupBtn', { cost: T.cost })) + '</button>' + (pts != null ? '<small>' + esc(t('walletTitle')) + ' ' + pts + '</small>' : ''));
+    }
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-topup]'); if (!b) return;
+      b.disabled = true;
+      state.api.chatTopup(card.code).then(function (r) {
+        var st = r && r.status;
+        if (st === 'ok') {
+          setPoints(r.points, -T.cost);
+          if (topBar) { topBar.remove(); topBar = null; }
+          bubble('assistant', t('topupDone', { n: T.n }));
+          setLeft({ left: r.left }); input.focus();
+        } else showTopup(st === 'max' ? t('topupMax') : st === 'not_enough' ? t('topupPoor') : t('netError'));
+      }, function () { showTopup(t('netError')); });
+    });
     state.api.chatStatus(card.code).then(setLeft, function () { /* ignore */ });
     // 它记得的事（长期记忆）：可以看，也可以让它全部忘掉
     var memBox = ov.querySelector('#chat-mem'), memBtn = ov.querySelector('[data-mem]');

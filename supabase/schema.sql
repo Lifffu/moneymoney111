@@ -750,9 +750,9 @@ grant execute on function public.play_with(text) to authenticated;
 create or replace function public.chat_limit(p_doll text, p_stars int)
 returns int language sql immutable as $$
   select case
-    when p_doll like 'secret%' then case when p_stars >= 2 then 200 else 10 end
-    when p_stars >= 3 then 20
-    when p_stars >= 2 then 5
+    when p_doll like 'secret%' then case when p_stars >= 2 then 200 else 15 end
+    when p_stars >= 3 then 30
+    when p_stars >= 2 then 15
     else 0 end;
 $$;
 -- 用更好的模型（文笔更好）：隐藏款 2★ 以上
@@ -776,6 +776,9 @@ create table if not exists public.chat_days (
   n    int  not null default 0,
   primary key (code, day)
 );
+-- 用积分续聊：bonus = 今天多给的句数，topups = 今天续了几次
+alter table public.chat_days add column if not exists bonus  int not null default 0;
+alter table public.chat_days add column if not exists topups int not null default 0;
 
 -- ---------- 每月来信 ----------
 create table if not exists public.letters (
@@ -819,16 +822,16 @@ create policy "own letters" on public.letters for select to authenticated using 
 -- ---------- 网站调用：这一只今天还能聊几句 ----------
 create or replace function public.chat_status(p_code text)
 returns json language plpgsql stable security definer set search_path = public as $$
-declare v_uid uuid := auth.uid(); c cards%rowtype; v_lim int; v_used int;
+declare v_uid uuid := auth.uid(); c cards%rowtype; v_lim int; d chat_days%rowtype;
 begin
   if v_uid is null then return json_build_object('status', 'not_signed_in'); end if;
   select * into c from cards where code = norm_code(p_code) and activated_by = v_uid and state = 'active';
   if not found then return json_build_object('status', 'not_yours'); end if;
   v_lim := chat_limit(c.doll_id, c.stars);
   if v_lim = 0 then return json_build_object('status', 'locked'); end if;
-  select n into v_used from chat_days where code = c.code and day = game_today();
-  return json_build_object('status', 'ok', 'left', greatest(0, v_lim - coalesce(v_used, 0)),
-    'unlimited', chat_premium(c.doll_id, c.stars));
+  select * into d from chat_days where code = c.code and day = game_today();
+  return json_build_object('status', 'ok', 'left', greatest(0, v_lim + coalesce(d.bonus, 0) - coalesce(d.n, 0)),
+    'unlimited', chat_premium(c.doll_id, c.stars), 'topups_left', 3 - coalesce(d.topups, 0));
 end;
 $$;
 revoke all on function public.chat_status(text) from public, anon;
@@ -845,8 +848,8 @@ begin
   if v_lim = 0 then return json_build_object('status', 'locked'); end if;
   insert into chat_days (code, day, n) values (c.code, game_today(), 1)
     on conflict (code, day) do update set n = chat_days.n + 1
-    where chat_days.n < v_lim
-  returning n into v_n;
+    where chat_days.n < v_lim + chat_days.bonus
+  returning n, v_lim + bonus into v_n, v_lim;
   if v_n is null then return json_build_object('status', 'limit', 'left', 0); end if;
   select lang into v_lang from wallets where user_id = p_uid;
   return json_build_object('status', 'ok', 'code', c.code, 'doll', c.doll_id, 'stars', c.stars, 'love', c.love,
@@ -854,6 +857,28 @@ begin
     'premium', chat_premium(c.doll_id, c.stars), 'unlimited', chat_premium(c.doll_id, c.stars));
 end;
 $$;
+-- ---------- 网站调用：花 20 积分，今天再聊 5 句（每只每天最多 3 次） ----------
+create or replace function public.chat_topup(p_code text)
+returns json language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid(); c cards%rowtype; v_lim int; d chat_days%rowtype; v_pts int;
+begin
+  if v_uid is null then return json_build_object('status', 'not_signed_in'); end if;
+  select * into c from cards where code = norm_code(p_code) and activated_by = v_uid and state = 'active' for update;
+  if not found then return json_build_object('status', 'not_yours'); end if;
+  v_lim := chat_limit(c.doll_id, c.stars);
+  if v_lim = 0 then return json_build_object('status', 'locked'); end if;
+  insert into chat_days (code, day) values (c.code, game_today()) on conflict (code, day) do nothing;
+  select * into d from chat_days where code = c.code and day = game_today() for update;
+  if d.topups >= 3 then return json_build_object('status', 'max'); end if;
+  v_pts := add_points(v_uid, -20, 'chat', c.code);
+  if v_pts is null then return json_build_object('status', 'not_enough'); end if;
+  update chat_days set bonus = bonus + 5, topups = topups + 1 where code = c.code and day = game_today() returning * into d;
+  return json_build_object('status', 'ok', 'points', v_pts, 'left', greatest(0, v_lim + d.bonus - d.n), 'topups_left', 3 - d.topups);
+end;
+$$;
+revoke all on function public.chat_topup(text) from public, anon;
+grant execute on function public.chat_topup(text) to authenticated;
+
 -- 聊天出错（AI 没回）时把这一句还回去
 create or replace function public.chat_refund(p_code text)
 returns void language sql security definer set search_path = public as $$

@@ -971,3 +971,7 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .chat-mem-list > p, .chat-mem-note { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
 .chat-forget { margin-top: 6px; font-size: 12px; color: var(--ink-soft); }
 .chat-mem .confirm-row { display: flex; gap: 8px; margin-top: 8px; }
+/* 花积分续聊 */
+.chat-topup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: #fff8e6; border-top: 1px solid #f2e2b8; }
+.chat-topup p { margin: 0; flex: 1 1 100%; font-size: 13px; color: var(--ink); line-height: 1.5; }
+.chat-topup small { font-size: 12px; color: var(--ink-soft); }

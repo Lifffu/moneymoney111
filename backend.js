@@ -14,10 +14,12 @@
     coupon: { cost: 600, amount: 3 },
     // 每天能聊几句（和 upgrade-05-chat.sql 里的 chat_limit 一样）。隐藏款 2★ 以上「不限量」（其实每天 200 句封顶）
     chatLimit: function (doll, stars) {
-      if (/^secret/.test(doll)) return stars >= 2 ? 200 : 10;
-      return stars >= 3 ? 20 : stars >= 2 ? 5 : 0;
+      if (/^secret/.test(doll)) return stars >= 2 ? 200 : 15;
+      return stars >= 3 ? 30 : stars >= 2 ? 15 : 0;
     },
     chatUnlimited: function (doll, stars) { return /^secret/.test(doll) && stars >= 2; },
+    // 当天聊完了：花积分续聊（和 upgrade-05 的 chat_topup 一样）
+    chatTopup: { cost: 20, n: 5, perDay: 3 },
     patronGain: 3,
     shop: [
       { id: 'cookie', kind: 'food', price: 10, love: 3 }, { id: 'milk', kind: 'food', price: 20, love: 7 },
@@ -113,6 +115,7 @@
       hallOfFame: function () { return client.rpc('hall_of_fame').then(function (r) { return r.data || []; }, function () { return []; }); },
       // ---- AI 聊天、来信、通知（需要 upgrade-05-chat.sql + Edge Function「chat」） ----
       chatStatus: function (code) { return client.rpc('chat_status', { p_code: normCode(code) }).then(rpcData); },
+      chatTopup: function (code) { return client.rpc('chat_topup', { p_code: normCode(code) }).then(rpcData); },
       chatHistory: function (code) {
         return client.from('chat_messages').select('role, content, created_at').eq('code', normCode(code))
           .order('id', { ascending: false }).limit(40).then(function (r) { if (r.error) throw r.error; return (r.data || []).reverse(); });
@@ -424,8 +427,21 @@
         var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
         var c = myActive(db, code); if (!c) return ok({ status: 'not_yours' });
         var lim = RULES.chatLimit(c.doll, c.stars); if (!lim) return ok({ status: 'locked' });
-        var d = (db.chatDays || {})[normCode(code)], used = d && d.day === today() ? d.n : 0;
-        return ok({ status: 'ok', left: Math.max(0, lim - used), unlimited: RULES.chatUnlimited(c.doll, c.stars) });
+        var d = (db.chatDays || {})[normCode(code)]; if (!d || d.day !== today()) d = { n: 0, bonus: 0, topups: 0 };
+        return ok({ status: 'ok', left: Math.max(0, lim + (d.bonus || 0) - d.n), unlimited: RULES.chatUnlimited(c.doll, c.stars), topups_left: RULES.chatTopup.perDay - (d.topups || 0) });
+      },
+      chatTopup: function (code) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var k = normCode(code), c = myActive(db, k); if (!c) return ok({ status: 'not_yours' });
+        var lim = RULES.chatLimit(c.doll, c.stars); if (!lim) return ok({ status: 'locked' });
+        db.chatDays = db.chatDays || {}; var d = db.chatDays[k];
+        if (!d || d.day !== today()) d = db.chatDays[k] = { day: today(), n: 0 };
+        d.bonus = d.bonus || 0; d.topups = d.topups || 0;
+        var T = RULES.chatTopup, w = wallet(db);
+        if (d.topups >= T.perDay) return ok({ status: 'max' });
+        if (w.points < T.cost) return ok({ status: 'not_enough' });
+        w.points -= T.cost; d.bonus += T.n; d.topups++; save(db);
+        return ok({ status: 'ok', points: w.points, left: Math.max(0, lim + d.bonus - d.n), topups_left: T.perDay - d.topups });
       },
       chatHistory: function (code) { var db = load(); return ok(((db.chatLog || {})[normCode(code)] || []).slice(-40)); },
       chat: function (code, message, lang) {
@@ -434,14 +450,14 @@
         var lim = RULES.chatLimit(c.doll, c.stars); if (!lim) return ok({ status: 'locked' });
         db.chatDays = db.chatDays || {}; var d = db.chatDays[k];
         if (!d || d.day !== today()) d = db.chatDays[k] = { day: today(), n: 0 };
-        if (d.n >= lim) return ok({ status: 'limit', left: 0 });
+        if (d.n >= lim + (d.bonus || 0)) return ok({ status: 'limit', left: 0 });
         d.n++;
         var reply = demoLine(c.doll, lang);
         db.chatLog = db.chatLog || {}; var log = db.chatLog[k] = db.chatLog[k] || [];
         log.push({ role: 'user', content: String(message).slice(0, 500) }, { role: 'assistant', content: reply });
         if (log.length > 80) log.splice(0, log.length - 80);
         save(db);
-        var out = { status: 'ok', reply: reply, left: lim - d.n, unlimited: RULES.chatUnlimited(c.doll, c.stars) };
+        var out = { status: 'ok', reply: reply, left: lim + (d.bonus || 0) - d.n, unlimited: RULES.chatUnlimited(c.doll, c.stars) };
         return new Promise(function (res) { setTimeout(function () { res(out); }, 700 + Math.random() * 600); });
       },
       // 演示版的「记忆」：记下主人说过的最后几句（真实网站上是 AI 整理的）
