@@ -12,11 +12,14 @@ CW, FOLD = 420, 163        # 卡宽；对折线高度（对折后 420 × 163，�
 CH = 2 * FOLD              # 卡高（不含腿）
 LEG_W, LEG_L = 40, 50      # 两条腿：插进后墙和后排盒子之间
 LEGS = (105, 315)
-# 三只代表款：(图, 中心 x, 底部 y, 高度)
-HEROES = [('fox', 80, 162, 126), ('dog', 210, 170, 144), ('piggy', 340, 162, 116)]
+# 代表款 + 一只隐藏款剪影：(图, 中心 x, 底部 y, 高度, 是不是隐藏款)
+HEROES = [('fox', 60, 160, 120, False), ('dog', 166, 166, 138, False), ('piggy', 268, 160, 112, False), ('secret_sheep', 361, 158, 100, True)]
 CLOUD = [(210, 118, 200, 52, 'e'),
-         (52, 146, 38), (146, 176, 46), (274, 176, 46), (368, 146, 38), (210, 150, 40),
+         (112, 170, 34), (216, 172, 32), (316, 168, 32), (24, 140, 26), (400, 140, 22),
          (36, 116, 34), (384, 116, 34), (70, 76, 34), (160, 68, 38), (260, 68, 38), (350, 76, 34)]
+
+
+PLACE = []                 # build() 之后：每只在卡片上的位置（mm），印刷稿用同一个位置，保证图和刀线对齐
 
 
 def build():
@@ -37,7 +40,8 @@ def build():
         else:
             cv2.circle(mask, P(c[0], c[1]), c[2] * PX, 255, -1)
     # 三只代表款：抠图的透明通道 → 轮廓
-    for name, cx, by, h in HEROES:
+    PLACE.clear()
+    for name, cx, by, h, sec in HEROES:
         im = cv2.imread(os.path.join(ROOT, 'images', 'cutouts-realistic', name + '.webp'), cv2.IMREAD_UNCHANGED)
         a = im[:, :, 3]
         ys, xs = np.where(a > 128)
@@ -46,6 +50,7 @@ def build():
         a = cv2.resize(a, (max(1, int(a.shape[1] * s)), int(a.shape[0] * s)), interpolation=cv2.INTER_AREA)
         a = (a > 110).astype(np.uint8) * 255
         a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+        PLACE.append({'name': name, 'left': cx - a.shape[1] / PX / 2, 'bottom': by, 'w': a.shape[1] / PX, 'h': a.shape[0] / PX, 'secret': sec})
         px, py = P(cx, by)
         x0, y0 = px - a.shape[1] // 2, py - a.shape[0]
         mask[y0:y0 + a.shape[0], x0:x0 + a.shape[1]] |= a
