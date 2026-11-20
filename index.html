@@ -105,7 +105,13 @@
         <p data-i18n="footer"></p>
         <p>© <span class="brand-name"></span></p>
         <p class="tm-note" data-i18n="tmNote"></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p>
-      </footer>
+      <p class="tm-note legal-links"><a href="#privacy" data-legal="privacy" data-i18n="lgPrivacy"></a> · <a href="#returns" data-legal="returns" data-i18n="lgReturns"></a> · <a href="#terms" data-legal="terms" data-i18n="lgTerms"></a></p></footer>
+    </section>
+
+    <!-- ========== 隐私政策 / 退换 / 条款 ========== -->
+    <section id="page-legal" class="page">
+      <article class="section legal" id="legal-body"></article>
+      <footer class="footer"><p>© <span class="brand-name"></span></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p><p class="tm-note legal-links"><a href="#privacy" data-legal="privacy" data-i18n="lgPrivacy"></a> · <a href="#returns" data-legal="returns" data-i18n="lgReturns"></a> · <a href="#terms" data-legal="terms" data-i18n="lgTerms"></a></p></footer>
     </section>
 
     <!-- ========== 网店 ========== -->
@@ -119,8 +125,9 @@
           <aside class="card st-cart" id="store-cart"></aside>
         </div>
         <p class="st-fine" data-i18n="stFine"></p>
+        <p class="st-fine"><a href="#returns" data-legal="returns" data-i18n="stReturnsLink"></a></p>
       </div>
-      <footer class="footer"><p>© <span class="brand-name"></span></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p></footer>
+      <footer class="footer"><p>© <span class="brand-name"></span></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p><p class="tm-note legal-links"><a href="#privacy" data-legal="privacy" data-i18n="lgPrivacy"></a> · <a href="#returns" data-legal="returns" data-i18n="lgReturns"></a> · <a href="#terms" data-legal="terms" data-i18n="lgTerms"></a></p></footer>
     </section>
 
     <!-- ========== 答题页 ========== -->
@@ -337,7 +344,7 @@
       </div>
       </div>
 
-      <footer class="footer"><p><span data-i18n="footer"></span> · © <span class="brand-name"></span></p><p class="tm-note" data-i18n="tmNote"></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p></footer>
+      <footer class="footer"><p><span data-i18n="footer"></span> · © <span class="brand-name"></span></p><p class="tm-note" data-i18n="tmNote"></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p><p class="tm-note legal-links"><a href="#privacy" data-legal="privacy" data-i18n="lgPrivacy"></a> · <a href="#returns" data-legal="returns" data-i18n="lgReturns"></a> · <a href="#terms" data-legal="terms" data-i18n="lgTerms"></a></p></footer>
       <div class="sticky-buy">
         <div class="sticky-info"><img id="sticky-img" alt="" /><span id="sticky-text"></span></div>
         <button class="btn btn-buy" data-buy="box" data-i18n="buyShort"></button>
@@ -445,6 +452,7 @@
   <script src="backend.js"></script>
   <script src="app.js"></script>
   <script src="store.js"></script>
+  <script src="legal.js"></script>
   <script src="playground.js"></script>
 </body>
 </html>

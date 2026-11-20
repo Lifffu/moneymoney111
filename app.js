@@ -77,6 +77,7 @@
     if (state.page === 'result' && state.currentDoll) renderResult(state.currentDoll, state.scores, true);
     if (state.page === 'collection') renderCollection();
     if (window.Store) window.Store.render();
+    if (state.page === 'legal' && state.legal) openLegal(state.legal, true);
     renderTapTexts();
     if (state.user && state.api && state.api.setLang) state.api.setLang(lang);
   }
@@ -1770,6 +1771,17 @@
     if (a === 'later') { try { localStorage.setItem(APP_HIDE, String(Date.now() + 14 * 86400000)); } catch (err) { /* ignore */ } $('#app-card').hidden = true; }
   }
 
+  /* ---------- 隐私政策 / 退换政策 / 条款（内容在 legal.js） ---------- */
+  var LEGAL_PAGES = ['privacy', 'returns', 'terms'];
+  function openLegal(kind, keepScroll) {
+    var LG = window.LEGAL; if (!LG || !LG[kind]) return;
+    state.legal = kind;
+    if (!keepScroll) show('legal'); else { $$('.page').forEach(function (p) { p.classList.remove('active'); }); $('#page-legal').classList.add('active'); state.page = 'legal'; }
+    $('#legal-body').innerHTML = L(LG[kind]) + '<p class="legal-date">' + esc(t('lgUpdated', { d: L(LG.updated) })) + '</p>';
+    setActiveNav(null);
+  }
+  function legalFromHash() { var h = location.hash.replace('#', ''); return LEGAL_PAGES.indexOf(h) > -1 ? h : null; }
+
   /* ---------- 删除账号（商店要求 App 里能自己删） ---------- */
   function openDeleteAccount() {
     var ov = overlay('del-ov',
@@ -2155,6 +2167,8 @@
     $('#app-card').addEventListener('click', onAppCard);
 
     document.addEventListener('click', function (e) {
+      var lg = e.target.closest('[data-legal]');
+      if (lg) { e.preventDefault(); closeMenu(); openLegal(lg.getAttribute('data-legal')); try { history.replaceState(null, '', '#' + lg.getAttribute('data-legal')); } catch (err) { /* ignore */ } return; }
       var buy = e.target.closest('[data-buy]');
       if (buy) { openBuy(buy.getAttribute('data-buy')); return; }
       var cp = e.target.closest('[data-copy]');
@@ -2177,6 +2191,10 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
   }
   var urlCode = readCodeFromUrl();
+  if (legalFromHash()) {
+    var goLegal = function () { if (window.LEGAL && legalFromHash()) openLegal(legalFromHash()); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', goLegal); else setTimeout(goLegal, 0);
+  }
   // 从 Stripe 付完款回来：?paid=cs_...#shop
   var paidM = /[?&]paid=((?:cs|demo)_[A-Za-z0-9_]+)/.exec(location.search), paidSession = paidM ? paidM[1] : null;
   if (paidSession) { try { history.replaceState(null, '', location.pathname + '#shop'); } catch (e) { /* ignore */ } }
@@ -2211,6 +2229,7 @@
     var c = readCodeFromUrl();
     if (c && state.api) handleCardTap(c);
     else if (location.hash === '#shop' && window.Store && state.page !== 'store') window.Store.open();
+    else if (legalFromHash() && !(state.page === 'legal' && state.legal === legalFromHash())) openLegal(legalFromHash());
   });
 
   // 预览某只小崽的结果页：index.html?doll=fox
