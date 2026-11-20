@@ -1,2 +1,3 @@
 tools/output/
 packaging/back_panel.html
+__pycache__/
