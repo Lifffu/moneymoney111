@@ -79,6 +79,24 @@
           return client.auth.signOut({ scope: 'local' }).then(function () { return r.data; }, function () { return r.data; });
         });
       },
+      // ---------- 网店 ----------
+      shopCatalog: function () {
+        return client.rpc('shop_catalog').then(function (r) { return r.error ? null : r.data; });
+      },
+      shopCheckout: function (body) {
+        return client.functions.invoke('shop-checkout', { body: body }).then(function (r) {
+          if (!r.error) return r.data;
+          var ctx = r.error.context;
+          if (ctx && typeof ctx.json === 'function') return ctx.json().catch(function () { return { status: 'error', detail: r.error.message }; });
+          return { status: 'error', detail: r.error.message };
+        });
+      },
+      shopOrder: function (session) {
+        return client.rpc('shop_order_by_session', { p_session: session }).then(function (r) { return r.error ? null : r.data; });
+      },
+      myOrders: function () {
+        return client.rpc('my_orders').then(function (r) { return r.error ? [] : (r.data || []); });
+      },
       // 忘记密码：发重设邮件；点邮件里的链接回到网站后，会收到 PASSWORD_RECOVERY 事件
       resetPassword: function (email, redirectTo) {
         return client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (r) { if (r.error) throw r.error; });
@@ -294,6 +312,24 @@
         delete db.users[me]; db.session = null;
         save(db); emit(null);
         return Promise.resolve({ status: 'deleted', cards: n });
+      },
+      // 演示网店：不收钱，直接当作付款成功
+      shopCatalog: function () { return Promise.resolve(null); },
+      shopCheckout: function (body) {
+        var db = load(); db.orders = db.orders || [];
+        var sess = 'demo_' + Math.random().toString(36).slice(2, 10);
+        db.orders.unshift({ session: sess, by: db.session || null, order_no: 'BDD-DEMO-' + (db.orders.length + 1), status: 'paid', shipping_id: body.shipping,
+          items: (body.items || []).map(function (i) { return { id: i.id, qty: i.qty, name: i.id }; }), created_at: new Date().toISOString(), paid_at: new Date().toISOString() });
+        save(db);
+        return Promise.resolve({ status: 'demo', session: sess });
+      },
+      shopOrder: function (session) {
+        var o = (load().orders || []).filter(function (x) { return x.session === session; })[0];
+        return Promise.resolve(o || null);
+      },
+      myOrders: function () {
+        var db = load();
+        return Promise.resolve((db.orders || []).filter(function (x) { return db.session && x.by === db.session; }));
       },
       resetPassword: function (email) {
         var db = load(); db.resetFor = String(email).trim().toLowerCase(); save(db); return Promise.resolve();

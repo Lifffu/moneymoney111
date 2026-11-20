@@ -53,6 +53,7 @@
         <button class="lang-btn" data-lang="zh">中文</button>
       </div>
     </nav>
+    <button class="cart-btn" id="cart-btn" type="button" aria-label="Panier / Cart" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg><b id="cart-count">0</b></button>
     <button class="menu-toggle" id="menu-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
   </header>
 
@@ -105,6 +106,21 @@
         <p>© <span class="brand-name"></span></p>
         <p class="tm-note" data-i18n="tmNote"></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p>
       </footer>
+    </section>
+
+    <!-- ========== 网店 ========== -->
+    <section id="page-store" class="page">
+      <div class="section store">
+        <h1 class="section-title" data-i18n="stTitle"></h1>
+        <p class="section-sub" data-i18n="stSub"></p>
+        <div class="card st-banner" id="store-banner" hidden></div>
+        <div class="st-layout">
+          <div class="st-grid" id="store-grid"></div>
+          <aside class="card st-cart" id="store-cart"></aside>
+        </div>
+        <p class="st-fine" data-i18n="stFine"></p>
+      </div>
+      <footer class="footer"><p>© <span class="brand-name"></span></p><p class="tm-note"><a href="mailto:contact@budoudou.ca">contact@budoudou.ca</a></p></footer>
     </section>
 
     <!-- ========== 答题页 ========== -->
@@ -243,6 +259,7 @@
           <p class="wallet-hint" data-i18n="walletHint"></p>
         </div>
         <div class="card app-card" id="app-card" hidden></div>
+        <div class="card my-orders" id="my-orders" hidden></div>
         <div class="col-top">
         <div class="card col-summary">
           <div class="col-progress"><b id="col-progress"></b><div class="dim-bar"><div class="dim-fill" id="col-progress-bar" style="left:0;width:0"></div></div></div>
@@ -427,6 +444,7 @@
   <script src="persona.js"></script>
   <script src="backend.js"></script>
   <script src="app.js"></script>
+  <script src="store.js"></script>
   <script src="playground.js"></script>
 </body>
 </html>

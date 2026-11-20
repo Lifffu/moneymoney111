@@ -993,3 +993,57 @@ html.native body { padding-top: env(safe-area-inset-top); }
 html.native .topbar { height: calc(60px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
 html.native .tap-lang { top: calc(14px + env(safe-area-inset-top)); }
 @media (min-width: 960px) { html.native .topbar { height: calc(68px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); } }
+
+/* ---------- 网店 ---------- */
+.store { padding-top: 24px; }
+.st-banner { background: #e9f8ee; border: 2px solid #8fd3a6; margin-bottom: 18px; }
+.st-banner b { display: block; font-size: 18px; }
+.st-banner p { margin: 6px 0 0; color: var(--ink-soft); }
+.st-layout { display: grid; gap: 18px; align-items: start; }
+@media (min-width: 900px) { .st-layout { grid-template-columns: 1fr 340px; } .st-cart { position: sticky; top: 88px; } }
+.st-grid { display: grid; gap: 16px; }
+@media (min-width: 600px) { .st-grid { grid-template-columns: 1fr 1fr; } }
+.st-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.st-img { position: relative; aspect-ratio: 1; background: var(--pink-soft); }
+.st-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-badge { position: absolute; left: 12px; top: 12px; background: var(--yellow); color: var(--ink); font-weight: 800; font-size: 13px; border-radius: 999px; padding: 4px 10px; }
+.st-badge.out { background: var(--ink); color: #fff; }
+.st-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.st-body h3 { margin: 0; font-size: 20px; }
+.st-units { margin: 0; font-weight: 800; color: var(--pink-dark); font-size: 14px; }
+.st-desc { margin: 0; color: var(--ink-soft); line-height: 1.45; flex: 1; }
+.st-price { margin: 4px 0 8px; font-size: 22px; }
+.st-price s { color: var(--ink-soft); font-size: 15px; margin-right: 8px; }
+.st-cart .card-title { margin-top: 0; }
+.st-empty { color: var(--ink-soft); }
+.st-lines { list-style: none; margin: 0 0 12px; padding: 0; }
+.st-line { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed rgba(31, 42, 72, .15); }
+.st-lname { font-weight: 700; }
+.st-qty { display: inline-flex; align-items: center; gap: 8px; }
+.st-qty button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; font-weight: 800; font-size: 16px; line-height: 1; cursor: pointer; }
+.st-qty button:disabled { opacity: .3; cursor: default; }
+.st-lprice { font-weight: 800; min-width: 70px; text-align: right; }
+.st-ships { display: grid; gap: 8px; margin: 6px 0; }
+.st-ship { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 2px solid rgba(31, 42, 72, .12); border-radius: 14px; cursor: pointer; }
+.st-ship:has(input:checked) { border-color: var(--pink-dark); background: var(--pink-soft); }
+.st-ship input { margin-top: 3px; accent-color: var(--pink-dark); }
+.st-ship span { font-weight: 700; }
+.st-ship small { display: block; font-weight: 600; color: var(--ink-soft); }
+.st-nudge { margin: 6px 0; font-weight: 800; color: var(--pink-dark); font-size: 14px; }
+.st-sum { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 12px 0; }
+.st-sum dt, .st-sum dd { margin: 0; }
+.st-sum dd { text-align: right; font-weight: 700; }
+.st-sum .st-total { font-size: 19px; font-weight: 800; padding-top: 6px; border-top: 2px solid var(--ink); }
+.st-pay { width: 100%; }
+.st-msg { color: #c4473a; font-weight: 700; min-height: 1em; margin: 8px 0 0; }
+.st-secure, .st-fine { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+.st-fine { text-align: center; margin-top: 18px; }
+.st-loading { color: var(--ink-soft); }
+.cart-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 14px; background: var(--pink-soft); color: var(--ink); cursor: pointer; }
+.cart-btn svg { width: 24px; height: 24px; fill: currentColor; }
+.cart-btn b { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--pink-dark); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.st-orders { list-style: none; margin: 0; padding: 0; }
+.st-orders li { padding: 10px 0; border-bottom: 1px dashed rgba(31, 42, 72, .15); }
+.st-orders small { display: block; color: var(--ink-soft); margin-top: 2px; }
+.st-status { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: #eef1f7; }
+.st-status.st-paid { background: #fff3c4; } .st-status.st-shipped, .st-status.st-picked_up { background: #dff5e6; } .st-status.st-refunded { background: #f1e3f8; }

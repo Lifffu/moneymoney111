@@ -57,7 +57,7 @@ window.SHOP_CONFIG = {
   instagram: '',
 
   // 4) 邮箱下单
-  email: '',
+  email: 'contact@budoudou.ca',
 
   // 5) 微信号（华人顾客）
   wechatId: '',

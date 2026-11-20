@@ -76,6 +76,7 @@
     if (state.page === 'quiz') renderQuestion(true);
     if (state.page === 'result' && state.currentDoll) renderResult(state.currentDoll, state.scores, true);
     if (state.page === 'collection') renderCollection();
+    if (window.Store) window.Store.render();
     renderTapTexts();
     if (state.user && state.api && state.api.setLang) state.api.setLang(lang);
   }
@@ -109,7 +110,7 @@
   }
   function show(page) {
     state.page = page;
-    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection', play: 'play' }[page]);
+    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection', play: 'play', store: 'buy' }[page]);
     if (page !== 'play' && window.Playground) window.Playground.stop();
     $$('.page').forEach(function (p) { p.classList.remove('active'); });
     $('#page-' + page).classList.add('active');
@@ -388,7 +389,9 @@
       '</code><button class="btn btn-primary" data-copy="' + esc(value) + '">' + esc(t('copy')) + '</button></div></div>';
   }
 
-  function openBuy(kind) {
+  // legacy = true：不进网店，直接显示「怎么联系我们下单」（网店还没开通在线付款时用）
+  function openBuy(kind, legacy) {
+    if (kind !== 'doll' && !legacy && window.Store) { window.Store.open(); return; }
     var id = state.currentDoll;
     var dollUrl = id && CFG.dollUrls ? CFG.dollUrls[id] : '';
     var url = kind === 'doll' ? dollUrl : CFG.blindBoxUrl;
@@ -400,7 +403,7 @@
       return;
     }
 
-    var html = '';
+    var html = legacy ? '<p class="modal-tip">' + esc(t('stOff')) + '</p>' : '';
     if (kind !== 'doll' && CFG.blindBoxPrice) html += '<p class="modal-price">' + priceHtml() + '</p>';
     var channels = '';
     if (url) {
@@ -726,6 +729,7 @@
   function openCollection() {
     show('collection');
     refreshCollection();
+    if (window.Store) window.Store.loadOrders();
   }
   function refreshCollection() {
     $('#demo-banner').hidden = !state.api.demo;
@@ -2001,6 +2005,7 @@
     t: t, L: L, esc: esc, state: state, persona: persona, mergeCeremony: mergeCeremony, ALL: ALL, DOLLS: DOLLS, SECRETS: SECRETS,
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
     shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast,
+    show: show, setActiveNav: setActiveNav, money: money, toast: toast,
     openChat: openChat, canChat: canChat, myCards: myCards
   };
 
@@ -2166,7 +2171,15 @@
   setLang(detectLang());
 
   // 账户 / 激活：后台准备好之后再处理卡片网址
+  function whenStore(fn) {
+    if (window.Store) { fn(window.Store); return; }
+    var go = function () { if (window.Store) fn(window.Store); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
+  }
   var urlCode = readCodeFromUrl();
+  // 从 Stripe 付完款回来：?paid=cs_...#shop
+  var paidM = /[?&]paid=((?:cs|demo)_[A-Za-z0-9_]+)/.exec(location.search), paidSession = paidM ? paidM[1] : null;
+  if (paidSession) { try { history.replaceState(null, '', location.pathname + '#shop'); } catch (e) { /* ignore */ } }
   var linkError = /error_description=|error_code=/.test(location.hash);
   var recoveryLink = /type=recovery/.test(location.hash);
   if (linkError) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } }
@@ -2183,6 +2196,8 @@
       // 从通知点进来：#play 去乐园，#letters 打开来信
       if (u && location.hash === '#play') openPlay();
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
+      // store.js 在 app.js 后面加载：等它准备好再打开网店
+      if (paidSession || location.hash === '#shop') whenStore(function (S) { if (paidSession) S.handlePaid(paidSession); else S.open(); });
       if (urlCode) {
         handleCardTap(urlCode);
       } else if (u && getPending()) {
@@ -2195,6 +2210,7 @@
   window.addEventListener('hashchange', function () {
     var c = readCodeFromUrl();
     if (c && state.api) handleCardTap(c);
+    else if (location.hash === '#shop' && window.Store && state.page !== 'store') window.Store.open();
   });
 
   // 预览某只小崽的结果页：index.html?doll=fox
