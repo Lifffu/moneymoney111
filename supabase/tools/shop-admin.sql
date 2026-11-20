@@ -34,3 +34,8 @@ update public.shop_products set price_cents = 2499 where id = 'blind-box';
 select count(*) as orders, sum(total_cents) / 100.0 as revenue_cad
 from public.shop_orders
 where status in ('paid', 'shipped', 'picked_up') and paid_at >= date_trunc('month', now());
+
+-- ⑧ 改商品说明（例：6 只装去掉「可能重复」那句）
+update public.shop_products
+   set description = '{"fr": "6 boîtes dans leur présentoir.", "en": "6 boxes in their display case.", "zh": "6 盒装在展示盒里。"}'
+ where id = 'box-6';

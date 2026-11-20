@@ -89,7 +89,7 @@ insert into public.shop_products (id, name, description, price_cents, compare_ce
    1999, 2199, 'S1', 1, 'images/shop-blind-box.jpg', 1, 10),
   ('box-6',
    '{"fr": "Coffret de 6 boîtes surprises", "en": "Box of 6 blind boxes", "zh": "6 只装盲盒（整盒）"}',
-   '{"fr": "6 boîtes dans leur présentoir. Des doublons sont possibles, mais tes chances de trouver une secrète augmentent.", "en": "6 boxes in their display case. Duplicates are possible, but your odds of a secret go up.", "zh": "6 盒装在展示盒里。不保证不重复，但抽到隐藏款的机会更大。"}',
+   '{"fr": "6 boîtes dans leur présentoir.", "en": "6 boxes in their display case.", "zh": "6 盒装在展示盒里。"}',
    10999, 11994, 'S1', 6, 'images/shop-box-6.jpg', 2, 5)
 on conflict do nothing;
 insert into public.shop_shipping (id, name, amount_cents, free_over_cents, min_days, max_days, pickup, sort) values

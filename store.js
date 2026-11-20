@@ -15,7 +15,7 @@
         price_cents: Math.round((CFG.blindBoxPrice || 19.99) * 100), compare_cents: CFG.originalPrice ? Math.round(CFG.originalPrice * 100) : null,
         units: 1, image: 'images/shop-blind-box.jpg', max_per_order: 10, in_stock: true },
       { id: 'box-6', name: { fr: 'Coffret de 6 boîtes surprises', en: 'Box of 6 blind boxes', zh: '6 只装盲盒（整盒）' },
-        description: { fr: '6 boîtes dans leur présentoir. Des doublons sont possibles, mais tes chances de trouver une secrète augmentent.', en: '6 boxes in their display case. Duplicates are possible, but your odds of a secret go up.', zh: '6 盒装在展示盒里。不保证不重复，但抽到隐藏款的机会更大。' },
+        description: { fr: '6 boîtes dans leur présentoir.', en: '6 boxes in their display case.', zh: '6 盒装在展示盒里。' },
         price_cents: 10999, compare_cents: 11994, units: 6, image: 'images/shop-box-6.jpg', max_per_order: 5, in_stock: true }
     ],
     shipping: [
