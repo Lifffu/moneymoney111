@@ -39,3 +39,10 @@ where status in ('paid', 'shipped', 'picked_up') and paid_at >= date_trunc('mont
 update public.shop_products
    set description = '{"fr": "6 boîtes dans leur présentoir.", "en": "6 boxes in their display case.", "zh": "6 盒装在展示盒里。"}'
  where id = 'box-6';
+
+-- ⑨ 测试清零（⚠ 只在测试阶段用！开卖以后千万别跑，会删掉真实订单）
+update public.shop_pools set stock = 997 where pool = 'S1';
+delete from public.shop_orders;
+alter sequence public.shop_order_no restart with 1001;
+select (select stock from public.shop_pools where pool = 'S1') as stock,
+       (select count(*) from public.shop_orders) as orders;
