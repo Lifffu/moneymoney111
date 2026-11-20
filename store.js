@@ -156,7 +156,8 @@
       S.busy = false; renderCart();
       if (r && r.status === 'off') { B.openBuy('box', true); return; }
       if (r && r.status === 'out_of_stock') { S.catalog = null; S.loading = null; load().then(renderAll); msg(t('stOut')); return; }
-      msg(t('stErr') + (r && (r.detail || r.status) ? ' (' + (r.detail || r.status) + ')' : ''));
+      var why = r && (r.detail || r.message || r.msg || r.error || r.code || r.status);
+      msg(t('stErr') + (why ? ' (' + (typeof why === 'string' ? why : JSON.stringify(why)) + ')' : ''));
     }, function (e) { S.busy = false; renderCart(); msg(t('stErr') + (e && e.message ? ' (' + e.message + ')' : '')); });
   }
 
