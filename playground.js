@@ -212,11 +212,14 @@
     var sec = B.SECRETS[id], src = 'images/cutouts-realistic/' + id + '.webp', fb = 'this.onerror=null;this.src=\'' + d.img + '\'';
     if (sec) el.className += ' is-secret sec-' + sec.tier;
     el.innerHTML = '<div class="pa-refl"><img src="' + src + '" alt="" draggable="false" onerror="' + fb + '"></div><div class="pa-shadow"></div><div class="pa-ring"></div>' +
-      '<div class="pa-body">' + (sec ? '<div class="pa-aura"><i></i><i></i><i></i><i></i><i></i></div>' : '') + '<img src="' + src + '" alt="" draggable="false" onerror="' + fb + '"><div class="pa-dizzy"><i></i><i></i><i></i></div></div>' +
+      '<div class="pa-body">' + (sec ? '<div class="pa-aura"><i></i><i></i><i></i><i></i><i></i></div>' : '') + '<canvas class="pa-cv"></canvas><img class="pa-src" src="' + src + '" alt="" draggable="false" onerror="' + fb + '"><div class="pa-dizzy"><i></i><i></i><i></i></div></div>' +
       (sec ? '<div class="pa-plate">' + B.esc(B.t(sec.tier === 'big' ? 'secretBig' : 'secretSmall')) + '</div>' : '');
     actorsEl.appendChild(el);
     var bub = document.createElement('div'); bub.className = 'pa-bubble'; fxEl.appendChild(bub);
     a.el = el; a.body = el.querySelector('.pa-body'); a.shadow = el.querySelector('.pa-shadow'); a.refl = el.querySelector('.pa-refl'); a.bub = bub;
+    a.cv = el.querySelector('.pa-cv'); a.src = el.querySelector('.pa-src'); a.ctx = a.cv.getContext('2d');
+    // 软体：上半身的「惯性偏移」（弹簧），转身动画，呼吸
+    a.lean = 0; a.leanV = 0; a.fs = a.face; a.pX = null; a.pvx = 0; a.dustT = 0; a.breath = rand(0, 6);
     if (sec) { a.spot = document.createElement('div'); a.spot.className = 'pg-spot sec-' + sec.tier; a.spot.innerHTML = '<i class="beam"></i><i class="pool"></i>'; actorsEl.appendChild(a.spot); }
     bindActor(a);
     return a;
@@ -289,7 +292,11 @@
     if (isSecret(a) && throne() && podAt(a.x, a.d) === throne() && r < .7) { a.mode = 'idle'; a.t = rand(3, 6); if (Math.random() < .3) a.act = 'look', a.actT = .8; if (Math.random() < .3) say(a, line(a, 'throne'), 2600); return; }
     if (r < .25 + e * .5) { if (surfaceAt(a.x, a.d) > 0 && Math.random() < .5) jumpDown(a); else walkTo(a, randomSpot(a, false)); return; }
     a.mode = 'idle'; a.t = rand(1.2, 3.6) * (1.4 - e * .6);
-    if (Math.random() < .45) { a.act = pick(['look', 'look', 'hop', 'wiggle']); a.actT = .8; if (a.act === 'hop') hop(a, 150 + e * 130); }
+    if (Math.random() < .5) {
+      a.act = pick(['look', 'look', 'hop', 'wiggle', 'stretch', 'shake']); a.actT = a.act === 'stretch' ? 1.3 : a.act === 'shake' ? .7 : .8;
+      if (a.act === 'hop') hop(a, 150 + e * 130);
+      if (a.act === 'shake') a.sqV += 2;
+    }
     if (Math.random() < .12 && !(visitor && visit && visit.t > VISIT_SECONDS - 7)) say(a, line(a, 'idle'));
     if (a.tr.shy && Math.random() < .35 && actors.filter(function (b) { return b !== a && dist(a, b) < .12; }).length >= 2) walkTo(a, randomSpot(a, false), 1.2);
   }
@@ -304,7 +311,7 @@
     if (!b || busy(a) || busy(b) || b.mode === 'sleep' || (b.mode === 'walk' && b.onArrive)) return;
     if ((a.quirk === 'loner' || b.quirk === 'loner') && Math.random() < .7) return;
     a.face = b.x > a.x ? 1 : -1; b.face = a.x > b.x ? 1 : -1;
-    a.mode = 'talk'; a.t = 3.2; b.mode = 'talk'; b.t = 3.2; b.target = null;
+    a.mode = 'talk'; a.t = 3.2; b.mode = 'talk'; b.t = 3.2; b.target = null; a.talkTo = b; b.talkTo = a;
     say(a, line(a, Math.random() < .5 ? 'pokes' : 'idle'), 2200);
     setTimeout(function () { if (b.mode === 'talk') { say(b, line(b, 'pokes'), 2200); hop(b, 160); } }, 1300);
   }
@@ -369,8 +376,25 @@
     // 身子的倾斜：飞的时候朝前歪，趴倒的时候躺平，其余时间慢慢回正
     if (a.flopT > 0) { a.flopT -= dt; if (a.flopT <= 0) { a.angT = 0; a.sqV -= 3; } }
     if (a.mode === 'fly') a.angT = clamp(a.vx * 34, -32, 32) * a.face * a.face;
-    else if (a.flopT <= 0) a.angT = 0;
+    else if (a.mode === 'sleep' && onGround(a) && !a.nap) a.angT = 72 * (a.sleepSide || (a.sleepSide = Math.random() < .5 ? -1 : 1));
+    else if (a.flopT <= 0) { a.angT = 0; a.sleepSide = 0; }
     if (a.mode !== 'held') { a.angV += (-70 * (a.ang - a.angT) - 10 * a.angV) * dt; a.ang += a.angV * dt; }
+    // 软软的上半身：目标偏移 + 弹簧（会晃、会过冲，像真的毛绒）
+    var lt = 0, walking = (a.mode === 'walk' || a.mode === 'chase' || a.mode === 'kite') && onGround(a);
+    if (walking) lt = a.face * (a.mode === 'walk' ? .06 : .11) + Math.sin(a.phase) * .025;
+    if (a.act === 'look') lt = Math.sin(a.actT * 5.5) * .13;
+    if (a.act === 'wiggle') lt = Math.sin(a.actT * 17) * .1;
+    if (a.act === 'shake') lt = Math.sin(a.actT * 42) * .14 * Math.min(1, a.actT * 2);
+    if (a.mode === 'sleep') lt = .04 + .02 * Math.sin(performance.now() / 1700);
+    if (a.mode === 'pet') lt = Math.sin(performance.now() / 300) * .05;
+    if (a.mode === 'talk' && a.talkTo) lt = (a.talkTo.x > a.x ? 1 : -1) * .09 + Math.sin(performance.now() / 180) * .015;
+    if (a.mode === 'idle' && !a.act && pointerX != null && onGround(a)) {
+      var pdx = pointerX - sx(a.x, a.d);
+      if (Math.abs(pdx) < SIZE * 1.6) { lt = clamp(pdx / (SIZE * 1.6), -1, 1) * .07; if (Math.abs(pdx) > 12 && !a.tr.shy) a.face = pdx > 0 ? 1 : -1; }
+    }
+    a.leanV += (-150 * (a.lean - lt) - 7.5 * a.leanV) * dt; a.lean = clamp(a.lean + a.leanV * dt, -.5, .5);
+    // 转身：不是一下子翻过来，而是转半圈（中间会变窄）
+    a.fs += (a.face - a.fs) * Math.min(1, dt * 13);
     var surf = surfaceAt(a.x, a.d);
     if (a.mode !== 'held') {
       if (a.z > surf + .01 || a.vz > 0) {
@@ -449,6 +473,8 @@
     var wasFly = a.mode === 'fly', side = a.vx ? (a.vx > 0 ? 1 : -1) : (Math.random() < .5 ? -1 : 1);
     if (wasFly) { a.mode = 'idle'; a.t = rand(.6, 1.2); a.vx = a.vd = 0; }
     a.sqV += clamp(impact / 120, 1.5, 9);
+    a.leanV += side * clamp(impact / 260, .4, 4) * (Math.random() < .5 ? 1 : -1);
+    if (impact > 380 && !a.introDrop) dust(a, clamp(Math.round(impact / 220), 3, 8), true);
     if (impact > 250) SFX.land(clamp(impact / 1400, 0, 1) * (a.introDrop ? .4 : 1));
     // 入场落下：软着陆，不算摔
     if (a.introDrop) { a.introDrop = false; a.peak = a.z; if (isSecret(a)) hearts(a, 3, 'i-star'); return; }
@@ -488,8 +514,7 @@
     else if (a.mode === 'pet') { rot += Math.sin(now / 260) * 4; sq += .05; }
     else if (a.mode === 'giggle') rot += Math.sin(now / 55) * 4;
     else if (a.mode === 'hurt' && a.flopT <= 0) rot += Math.sin(now / 90) * 2;
-    else if (a.act === 'look') rot += Math.sin(a.actT * 5) * 6;
-    else if (a.act === 'wiggle') rot += Math.sin(a.actT * 16) * 6;
+    else if (a.act === 'stretch') sq -= .11 * Math.sin(Math.PI * clamp(1 - a.actT / 1.3, 0, 1));
     else if (a.mode !== 'fly' && a.mode !== 'held') { sq += Math.sin(now / 1100 + a.phase) * .012; }
     if (a.dizzy > 0 && a.flopT <= 0) rot += Math.sin(now / 260) * 7;
     var held = a.mode === 'held';
@@ -502,7 +527,20 @@
     a.el.style.zIndex = held || a.mode === 'fly' ? 3000 : p ? Math.round(10 + (p.d + p.rd) * 1000 + 1 + a.d * 10) : Math.round(10 + a.d * 1000);
     // 趴倒的时候以脚边为轴；拎着的时候以头顶为轴
     a.body.style.transformOrigin = held ? '50% 8%' : a.flopT > 0 || Math.abs(a.ang) > 25 ? (a.ang > 0 ? '78% 96%' : '22% 96%') : '50% 100%';
-    a.body.style.transform = 'translateY(' + (-(a.z * s + bob)).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + (sqx * a.face).toFixed(3) + ',' + sqy.toFixed(3) + ')';
+    // 甩、拖：身子跟不上手 —— 用屏幕上的加速度推一下上半身
+    var Xs = X, nowS = now / 1000;
+    if (a.pX != null && a.pT) {
+      var ddt = Math.max(.008, nowS - a.pT), vxs = (Xs - a.pX) / ddt;
+      a.leanV += clamp(-(vxs - a.pvx) / sz * .9, -6, 6); a.pvx = vxs;
+    }
+    a.pX = Xs; a.pT = nowS;
+    // 走路踩地：小灰尘
+    if (moving && (a.dustT -= .016) <= 0 && Math.abs(Math.sin(a.phase)) < .25 && a.move !== 'float') { a.dustT = .28; dust(a, 1, false); }
+    // 转身：最窄只收到一半宽，过了中间直接换边（快速一扭，不会变成一条竖线）
+    var fsx = Math.abs(a.fs) < .5 ? (a.face < 0 ? -.5 : .5) : a.fs;
+    if (Math.abs(a.fs) < .5 && !a._turning) { a._turning = true; a.sqV += 2.5; } else if (Math.abs(a.fs) >= .5) a._turning = false;
+    a.body.style.transform = 'translateY(' + (-(a.z * s + bob)).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + fsx.toFixed(3) + ',1)';
+    drawBody(a, sz, sq, sqx, sqy, held, now);
     var f = held || sel === a ? '' : dof(a.d);
     if (a._f !== f) { a._f = f; a.body.style.filter = f; }
     var gap = Math.max(0, a.z - surf), sh = clamp(1 - gap / 300, .3, 1);
@@ -524,6 +562,45 @@
       a.spot.style.opacity = a.mode === 'intro' ? '0' : held ? '.5' : '1';
     }
     if (a.bubbleT > 0) placeBubble(a);
+  }
+
+  /* ---------- 软体身体：把照片切成横条，每一条按弹簧偏移、按压扁鼓起来 ---------- */
+  var STRIPS = 26;
+  function drawBody(a, sz, sq, sqx, sqy, held, now) {
+    var img = a.src, cv = a.cv, c = a.ctx;
+    if (!img.complete || !img.naturalWidth) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var cw = Math.round(sz * 1.5 * dpr), ch = Math.round(sz * 1.15 * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    c.clearRect(0, 0, cw, ch);
+    var iw = img.naturalWidth, ih = img.naturalHeight, k = Math.min(sz / iw, sz / ih) * dpr;
+    var dw = iw * k, dh = ih * k, cx = cw / 2, bottom = ch;
+    var Hh = dh * sqy;
+    // 呼吸：胸口那一段一起一伏（睡觉的时候慢、深）
+    var br = (a.mode === 'sleep' ? .03 : .012) * Math.sin(now / (a.mode === 'sleep' ? 1400 : 950) + a.breath);
+    var lean = a.lean * a.fs, bulge = Math.max(0, sq) * .28 - Math.max(0, -sq) * .1;
+    function off(v) { return lean * dh * (held ? -Math.pow(1 - v, 1.5) : Math.pow(v, 1.7)); }
+    var hs = Hh / STRIPS;
+    for (var i = 0; i < STRIPS; i++) {
+      var vT = 1 - i / STRIPS, vB = 1 - (i + 1) / STRIPS, v = (vT + vB) / 2;   // 0 = 脚，1 = 头顶
+      var wk = sqx * (1 + bulge * Math.sin(Math.PI * v) + br * Math.sin(Math.PI * clamp((v - .2) / .6, 0, 1)));
+      var w = dw * wk, yT = bottom - Hh + hs * i, oT = off(vT), oB = off(vB), k2 = (oB - oT) / hs;
+      // 每一条斜切一下，上下边正好接上相邻的条，轮廓是连续的，不会有台阶
+      c.setTransform(1, 0, k2, 1, oT - k2 * yT, 0);
+      c.drawImage(img, 0, ih * i / STRIPS, iw, ih / STRIPS, cx - w / 2, yT, w, hs + .9);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function dust(a, n, big) {
+    var s = scaleAt(a.d), X = sx(a.x, a.d), Y = fy(a.d) - surfaceAt(a.x, a.d) * s;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      p.className = 'pg-dust' + (big ? ' big' : '');
+      var r = (big ? rand(10, 18) : rand(5, 9)) * s, dx = (big ? rand(-1, 1) * SIZE * .5 : -a.face * rand(4, 14)) * s;
+      p.style.cssText = 'left:' + (X - r / 2).toFixed(1) + 'px;top:' + (Y - r / 2).toFixed(1) + 'px;width:' + r.toFixed(1) + 'px;height:' + r.toFixed(1) + 'px;--dx:' + dx.toFixed(1) + 'px;--dy:' + (-rand(4, big ? 22 : 10) * s).toFixed(1) + 'px';
+      fxEl.appendChild(p);
+      setTimeout(function (q) { return function () { q.remove(); }; }(p), 700);
+    }
   }
 
   /* ---------- 小特效 ---------- */
@@ -653,7 +730,7 @@
     if (busy(a)) return;
     a.mode = 'react'; a.t = .9; a.target = null;
     var e = a.energy;
-    a.sqV += 5;
+    a.sqV += 5; a.leanV += (Math.random() < .5 ? -1 : 1) * 3.2;
     if (a.move === 'spin' || a.move === 'hop' || a.move === 'zoom' || a.move === 'bounce') hop(a, 240 + e * 100);
     else if (a.tr.shy) { a.face *= -1; a.sqV += 3; }
     else if (a.move === 'stomp') { hop(a, 160); }

@@ -631,15 +631,16 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .pa { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; will-change: transform; }
 .pa.held { cursor: grabbing; }
 .pa-body { position: absolute; inset: 0; will-change: transform; }
-.pa-body img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; pointer-events: none; -webkit-user-drag: none;
+.pa-src { display: none; }
+.pa-body .pa-cv { position: absolute; left: -25%; top: -15%; width: 150%; height: 115%; pointer-events: none;
   filter: drop-shadow(0 1px 1px rgba(60, 40, 30, .18)); }
 /* 两层影子：脚下贴地的深影 + 外面一圈柔和的环境影，往右下偏（光从左上来） */
 .pa-shadow { position: absolute; left: 14%; right: 6%; bottom: -6%; height: 16%; border-radius: 50%; transform-origin: 45% 50%;
   background: radial-gradient(closest-side, rgba(70, 45, 35, .42), rgba(70, 45, 35, .18) 55%, transparent); filter: blur(1.5px); }
 .pa-ring { position: absolute; left: 14%; right: 14%; bottom: -8%; height: 16%; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 3px rgba(255, 122, 162, .45); opacity: 0; transition: opacity .2s; }
 .pa.sel .pa-ring { opacity: 1; }
-.pa.st-2 .pa-body img { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px rgba(170, 190, 255, .9)); }
-.pa.st-3 .pa-body img { filter: drop-shadow(0 0 5px #fff3b0) drop-shadow(0 0 16px rgba(255, 200, 61, .95)); }
+.pa.st-2 .pa-body .pa-cv { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px rgba(170, 190, 255, .9)); }
+.pa.st-3 .pa-body .pa-cv { filter: drop-shadow(0 0 5px #fff3b0) drop-shadow(0 0 16px rgba(255, 200, 61, .95)); }
 /* 晕：头上一圈小星星在转 */
 .pa-dizzy { position: absolute; left: 30%; right: 30%; top: -6%; height: 22%; display: none; animation: dizzySpin 1s linear infinite; }
 .pa.dizzy .pa-dizzy { display: block; }
@@ -674,7 +675,7 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .wx-petal { width: 9px; height: 6px; background: #ffb8cd; border-radius: 60% 0 60% 0; }
 @keyframes wxFall { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(var(--sw), 50vh) rotate(180deg); } 100% { transform: translate(0, 100vh) rotate(360deg); } }
 .star-dot { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; }
-.park.is-night .pa:not(.st-2):not(.st-3) .pa-body img { filter: brightness(.8) saturate(.9); }
+.park.is-night .pa:not(.st-2):not(.st-3) .pa-body .pa-cv { filter: brightness(.8) saturate(.9); }
 .park-msg { position: absolute; z-index: 5; left: 50%; top: 12px; transform: translateX(-50%) translateY(-8px); background: rgba(31, 42, 72, .92); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 13px;
   max-width: calc(100% - 24px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; display: flex; align-items: center; gap: 8px; }
 .park-msg.on { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
@@ -798,7 +799,7 @@ html[lang^="zh"] .btn { font-family: var(--f-body); }
 .pa-aura i:nth-child(3) { right: 0; top: 40%; animation-delay: -1.2s; } .pa-aura i:nth-child(4) { left: 20%; bottom: 4%; animation-delay: -1.8s; }
 .pa-aura i:nth-child(5) { right: 18%; bottom: 14%; animation-delay: -2.2s; width: 3px; height: 3px; }
 @keyframes auraSpin { to { transform: rotate(360deg); } }
-.pa.is-secret .pa-body img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 6px 10px rgba(120, 90, 40, .18)); }
+.pa.is-secret .pa-body .pa-cv { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 6px 10px rgba(120, 90, 40, .18)); }
 .pa-plate { position: absolute; left: 50%; bottom: -15%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
   font-size: 9.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: 2px 8px 2px 9px; border-radius: 4px;
   color: #8a6420; background: linear-gradient(180deg, rgba(255, 249, 230, .92), rgba(246, 228, 180, .92)); box-shadow: 0 0 0 1px rgba(216, 180, 90, .6), 0 4px 8px -4px rgba(120, 90, 40, .45); }
@@ -1059,3 +1060,9 @@ html.native .tap-lang { top: calc(14px + env(safe-area-inset-top)); }
 .legal-date { color: var(--ink-soft); font-size: 14px; margin-top: 28px; }
 .legal-links a { color: inherit; }
 .st-fine a { color: var(--pink-dark); font-weight: 700; }
+
+/* 乐园：走路、落地的小灰尘 */
+.pg-dust { position: absolute; border-radius: 50%; pointer-events: none; z-index: 2999; background: radial-gradient(circle, rgba(255, 250, 240, .95), rgba(230, 215, 195, .55) 60%, transparent 72%);
+  animation: pgDust .6s ease-out forwards; }
+.pg-dust.big { animation-duration: .7s; }
+@keyframes pgDust { from { opacity: .9; transform: translate(0, 0) scale(.5); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.6); } }
