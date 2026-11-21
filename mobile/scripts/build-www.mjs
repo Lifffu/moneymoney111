@@ -11,7 +11,7 @@ const app = join(here, '..');
 const site = join(app, '..');
 const www = join(app, 'www');
 
-const FILES = ['index.html', 'config.js', 'native.js', 'i18n.js', 'data.js', 'persona.js', 'backend.js', 'app.js', 'store.js', 'legal.js', 'playground.js',
+const FILES = ['index.html', 'config.js', 'native.js', 'i18n.js', 'data.js', 'persona.js', 'backend.js', 'app.js', 'store.js', 'legal.js', 'play3d.js', 'playground.js',
   'style.css', 'theme.css', 'manifest.webmanifest'];
 
 rmSync(www, { recursive: true, force: true });
@@ -21,6 +21,7 @@ for (const f of FILES) {
   cpSync(join(site, f), join(www, f));
 }
 cpSync(join(site, 'images'), join(www, 'images'), { recursive: true });
+cpSync(join(site, 'vendor'), join(www, 'vendor'), { recursive: true });
 cpSync(join(app, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js'), join(www, 'vendor/supabase.js'));
 
 let html = readFileSync(join(www, 'index.html'), 'utf8');

@@ -219,7 +219,8 @@
     a.el = el; a.body = el.querySelector('.pa-body'); a.shadow = el.querySelector('.pa-shadow'); a.refl = el.querySelector('.pa-refl'); a.bub = bub;
     a.cv = el.querySelector('.pa-cv'); a.src = el.querySelector('.pa-src'); a.ctx = a.cv.getContext('2d');
     // 软体：上半身的「惯性偏移」（弹簧），转身动画，呼吸
-    a.lean = 0; a.leanV = 0; a.fs = a.face; a.pX = null; a.pvx = 0; a.dustT = 0; a.breath = rand(0, 6);
+    a.lean = 0; a.leanV = 0; a.fs = a.face; a.pX = null; a.pvx = 0; a.dustT = 0; a.breath = rand(0, 6); a.yaw3 = a.face * .38;
+    if (window.Play3D) window.Play3D.prepare(id, a.src);          // 3D 模型（后台生成，好了就自动换上）
     if (sec) { a.spot = document.createElement('div'); a.spot.className = 'pg-spot sec-' + sec.tier; a.spot.innerHTML = '<i class="beam"></i><i class="pool"></i>'; actorsEl.appendChild(a.spot); }
     bindActor(a);
     return a;
@@ -537,7 +538,17 @@
     // 走路踩地：小灰尘
     if (moving && (a.dustT -= .016) <= 0 && Math.abs(Math.sin(a.phase)) < .25 && a.move !== 'float') { a.dustT = .28; dust(a, 1, false); }
     // 转身：最窄只收到一半宽，过了中间直接换边（快速一扭，不会变成一条竖线）
-    var fsx = Math.abs(a.fs) < .5 ? (a.face < 0 ? -.5 : .5) : a.fs;
+    var is3d = !!(window.Play3D && window.Play3D.ready(a.id));
+    if (is3d !== !!a._is3d) { a._is3d = is3d; a.el.classList.toggle('is3d', is3d); }
+    var fsx = is3d ? 1 : Math.abs(a.fs) < .5 ? (a.face < 0 ? -.5 : .5) : a.fs;
+    if (is3d) {
+      // 3D：转身是真的转（经过正面），走路侧过身子，发呆时轻轻左右看，靠近手指时转头看
+      var yt = a.mode === 'sleep' ? 0 : a.fs * (moving ? .78 : .36) + clamp(a.lean * 2.2, -.45, .45)
+        + (a.mode === 'idle' && !a.act ? Math.sin(now / 1900 + a.phase) * .14 : 0)
+        + (a.act === 'look' ? Math.sin(a.actT * 5.5) * .5 : 0)
+        + (a.dizzy > 0 ? Math.sin(now / 140) * .55 : 0);
+      a.yaw3 += (yt - a.yaw3) * .14;
+    }
     if (Math.abs(a.fs) < .5 && !a._turning) { a._turning = true; a.sqV += 2.5; } else if (Math.abs(a.fs) >= .5) a._turning = false;
     a.body.style.transform = 'translateY(' + (-(a.z * s + bob)).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + fsx.toFixed(3) + ',1)';
     drawBody(a, sz, sq, sqx, sqy, held, now);
@@ -580,6 +591,10 @@
     var br = (a.mode === 'sleep' ? .03 : .012) * Math.sin(now / (a.mode === 'sleep' ? 1400 : 950) + a.breath);
     var lean = a.lean * a.fs, bulge = Math.max(0, sq) * .28 - Math.max(0, -sq) * .1;
     function off(v) { return lean * dh * (held ? -Math.pow(1 - v, 1.5) : Math.pow(v, 1.7)); }
+    if (a._is3d) {
+      window.Play3D.draw(a.id, c, cw, ch, { yaw: a.yaw3, tilt: -.17, sqx: sqx * (1 + br * .6), sqy: sqy * (1 + br), lean: a.lean, held: held, night: night });
+      return;
+    }
     var hs = Hh / STRIPS;
     for (var i = 0; i < STRIPS; i++) {
       var vT = 1 - i / STRIPS, vB = 1 - (i + 1) / STRIPS, v = (vT + vB) / 2;   // 0 = 脚，1 = 头顶

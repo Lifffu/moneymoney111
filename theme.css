@@ -1066,3 +1066,6 @@ html.native .tap-lang { top: calc(14px + env(safe-area-inset-top)); }
   animation: pgDust .6s ease-out forwards; }
 .pg-dust.big { animation-duration: .7s; }
 @keyframes pgDust { from { opacity: .9; transform: translate(0, 0) scale(.5); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.6); } }
+
+/* 乐园 3D：真的模型不需要 2D 倒影 */
+.pa.is3d .pa-refl { display: none; }
