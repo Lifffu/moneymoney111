@@ -246,7 +246,7 @@
     function fail(msg) { var e = new Error(msg); e.code = msg; return Promise.reject(e); }
     function ok(v) { return Promise.resolve(v); }
     function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-    var BOTS = { stack: [['Lulu', 14], ['Félix', 11], ['小满', 9], ['Noor', 7], ['Sam', 5]], catch: [['Lulu', 620], ['小满', 480], ['Théo', 410], ['Ana', 300], ['Max', 180]] };
+    var BOTS = { merge: [['Lulu', 2140], ['小满', 1610], ['Félix', 1190], ['Noor', 760], ['Sam', 420]], stack: [['Lulu', 14], ['Félix', 11], ['小满', 9], ['Noor', 7], ['Sam', 5]], catch: [['Lulu', 620], ['小满', 480], ['Théo', 410], ['Ana', 300], ['Max', 180]] };
     function demoBoard(db, game) {
       var me = db.session, w = me && db.wallets && db.wallets[me];
       var mine = (db.gscores || []).filter(function (x) { return x.by === me && x.game === game; });
@@ -360,13 +360,13 @@
       // 演示：分数、排行榜、事件都存在本机（排行榜里加几个假对手，看起来热闹一点）
       gameSubmit: function (game, score) {
         var db = load(), me = db.session; if (!me) return fail('not_signed_in');
-        var max = game === 'stack' ? 200 : game === 'catch' ? 2000 : 0;
+        var max = game === 'stack' ? 200 : game === 'catch' ? 2000 : game === 'merge' ? 50000 : 0;
         if (!max) return Promise.resolve({ status: 'bad_game' });
         if (score < 0 || score > max) return Promise.resolve({ status: 'bad_score' });
         db.gscores = db.gscores || []; db.gdays = db.gdays || {};
         var day = today(), key = me + '|' + day, gd = db.gdays[key] = db.gdays[key] || { pts: 0, event: null };
         db.gscores.push({ by: me, game: game, score: score, day: day });
-        var got = Math.max(0, Math.min(Math.min(Math.floor(score / (game === 'stack' ? 1 : 10)), 10), 30 - gd.pts));
+        var got = Math.max(0, Math.min(Math.min(Math.floor(score / (game === 'stack' ? 1 : game === 'merge' ? 100 : 10)), 10), 30 - gd.pts));
         gd.pts += got;
         var w = wallet(db); w.points += got; save(db);
         var mine = db.gscores.filter(function (x) { return x.by === me && x.game === game; }).map(function (x) { return x.score; });

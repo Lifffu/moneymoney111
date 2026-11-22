@@ -44,6 +44,32 @@
     return loading;
   }
 
+  // 照片边上透明的地方，用旁边的毛色填满再变成不透明：网格边上采样到的都是毛色，不会出现黑边白边
+  function bleed(img) {
+    var w = img.naturalWidth, h = img.naturalHeight, sc = Math.min(1, 1024 / Math.max(w, h));
+    w = Math.round(w * sc); h = Math.round(h * sc);
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var c = cv.getContext('2d'); c.drawImage(img, 0, 0, w, h);
+    var im = c.getImageData(0, 0, w, h), d = im.data, n = w * h, ok = new Uint8Array(n), nxt = new Uint8Array(n);
+    for (var i = 0; i < n; i++) ok[i] = d[i * 4 + 3] > 200 ? 1 : 0;
+    for (var pass = 0; pass < 10; pass++) {
+      nxt.set(ok);
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var k = y * w + x; if (ok[k]) continue;
+        var r = 0, g = 0, b = 0, m = 0;
+        if (x > 0 && ok[k - 1]) { r += d[k * 4 - 4]; g += d[k * 4 - 3]; b += d[k * 4 - 2]; m++; }
+        if (x < w - 1 && ok[k + 1]) { r += d[k * 4 + 4]; g += d[k * 4 + 5]; b += d[k * 4 + 6]; m++; }
+        if (y > 0 && ok[k - w]) { var j = (k - w) * 4; r += d[j]; g += d[j + 1]; b += d[j + 2]; m++; }
+        if (y < h - 1 && ok[k + w]) { j = (k + w) * 4; r += d[j]; g += d[j + 1]; b += d[j + 2]; m++; }
+        if (m) { d[k * 4] = r / m; d[k * 4 + 1] = g / m; d[k * 4 + 2] = b / m; nxt[k] = 1; }
+      }
+      ok.set(nxt);
+    }
+    for (i = 0; i < n; i++) d[i * 4 + 3] = 255;
+    c.putImageData(im, 0, 0);
+    return cv;
+  }
+
   // 抠图的透明通道 → 距离场 → 鼓起来的高度；前后两片网格，边上在 z = 0 合拢
   function build(id, img) {
     var iw = img.naturalWidth, ih = img.naturalHeight, mx = Math.max(iw, ih);
@@ -82,19 +108,41 @@
       }
       HT = tmp;
     }
+    // 轮廓：只要格子有一个角在里面（透明度 ≥ .5）就要；外面的角挪到正好透明度 .5 的位置上
+    // —— 网格的边就是照片的边，不再靠 alphaTest 抠，转身的时候边上不会留下一圈毛毛的残影
+    var IN = function (k) { return A[k] >= .5; };
+    var PX = new Float32Array(vw * vh), PY = new Float32Array(vw * vh);
+    for (y = 0; y < vh; y++) for (x = 0; x < vw; x++) {
+      k = y * vw + x; PX[k] = x; PY[k] = y;
+      if (IN(k)) continue;
+      var sx = 0, sy = 0, sn = 0;
+      for (var pass2 = 0; pass2 < 2 && !sn; pass2++) {
+        var nb = pass2 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (var q = 0; q < 4; q++) {
+          var nx = x + nb[q][0], ny = y + nb[q][1]; if (nx < 0 || ny < 0 || nx >= vw || ny >= vh) continue;
+          var kn = ny * vw + nx; if (!IN(kn)) continue;
+          var f = (.5 - A[k]) / Math.max(1e-3, A[kn] - A[k]);
+          sx += x + nb[q][0] * f; sy += y + nb[q][1] * f; sn++;
+        }
+      }
+      if (sn) { PX[k] = sx / sn; PY[k] = sy / sn; HT[k] = 0; }
+    }
     function geo(back) {
       var pos = new Float32Array(vw * vh * 3), uv = new Float32Array(vw * vh * 2), idx = [];
       for (var y = 0; y < vh; y++) for (var x = 0; x < vw; x++) {
-        var k = y * vw + x, h = HT[k];                            // 圆鼓鼓：中间满，边上一圈缓坡
-        pos[k * 3] = (x / gw - .5) * W1;
-        pos[k * 3 + 1] = (1 - y / gh) * H1;
+        var k = y * vw + x, h = IN(k) ? HT[k] : 0;                 // 圆鼓鼓：中间满，边上收到 0，前后两片在这里合上
+        pos[k * 3] = (PX[k] / gw - .5) * W1;
+        pos[k * 3 + 1] = (1 - PY[k] / gh) * H1;
         pos[k * 3 + 2] = back ? -h * .85 : h;
-        uv[k * 2] = x / gw; uv[k * 2 + 1] = 1 - y / gh;
+        uv[k * 2] = PX[k] / gw; uv[k * 2 + 1] = 1 - PY[k] / gh;
       }
       for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) {
         var a = y * vw + x, b = a + 1, c2 = a + vw, d2 = c2 + 1;
-        if (A[a] + A[b] + A[c2] + A[d2] < .05) continue;          // 完全透明的格子不要
-        if (back) idx.push(a, b, c2, b, d2, c2); else idx.push(a, c2, b, b, c2, d2);
+        if (!(IN(a) || IN(b) || IN(c2) || IN(d2))) continue;
+        // 只有对角两个角在里面的格子：顺着里面那条对角线切，别把外面连进来
+        var t1 = IN(a) || IN(b) || IN(c2), t2 = IN(b) || IN(d2) || IN(c2);
+        if (back) { if (t1) idx.push(a, b, c2); if (t2) idx.push(b, d2, c2); }
+        else { if (t1) idx.push(a, c2, b); if (t2) idx.push(b, c2, d2); }
       }
       var g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(pos, 3));
@@ -103,10 +151,10 @@
       g.computeVertexNormals();
       return g;
     }
-    var tex = new T.Texture(img);
+    var tex = new T.Texture(bleed(img));
     tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
     function mat(back) {
-      var m = new T.MeshStandardMaterial({ map: tex, alphaTest: .5, alphaToCoverage: true, roughness: .92, metalness: 0, color: back ? 0xd9d0c6 : 0xffffff });
+      var m = new T.MeshStandardMaterial({ map: tex, roughness: .92, metalness: 0, color: back ? 0xd9d0c6 : 0xffffff });
       // 弯腰：在屏幕空间里，越往上偏得越多（和 2D 版的「上半身惯性」一样）
       m.onBeforeCompile = function (sh) {
         sh.uniforms.uLean = uniforms.uLean; sh.uniforms.uH = uniforms.uH; sh.uniforms.uHeld = uniforms.uHeld;

@@ -2018,7 +2018,7 @@
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
     shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast,
     show: show, setActiveNav: setActiveNav, money: money, toast: toast, openCollection: openCollection,
-    openChat: openChat, canChat: canChat, myCards: myCards
+    openChat: openChat, canChat: canChat, myCards: myCards, siteBase: siteBase
   };
 
   /* ---------------- 事件绑定 ---------------- */
@@ -2213,6 +2213,9 @@
       if (recoveryLink && u) { state.recovery = true; openCollection(); }
       // 从通知点进来：#play 去乐园，#letters 打开来信
       if (u && location.hash === '#play') openPlay();
+      // 朋友分享的挑战链接：直接打开那个小游戏（没登录也能玩，结果页会提示登录记分）
+      var openGameHash = function () { var gm = /^#game=(merge|stack|catch)$/.exec(location.hash); if (gm && window.Games) window.Games.open(gm[1]); };
+      setTimeout(openGameHash, 0); window.addEventListener('hashchange', openGameHash);
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店
       if (paidSession || location.hash === '#shop') whenStore(function (S) { if (paidSession) S.handlePaid(paidSession); else S.open(); });

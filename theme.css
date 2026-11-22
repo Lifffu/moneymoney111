@@ -1175,3 +1175,6 @@ body.gm-open { overflow: hidden; }
 
 .park.theater-on .play-pts { opacity: 0; }
 .park-actors .th-extra { opacity: .35; filter: grayscale(.6); transition: opacity .6s, filter .6s; }
+.gm-float { white-space: nowrap; }
+.gm-float.big { font-size: 30px; animation-duration: 1.6s; }
+.gm-share { display: block; margin: 14px auto 0; font-weight: 800; }

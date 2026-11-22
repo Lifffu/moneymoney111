@@ -1,5 +1,5 @@
 /* ============================================================
- *  乐园小游戏：叠叠乐（物理堆高）、接零食；排行榜（本周）、积分（每天游戏最多 30 分）
+ *  乐园小游戏：合成大布兜兜、叠叠乐（物理堆高）、接零食；排行榜（本周）、积分（每天游戏最多 30 分）
  *  用你自己的布兜兜玩；还没有的话，用全系列。需要 app.js 的 window.BDD。
  * ============================================================ */
 (function () {
@@ -64,18 +64,20 @@
     var g = e.target.closest('[data-gm-play]'); if (g) { startGame(g.getAttribute('data-gm-play')); return; }
     if (e.target.closest('[data-gm-menu]')) { cancelAnimationFrame(raf); if (game && game.cleanup) game.cleanup(); game = null; menu(); return; }
     var bd = e.target.closest('[data-gm-board]'); if (bd) { showBoard(bd.getAttribute('data-gm-board')); return; }
+    if (e.target.closest('[data-gm-share]')) { share(); return; }
     if (e.target.closest('[data-gm-login]')) { close(); if (B.openCollection) B.openCollection(); return; }
   }
   var GAMES = {
-    stack: { icon: '<svg viewBox="0 0 40 40"><rect x="10" y="26" width="20" height="9" rx="4" fill="#ffd3dc" stroke="#1f2a48" stroke-width="2"/><rect x="13" y="16" width="16" height="9" rx="4" fill="#fff0b8" stroke="#1f2a48" stroke-width="2"/><rect x="11" y="6" width="17" height="9" rx="4" fill="#d4e8ff" stroke="#1f2a48" stroke-width="2"/></svg>' },
-    catch: { icon: '<svg viewBox="0 0 40 40"><path d="M8 30c4 6 20 6 24 0" fill="#ffe2eb" stroke="#1f2a48" stroke-width="2"/><circle cx="14" cy="10" r="5" fill="#e9b26b" stroke="#1f2a48" stroke-width="2"/><circle cx="27" cy="17" r="4" fill="#ffd84d" stroke="#1f2a48" stroke-width="2"/></svg>' }
+    merge: { name: 'gmMerge', how: 'gmMergeHow', icon: '<svg viewBox="0 0 40 40"><circle cx="13" cy="26" r="8" fill="#ffe0ea" stroke="#1f2a48" stroke-width="2"/><circle cx="27" cy="26" r="8" fill="#ffe0ea" stroke="#1f2a48" stroke-width="2"/><circle cx="20" cy="11" r="7" fill="#fff1c9" stroke="#e0a82e" stroke-width="2"/><path d="M20 20v-3" stroke="#1f2a48" stroke-width="2" stroke-linecap="round"/></svg>' },
+    stack: { name: 'gmStack', how: 'gmStackHow', icon: '<svg viewBox="0 0 40 40"><rect x="10" y="26" width="20" height="9" rx="4" fill="#ffd3dc" stroke="#1f2a48" stroke-width="2"/><rect x="13" y="16" width="16" height="9" rx="4" fill="#fff0b8" stroke="#1f2a48" stroke-width="2"/><rect x="11" y="6" width="17" height="9" rx="4" fill="#d4e8ff" stroke="#1f2a48" stroke-width="2"/></svg>' },
+    catch: { name: 'gmCatch', how: 'gmCatchHow', icon: '<svg viewBox="0 0 40 40"><path d="M8 30c4 6 20 6 24 0" fill="#ffe2eb" stroke="#1f2a48" stroke-width="2"/><circle cx="14" cy="10" r="5" fill="#e9b26b" stroke="#1f2a48" stroke-width="2"/><circle cx="27" cy="17" r="4" fill="#ffd84d" stroke="#1f2a48" stroke-width="2"/></svg>' }
   };
   function menu() {
     $('.gm-title').textContent = t('gmTitle'); $('.gm-score').hidden = true;
     $('.gm-body').innerHTML = '<div class="gm-menu">' + Object.keys(GAMES).map(function (k) {
       var b = localBest(k);
-      return '<div class="gm-card"><span class="gm-ico">' + GAMES[k].icon + '</span><div class="gm-ct"><b>' + esc(t(k === 'stack' ? 'gmStack' : 'gmCatch')) + '</b>' +
-        '<p>' + esc(t(k === 'stack' ? 'gmStackHow' : 'gmCatchHow')) + '</p>' + (b ? '<small>' + esc(t('gmBest', { n: b })) + '</small>' : '') + '</div>' +
+      return '<div class="gm-card"><span class="gm-ico">' + GAMES[k].icon + '</span><div class="gm-ct"><b>' + esc(t(GAMES[k].name)) + '</b>' +
+        '<p>' + esc(t(GAMES[k].how)) + '</p>' + (b ? '<small>' + esc(t('gmBest', { n: b })) + '</small>' : '') + '</div>' +
         '<div class="gm-cb"><button class="btn btn-buy" type="button" data-gm-play="' + k + '">' + esc(t('gmPlay')) + '</button>' +
         '<button class="link-btn" type="button" data-gm-board="' + k + '">' + esc(t('gmBoard')) + '</button></div></div>';
     }).join('') + '<p class="gm-note">' + esc(t('gmCap')) + '</p></div>';
@@ -115,8 +117,9 @@
     }
   }
   function startGame(k) {
-    $('.gm-title').textContent = t(k === 'stack' ? 'gmStack' : 'gmCatch');
-    if (k === 'stack') { $('.gm-body').innerHTML = '<p class="gm-loading">' + esc(t('gmLoading')) + '</p>'; loadMatter().then(function (M) { if (ov) stackGame(M); }, function () { $('.gm-body').textContent = t('netError'); }); }
+    $('.gm-title').textContent = t(GAMES[k].name);
+    if (k === 'merge') { $('.gm-body').innerHTML = '<p class="gm-loading">' + esc(t('gmLoading')) + '</p>'; loadMatter().then(function (M) { if (ov) mergeGame(M); }, function () { $('.gm-body').textContent = t('netError'); }); }
+    else if (k === 'stack') { $('.gm-body').innerHTML = '<p class="gm-loading">' + esc(t('gmLoading')) + '</p>'; loadMatter().then(function (M) { if (ov) stackGame(M); }, function () { $('.gm-body').textContent = t('netError'); }); }
     else catchGame();
   }
 
@@ -284,15 +287,190 @@
     raf = requestAnimationFrame(frame);
   }
 
+  /* ---------- 合成大布兜兜：两只一样的碰到一起 → 合成下一只，一路合到隐藏款 ---------- */
+  var CHAIN = ['duck', 'bunny', 'piggy', 'fox', 'dog', 'panda', 'penguin', 'elephant', 'secret_bunny', 'secret_cat', 'secret_sheep'];
+  var CR = [.06, .076, .094, .112, .132, .154, .178, .203, .232, .264, .3];          // 半径 = 罐子宽 × 这个
+  var CCOL = ['#fff3b0', '#ffe0ea', '#ffd6c9', '#ffd9b0', '#e3f0ff', '#e8f6e0', '#dcecff', '#efe4ff', '#ffe6f4', '#f4e8ff', '#fff1c9'];
+  var crops = {};
+  function cropOf(im) {
+    if (crops[im.src]) return crops[im.src];
+    if (!im.complete || !im.naturalWidth) return null;
+    var w = 128, h = Math.round(128 * im.naturalHeight / im.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+    var d = x.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    var k = im.naturalWidth / w;
+    return (crops[im.src] = { x: x0 * k, y: y0 * k, w: (x1 - x0 + 1) * k, h: (y1 - y0 + 1) * k });
+  }
+  function mergeGame(M) {
+    var S = stage(), W = S.W, H = S.H;
+    var eng = M.Engine.create({ gravity: { y: 1.25 }, positionIterations: 10, velocityIterations: 8 }), world = eng.world;
+    var JL = 8, JR = W - 8, JB = H - 12, JW = JR - JL, LADY = 6, DROPY = 74, LINEY = 118;
+    var opt = { isStatic: true, friction: .3, render: { visible: false } };
+    M.Composite.add(world, [M.Bodies.rectangle(W / 2, JB + 30, W * 2, 60, opt), M.Bodies.rectangle(JL - 30, H / 2, 60, H * 3, opt), M.Bodies.rectangle(JR + 30, H / 2, 60, H * 3, opt)]);
+    CHAIN.forEach(function (id) { img(id); });
+    var sprites = [];
+    function sprite(L) {
+      if (sprites[L]) return sprites[L];
+      var im = img(CHAIN[L]), cr = cropOf(im); if (!cr) return null;
+      var r = CR[L] * JW, pad = r * .25, sz = Math.ceil((r + pad) * 2 * DPR), c = document.createElement('canvas'); c.width = c.height = sz;
+      var x = c.getContext('2d'); x.scale(DPR, DPR); x.translate(r + pad, r + pad);
+      var sec = L >= 8;
+      // 泡泡
+      var g = x.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(1, CCOL[L]);
+      x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
+      x.lineWidth = sec ? Math.max(2.5, r * .06) : Math.max(1.5, r * .035); x.strokeStyle = sec ? '#e0a82e' : 'rgba(31,42,72,.18)'; x.stroke();
+      // 布兜兜：整只装在泡泡里
+      var k = (r * 1.86) / Math.max(cr.w, cr.h), dw = cr.w * k, dh = cr.h * k;
+      x.drawImage(im, cr.x, cr.y, cr.w, cr.h, -dw / 2, -dh / 2 + r * .04, dw, dh);
+      // 高光
+      x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(-r * .45, -r * .55, r * .2, r * .11, -.6, 0, Math.PI * 2); x.fill();
+      return (sprites[L] = { c: c, half: r + pad });
+    }
+    var balls = [], parts = [], score = 0, over = false, last = performance.now(), acc = 0, cool = 0, aimX = W / 2, cur = 0, nxt = 0, maxL = 0, seen = {}, combo = 0, comboT = 0, shake = 0, dangerT = 0, flash = 0;
+    function roll() { return Math.floor(Math.random() * Math.min(5, Math.max(3, maxL))); }
+    cur = roll(); nxt = roll();
+    function addBall(L, x, y, vy) {
+      var r = CR[L] * JW, b = M.Bodies.circle(x, y, r, { restitution: .12, friction: .25, frictionStatic: .5, density: .0012 + L * .0001, frictionAir: .008 });
+      b.lv = L; b.born = performance.now(); b.sq = 0; b.r = r;
+      if (vy) M.Body.setVelocity(b, { x: 0, y: vy });
+      balls.push(b); M.Composite.add(world, b); return b;
+    }
+    function pts(L) { return (L + 1) * (L + 2) / 2; }
+    function burst(x, y, L, n) {
+      var cols = L >= 8 ? ['#ffd84d', '#fff3c4', '#c9b6ff'] : ['#ff7aa2', '#ffd84d', '#8fc3e8', '#a8e0b0'];
+      for (var i = 0; i < n; i++) { var a = Math.random() * Math.PI * 2, v = rand(60, 220) * (1 + L * .08); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: rand(.5, .9), c: cols[i % cols.length], s: rand(3, 6) + L * .3 }); }
+    }
+    var queue = [];
+    M.Events.on(eng, 'collisionStart', function (ev) { ev.pairs.forEach(check); });
+    M.Events.on(eng, 'collisionActive', function (ev) { ev.pairs.forEach(check); });
+    function check(p) {
+      var a = p.bodyA, b = p.bodyB;
+      if (a.lv == null || b.lv == null || a.lv !== b.lv || a.gone || b.gone) return;
+      a.gone = b.gone = true; queue.push([a, b]);
+    }
+    function doMerges() {
+      queue.splice(0).forEach(function (q) {
+        var a = q[0], b = q[1], L = a.lv, x = (a.position.x + b.position.x) / 2, y = (a.position.y + b.position.y) / 2;
+        M.Composite.remove(world, a); M.Composite.remove(world, b);
+        balls = balls.filter(function (o) { return o !== a && o !== b; });
+        combo = comboT > 0 ? combo + 1 : 1; comboT = 1.1;
+        var gain = pts(L + 1 < CHAIN.length ? L + 1 : L) * (L + 1 < CHAIN.length ? 1 : 10), bonus = combo > 1 ? Math.round(gain * (combo - 1) * .5) : 0;
+        score += gain + bonus; hud(score);
+        if (L + 1 < CHAIN.length) {
+          var nb = addBall(L + 1, x, y, -2); nb.sq = .5; nb.born = 0;
+          if (L + 1 > maxL) maxL = L + 1;
+          if (!seen[L + 1]) {
+            seen[L + 1] = 1;
+            if (L + 1 >= 8) { flash = 1; pop(t('gmSecretGet'), W / 2, H * .3, 'gold big'); sfx('chime'); vib([20, 40, 20, 40, 60]); }
+            else if (L + 1 >= 4) pop(t('gmMergeNew', { name: B.L(B.ALL[CHAIN[L + 1]].name) }), W / 2, H * .3, 'gold');
+          }
+        } else { flash = 1.4; pop('★ ' + B.L(B.ALL[CHAIN[L]].name) + ' ×2 ★', W / 2, H * .3, 'gold big'); sfx('chime'); vib([40, 40, 80]); }
+        sfx('merge', L + 1); vib(L >= 5 ? 25 : 10);
+        burst(x, y, L + 1, 10 + L * 3); shake = Math.min(14, 2 + L * 1.3);
+        pop('+' + (gain + bonus), x, y - 10, L >= 7 ? 'gold' : '');
+        if (combo >= 2) pop(t('gmCombo', { n: combo }), x, y - 40, 'gold');
+      });
+    }
+    function toX(e) { var r = cv.getBoundingClientRect(); return e.clientX - r.left; }
+    var dragging = false;
+    function onDown(e) { e.preventDefault(); if (over) return; dragging = true; aimX = toX(e); cv.setPointerCapture && cv.setPointerCapture(e.pointerId); }
+    function onMove(e) { if (over) return; if (dragging || e.pointerType === 'mouse') aimX = toX(e); }
+    function onUp(e) { if (!dragging) return; dragging = false; aimX = toX(e); drop(); }
+    function onKey(e) { if (e.key === 'ArrowLeft') aimX -= 24; if (e.key === 'ArrowRight') aimX += 24; if (e.key === ' ' || e.key === 'ArrowDown') drop(); }
+    function clampX(L) { var r = CR[L] * JW; return clamp(aimX, JL + r + 1, JR - r - 1); }
+    function drop() {
+      if (over || cool > 0) return;
+      addBall(cur, clampX(cur) + rand(-.5, .5), DROPY, 1);
+      cur = nxt; nxt = roll(); cool = .55; sfx('whoosh'); vib(6); tip('');
+    }
+    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp); window.addEventListener('keydown', onKey);
+    tip(t('gmMergeHow')); hud(0);
+    var STEP = 1000 / 120;
+    function frame(now) {
+      var dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (!over) {
+        acc += dt * 1000;
+        while (acc >= STEP) { M.Engine.update(eng, STEP); doMerges(); acc -= STEP; }
+        cool = Math.max(0, cool - dt); comboT = Math.max(0, comboT - dt);
+        // 越线：有一只（刚放下去的不算）顶部超过红线，持续 2.5 秒就结束
+        var above = balls.some(function (b) { return !b.gone && now - b.born > 1200 && b.position.y - b.r < LINEY && Math.abs(b.velocity.y) < 1.5; });
+        dangerT = above ? dangerT + dt : Math.max(0, dangerT - dt * 2);
+        if (dangerT > 2.5) end();
+      }
+      parts.forEach(function (p) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt; }); parts = parts.filter(function (p) { return p.t > 0; });
+      shake *= .86; flash = Math.max(0, flash - dt * 1.6);
+      draw(now);
+      raf = requestAnimationFrame(frame);
+    }
+    function ball(L, x, y, ang, sq) {
+      var s = sprite(L), r = CR[L] * JW;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang || 0);
+      if (sq) ctx.scale(1 + sq * .18, 1 - sq * .18);
+      if (s) ctx.drawImage(s.c, -s.half, -s.half, s.half * 2, s.half * 2);
+      else { ctx.fillStyle = CCOL[L]; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    function draw(now) {
+      ctx.save();
+      if (shake > .3) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+      sky(W, H, 0, null);
+      // 罐子
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.strokeStyle = 'rgba(31,42,72,.14)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(JL - 2, LINEY - 30); ctx.lineTo(JL - 2, JB - 16); ctx.quadraticCurveTo(JL - 2, JB + 2, JL + 16, JB + 2); ctx.lineTo(JR - 16, JB + 2); ctx.quadraticCurveTo(JR + 2, JB + 2, JR + 2, JB - 16); ctx.lineTo(JR + 2, LINEY - 30); ctx.fill(); ctx.stroke();
+      // 红线（危险的时候闪）
+      var dg = dangerT > 0 ? .4 + .6 * Math.abs(Math.sin(now / 120)) : .25;
+      ctx.strokeStyle = 'rgba(236,79,124,' + dg + ')'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(JL, LINEY); ctx.lineTo(JR, LINEY); ctx.stroke(); ctx.setLineDash([]);
+      // 准星 + 手上这只
+      if (!over) {
+        var ax = clampX(cur);
+        ctx.fillStyle = 'rgba(255,122,162,.16)'; ctx.fillRect(ax - 1, DROPY, 2, JB - DROPY);
+        ctx.globalAlpha = cool > 0 ? .4 : 1; ball(cur, ax, DROPY, Math.sin(now / 300) * .08); ctx.globalAlpha = 1;
+      }
+      balls.forEach(function (b) { b.sq *= .88; ball(b.lv, b.position.x, b.position.y, b.angle, b.sq); });
+      parts.forEach(function (p) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill(); });
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      // 上面一排：整条合成链（合到过的亮，没合到的是剪影）+ 下一只
+      var n = CHAIN.length, sz = Math.min(26, (W - 70) / n), x0 = 8;
+      for (var i = 0; i < n; i++) {
+        var im = img(CHAIN[i]), cr = cropOf(im), cx = x0 + i * sz + sz / 2, cy = LADY + sz / 2;
+        ctx.globalAlpha = i <= maxL ? 1 : .22;
+        if (cr) { var k = sz * .92 / Math.max(cr.w, cr.h); ctx.drawImage(im, cr.x, cr.y, cr.w, cr.h, cx - cr.w * k / 2, cy - cr.h * k / 2, cr.w * k, cr.h * k); }
+        if (i < n - 1) { ctx.globalAlpha = .35; ctx.fillStyle = '#1f2a48'; ctx.font = '700 8px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(31,42,72,.55)'; ctx.font = '800 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      var nx = W - 30; ctx.fillText('NEXT', nx, LADY - 2);
+      var nr = CR[nxt] * JW, ks = Math.min(1, 16 / nr); ctx.save(); ctx.translate(nx, LADY + 28); ctx.scale(ks, ks); ball(nxt, 0, 0, 0); ctx.restore();
+      if (flash > 0) { ctx.fillStyle = 'rgba(255,243,196,' + Math.min(.7, flash * .6) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
+    function end() {
+      if (over) return; over = true; vib([30, 40, 30]); sfx('land', .8);
+      var final = score, top = CHAIN[maxL];
+      // 结束动画：从上往下一只只「啵」掉
+      var list = balls.slice().sort(function (a, b) { return a.position.y - b.position.y; });
+      list.forEach(function (b, i) { setTimeout(function () { if (!ov) return; burst(b.position.x, b.position.y, b.lv, 6); sfx('pop'); M.Composite.remove(world, b); balls = balls.filter(function (o) { return o !== b; }); }, 300 + i * 70); });
+      setTimeout(function () { results('merge', final, t('gmMerged', { n: final, name: B.L(B.ALL[top].name) }), { top: top }); }, 700 + list.length * 70);
+    }
+    game = { cleanup: function () { cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); window.removeEventListener('keydown', onKey); M.Engine.clear(eng); },
+      dbg: function () { return { score: score, over: over, n: balls.length, maxL: maxL, cur: cur, danger: +dangerT.toFixed(2), lv: balls.map(function (b) { return b.lv; }) }; },
+      cheat: function (L, x) { addBall(L, x, DROPY, 1); } };
+    raf = requestAnimationFrame(frame);
+  }
+
   /* ---------- 结果 + 排行榜 ---------- */
-  function results(g, score, label) {
+  function results(g, score, label, extra) {
     cancelAnimationFrame(raf); raf = 0; if (game && game.cleanup) game.cleanup(); game = null;
     var newBest = score > localBest(g); setLocalBest(g, score);
     var body = $('.gm-body');
     body.innerHTML = '<div class="gm-res"><p class="gm-big">' + esc(label) + '</p>' + (newBest && score > 0 ? '<p class="gm-new">' + esc(t('gmNew')) + '</p>' : '') +
       '<p class="gm-reward" id="gm-reward"></p><div class="gm-board" id="gm-board"></div>' +
       '<div class="gm-btns"><button class="btn btn-buy" type="button" data-gm-play="' + g + '">' + esc(t('gmAgain')) + '</button>' +
-      '<button class="btn" type="button" data-gm-menu>' + esc(t('gmBack')) + '</button></div></div>';
+      '<button class="btn" type="button" data-gm-menu>' + esc(t('gmBack')) + '</button></div>' +
+      (score > 0 ? '<button class="link-btn gm-share" type="button" data-gm-share>' + esc(t('gmShare')) + '</button>' : '') + '</div>';
+    lastRes = { g: g, score: score, extra: extra || {} };
     if (score > 0) sfx('chime');
     var api = B.state.api;
     if (!B.state.user || !api || !api.gameSubmit) {
@@ -308,9 +486,19 @@
       renderBoard(g);
     }, function () { renderBoard(g); });
   }
+  var lastRes = null;
+  function share() {
+    if (!lastRes) return;
+    var r = lastRes, name = r.extra.top ? B.L(B.ALL[r.extra.top].name) : '';
+    var text = r.g === 'merge' ? t('gmShareText', { n: r.score, name: name }) : t(GAMES[r.g].name) + ' · ' + r.score;
+    var url = (B.siteBase ? B.siteBase() : location.origin + '/') + '#game=' + r.g;
+    if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () { /* 取消了 */ }); return; }
+    var all = text + ' ' + url;
+    (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(function () { if (B.toast) B.toast(t('gmCopied')); }, function () { window.prompt('', all); });
+  }
   function showBoard(g) {
     $('.gm-title').textContent = t('gmBoard'); $('.gm-score').hidden = true;
-    $('.gm-body').innerHTML = '<div class="gm-res"><p class="gm-big">' + esc(t(g === 'stack' ? 'gmStack' : 'gmCatch')) + '</p><div class="gm-board" id="gm-board"></div>' +
+    $('.gm-body').innerHTML = '<div class="gm-res"><p class="gm-big">' + esc(t(GAMES[g].name)) + '</p><div class="gm-board" id="gm-board"></div>' +
       '<div class="gm-btns"><button class="btn btn-buy" type="button" data-gm-play="' + g + '">' + esc(t('gmPlay')) + '</button><button class="btn" type="button" data-gm-menu>' + esc(t('gmBack')) + '</button></div></div>';
     renderBoard(g);
   }

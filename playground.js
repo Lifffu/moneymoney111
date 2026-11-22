@@ -66,6 +66,7 @@
     whoosh: function () { noise(.22, 900, .05); },
     pop: function () { tone(1400, 700, .05, 'sine', .035); },
     nom: function () { tone(330, 260, .06, 'sine', .04); tone(360, 280, .06, 'sine', .04, .12); },
+    merge: function (k) { var f = 392 * Math.pow(1.1225, k || 0); tone(f, f * 1.5, .11, 'sine', .05); tone(f * 1.5, f * 2, .12, 'triangle', .022, .05); },
     chime: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, f, .5, 'sine', .022, i * .11); }); },
     // 升星仪式用
     rise: function () { tone(220, 880, 1.1, 'sine', .028); tone(330, 1320, 1.1, 'triangle', .012, .05); },
