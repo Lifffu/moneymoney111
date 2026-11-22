@@ -2061,9 +2061,12 @@
         else if (to === 'collection') { openCollection(); }
         else if (to === 'play') { openPlay(); }
         else if (to === 'buy') { openBuy('box'); }
+        else if (to === 'games') { if (window.Games) window.Games.open('merge'); return; }
         setActiveNav(to);
       });
     });
+    // 一点就开玩：顶栏的游戏手柄、首页的游戏卡片
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-play-merge]') && window.Games) { closeMenu(); window.Games.open('merge'); } });
     $('#tap-close').addEventListener('click', hideTap);
     bindTapDoll();
     $('#sheet-box').addEventListener('click', onSheetClick);
