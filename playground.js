@@ -1148,12 +1148,34 @@
     night = /[?&]night=1/.test(location.search) || (!/[?&]day=1/.test(location.search) && (h >= 21 || h < 6));
     try { theme = localStorage.getItem('bdd_park_theme') || 'studio'; } catch (e) { theme = 'studio'; }
     if (themes().indexOf(theme) < 0) theme = 'studio';
-    renderTray(); renderSound(); measure(); buildScene(); populate(); layoutScene();
+    renderTray(); renderSound(); measure(); buildScene(); populate(); layoutScene(); renderActs();
     park.classList.remove('intro'); void park.offsetWidth; park.classList.add('intro');
     $('#play-sub').textContent = night ? t('playNight') : t('playSub');
     balls.forEach(function (b) { b.el.remove(); }); balls = [];
     foods.forEach(function (f) { f.el.remove(); }); foods = [];
     if (!running) { running = true; lastT = performance.now(); raf = requestAnimationFrame(step); }
+  }
+  /* ---------- 顶上的按钮：小游戏 / 小剧场 / 今日事件 ---------- */
+  var ACT_ICON = {
+    games: '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5.5" fill="#ffd84d" stroke="#1f2a48" stroke-width="1.6"/><path d="M7 10.5v4M5 12.5h4" stroke="#1f2a48" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.2" fill="#ec4f7c"/><circle cx="17.8" cy="13.8" r="1.2" fill="#ec4f7c"/></svg>',
+    theater: '<svg viewBox="0 0 24 24"><path d="M3 4h18v3c-3 1-5 4-6 8H9C8 11 6 8 3 7z" fill="#ff7aa2" stroke="#1f2a48" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 4v11" stroke="#1f2a48" stroke-width="1.5"/><path d="M5 20h14" stroke="#1f2a48" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  };
+  function renderActs() {
+    var host = $('#play-acts'); if (!host) return;
+    var html = '<button class="play-act hot" type="button" data-act="games">' + ACT_ICON.games + B.esc(t('actGames')) + '</button>';
+    if (typeof theaterButton === 'function') html += theaterButton();
+    if (typeof eventChip === 'function') html += eventChip();
+    host.innerHTML = html;
+    if (!host.dataset.bound) {
+      host.dataset.bound = '1';
+      host.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-act]'); if (!b) return;
+        var k = b.getAttribute('data-act');
+        if (k === 'games' && window.Games) window.Games.open();
+        if (k === 'theater' && typeof openTheaters === 'function') openTheaters();
+        if (k === 'event' && typeof eventTap === 'function') eventTap();
+      });
+    }
   }
   function renderSound() {
     var b = $('#park-sound'); if (!b) return;

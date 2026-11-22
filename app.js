@@ -2017,7 +2017,7 @@
     t: t, L: L, esc: esc, state: state, persona: persona, mergeCeremony: mergeCeremony, ALL: ALL, DOLLS: DOLLS, SECRETS: SECRETS,
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
     shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast,
-    show: show, setActiveNav: setActiveNav, money: money, toast: toast,
+    show: show, setActiveNav: setActiveNav, money: money, toast: toast, openCollection: openCollection,
     openChat: openChat, canChat: canChat, myCards: myCards
   };
 
