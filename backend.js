@@ -97,6 +97,22 @@
       myOrders: function () {
         return client.rpc('my_orders').then(function (r) { return r.error ? [] : (r.data || []); });
       },
+      // ---------- 乐园小游戏 / 排行榜 / 每日事件 ----------
+      gameSubmit: function (game, score) {
+        return client.rpc('game_submit', { p_game: game, p_score: score }).then(function (r) { if (r.error) throw r.error; return r.data; });
+      },
+      gameBoard: function (game) {
+        return client.rpc('game_board', { p_game: game }).then(function (r) { if (r.error) throw r.error; return r.data; });
+      },
+      setNickname: function (name) {
+        return client.rpc('set_nickname', { p_name: name }).then(function (r) { if (r.error) throw r.error; return r.data; });
+      },
+      eventClaim: function (ev) {
+        return client.rpc('event_claim', { p_event: ev }).then(function (r) { if (r.error) throw r.error; return r.data; });
+      },
+      eventStatus: function () {
+        return client.rpc('event_status').then(function (r) { return r.error ? null : r.data; });
+      },
       // 忘记密码：发重设邮件；点邮件里的链接回到网站后，会收到 PASSWORD_RECOVERY 事件
       resetPassword: function (email, redirectTo) {
         return client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (r) { if (r.error) throw r.error; });
@@ -230,6 +246,16 @@
     function fail(msg) { var e = new Error(msg); e.code = msg; return Promise.reject(e); }
     function ok(v) { return Promise.resolve(v); }
     function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    var BOTS = { stack: [['Lulu', 14], ['Félix', 11], ['小满', 9], ['Noor', 7], ['Sam', 5]], catch: [['Lulu', 620], ['小满', 480], ['Théo', 410], ['Ana', 300], ['Max', 180]] };
+    function demoBoard(db, game) {
+      var me = db.session, w = me && db.wallets && db.wallets[me];
+      var mine = (db.gscores || []).filter(function (x) { return x.by === me && x.game === game; });
+      var rows = (BOTS[game] || []).map(function (b) { return { name: b[0], score: b[1], me: false }; });
+      if (mine.length) rows.push({ name: (w && w.nickname) || 'Moi', score: Math.max.apply(null, mine.map(function (x) { return x.score; })), me: true });
+      rows.sort(function (a, b) { return b.score - a.score; });
+      rows.forEach(function (r, i) { r.rank = i + 1; });
+      return rows;
+    }
     function wallet(db) {
       db.wallets = db.wallets || {};
       return db.wallets[db.session] = db.wallets[db.session] || { points: 0, last_checkin: null, last_coupon_month: null, bgs: [] };
@@ -330,6 +356,45 @@
       myOrders: function () {
         var db = load();
         return Promise.resolve((db.orders || []).filter(function (x) { return db.session && x.by === db.session; }));
+      },
+      // 演示：分数、排行榜、事件都存在本机（排行榜里加几个假对手，看起来热闹一点）
+      gameSubmit: function (game, score) {
+        var db = load(), me = db.session; if (!me) return fail('not_signed_in');
+        var max = game === 'stack' ? 200 : game === 'catch' ? 2000 : 0;
+        if (!max) return Promise.resolve({ status: 'bad_game' });
+        if (score < 0 || score > max) return Promise.resolve({ status: 'bad_score' });
+        db.gscores = db.gscores || []; db.gdays = db.gdays || {};
+        var day = today(), key = me + '|' + day, gd = db.gdays[key] = db.gdays[key] || { pts: 0, event: null };
+        db.gscores.push({ by: me, game: game, score: score, day: day });
+        var got = Math.max(0, Math.min(Math.min(Math.floor(score / (game === 'stack' ? 1 : 10)), 10), 30 - gd.pts));
+        gd.pts += got;
+        var w = wallet(db); w.points += got; save(db);
+        var mine = db.gscores.filter(function (x) { return x.by === me && x.game === game; }).map(function (x) { return x.score; });
+        var best = Math.max.apply(null, mine);
+        var board = demoBoard(db, game), rank = 1 + board.filter(function (x) { return !x.me && x.score > best; }).length;
+        return Promise.resolve({ status: 'ok', gained: got, points: w.points, best: best, week_best: best, week_rank: rank, left_today: 30 - gd.pts });
+      },
+      gameBoard: function (game) {
+        var db = load(), b = demoBoard(db, game);
+        var me = b.filter(function (x) { return x.me; })[0] || null;
+        return Promise.resolve({ top: b.slice(0, 20), me: me, nickname: (wallet(db) || {}).nickname || null });
+      },
+      setNickname: function (name) {
+        var db = load(); if (!db.session) return fail('not_signed_in');
+        name = String(name || '').replace(/\s+/g, ' ').trim();
+        if (name.length < 1 || name.length > 16) return Promise.resolve({ status: 'bad_name' });
+        wallet(db).nickname = name; save(db); return Promise.resolve({ status: 'ok', nickname: name });
+      },
+      eventClaim: function (ev) {
+        var db = load(), me = db.session; if (!me) return fail('not_signed_in');
+        db.gdays = db.gdays || {}; var key = me + '|' + today(), gd = db.gdays[key] = db.gdays[key] || { pts: 0, event: null };
+        if (gd.event) return Promise.resolve({ status: 'already' });
+        gd.event = ev; var w = wallet(db); w.points += 10; save(db);
+        return Promise.resolve({ status: 'ok', gained: 10, points: w.points });
+      },
+      eventStatus: function () {
+        var db = load(), me = db.session, gd = (db.gdays || {})[me + '|' + today()];
+        return Promise.resolve({ day: today(), claimed: gd ? gd.event : null });
       },
       resetPassword: function (email) {
         var db = load(); db.resetFor = String(email).trim().toLowerCase(); save(db); return Promise.resolve();
