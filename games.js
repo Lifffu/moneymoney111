@@ -305,10 +305,22 @@
   function mergeGame(M) {
     var S = stage(), W = S.W, H = S.H;
     var eng = M.Engine.create({ gravity: { y: 1.25 }, positionIterations: 10, velocityIterations: 8 }), world = eng.world;
-    var JL = 8, JR = W - 8, JB = H - 12, JW = JR - JL, LADY = 6, DROPY = 74, LINEY = 118;
-    var opt = { isStatic: true, friction: .3, render: { visible: false } };
+    var JL = 8, JR = W - 8, JB = H - 66, JW = JR - JL, LADY = 6, DROPY = 104, LINEY = 156;
+    var opt = { isStatic: true, friction: .3 };
     M.Composite.add(world, [M.Bodies.rectangle(W / 2, JB + 30, W * 2, 60, opt), M.Bodies.rectangle(JL - 30, H / 2, 60, H * 3, opt), M.Bodies.rectangle(JR + 30, H / 2, 60, H * 3, opt)]);
     CHAIN.forEach(function (id) { img(id); });
+    // 道具栏（HTML 按钮，放在罐子下面，大拇指够得着）
+    var bar = document.createElement('div'); bar.className = 'mg-tools';
+    bar.innerHTML = '<button type="button" data-mg="pop"><i>💥</i><span>' + esc(t('mgToolPop')) + '</span><b></b></button>' +
+      '<button type="button" data-mg="shake"><i>🌀</i><span>' + esc(t('mgToolShake')) + '</span><b></b></button>' +
+      '<button type="button" data-mg="swap"><i>⇄</i><span>' + esc(t('mgToolSwap')) + '</span></button>';
+    $('.gm-stage').appendChild(bar);
+    var comboEl = document.createElement('div'); comboEl.className = 'mg-combo'; $('.gm-stage').appendChild(comboEl);
+    function showCombo(n) {
+      if (n < 2) { comboEl.classList.remove('on'); return; }
+      comboEl.textContent = t('gmCombo', { n: n }); comboEl.classList.remove('on'); void comboEl.offsetWidth; comboEl.classList.add('on');
+      comboEl.style.setProperty('--s', Math.min(1.7, 1 + n * .08));
+    }
     var sprites = [];
     function sprite(L) {
       if (sprites[L]) return sprites[L];
@@ -316,147 +328,273 @@
       var r = CR[L] * JW, pad = r * .25, sz = Math.ceil((r + pad) * 2 * DPR), c = document.createElement('canvas'); c.width = c.height = sz;
       var x = c.getContext('2d'); x.scale(DPR, DPR); x.translate(r + pad, r + pad);
       var sec = L >= 8;
-      // 泡泡
       var g = x.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
       g.addColorStop(0, '#ffffff'); g.addColorStop(1, CCOL[L]);
       x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
       x.lineWidth = sec ? Math.max(2.5, r * .06) : Math.max(1.5, r * .035); x.strokeStyle = sec ? '#e0a82e' : 'rgba(31,42,72,.18)'; x.stroke();
-      // 布兜兜：整只装在泡泡里
       var k = (r * 1.86) / Math.max(cr.w, cr.h), dw = cr.w * k, dh = cr.h * k;
       x.drawImage(im, cr.x, cr.y, cr.w, cr.h, -dw / 2, -dh / 2 + r * .04, dw, dh);
-      // 高光
       x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(-r * .45, -r * .55, r * .2, r * .11, -.6, 0, Math.PI * 2); x.fill();
       return (sprites[L] = { c: c, half: r + pad });
     }
-    var balls = [], parts = [], score = 0, over = false, last = performance.now(), acc = 0, cool = 0, aimX = W / 2, cur = 0, nxt = 0, maxL = 0, seen = {}, combo = 0, comboT = 0, shake = 0, dangerT = 0, flash = 0;
-    function roll() { return Math.floor(Math.random() * Math.min(5, Math.max(3, maxL))); }
+    var RB = -1;                                   // 彩虹泡泡（万能）：碰到谁，谁就升一级
+    var balls = [], ghosts = [], parts = [], talks = [], score = 0, over = false, last = performance.now(), acc = 0, cool = 0, aimX = W / 2;
+    var cur = 0, nxt = 0, maxL = 0, seen = {}, combo = 0, comboT = 0, shake = 0, dangerT = 0, flash = 0, slow = 0, drops = 0;
+    var tools = { pop: 1, shake: 1 }, popMode = false, swapped = false, fever = 0, meter = 0, panicT = 0, lastLine = 0;
+    function roll() {
+      if (drops > 12 && score > 250 && Math.random() < .06) return RB;
+      return Math.floor(Math.random() * Math.min(5, Math.max(3, maxL)));
+    }
     cur = roll(); nxt = roll();
+    function rad(L) { return CR[L === RB ? 1 : L] * JW; }
     function addBall(L, x, y, vy) {
-      var r = CR[L] * JW, b = M.Bodies.circle(x, y, r, { restitution: .12, friction: .25, frictionStatic: .5, density: .0012 + L * .0001, frictionAir: .008 });
-      b.lv = L; b.born = performance.now(); b.sq = 0; b.r = r;
+      var r = rad(L), b = M.Bodies.circle(x, y, r, { restitution: .14, friction: .25, frictionStatic: .5, density: .0012 + Math.max(0, L) * .0001, frictionAir: .008 });
+      b.lv = L; b.born = performance.now(); b.sq = 0; b.r = r; b.grow = 0;
       if (vy) M.Body.setVelocity(b, { x: 0, y: vy });
       balls.push(b); M.Composite.add(world, b); return b;
     }
+    function removeBall(b) { M.Composite.remove(world, b); balls = balls.filter(function (o) { return o !== b; }); talks = talks.filter(function (s) { return s.b !== b; }); }
     function pts(L) { return (L + 1) * (L + 2) / 2; }
-    function burst(x, y, L, n) {
-      var cols = L >= 8 ? ['#ffd84d', '#fff3c4', '#c9b6ff'] : ['#ff7aa2', '#ffd84d', '#8fc3e8', '#a8e0b0'];
-      for (var i = 0; i < n; i++) { var a = Math.random() * Math.PI * 2, v = rand(60, 220) * (1 + L * .08); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: rand(.5, .9), c: cols[i % cols.length], s: rand(3, 6) + L * .3 }); }
+    function burst(x, y, L, n, cols) {
+      cols = cols || (L >= 8 ? ['#ffd84d', '#fff3c4', '#c9b6ff'] : ['#ff7aa2', '#ffd84d', '#8fc3e8', '#a8e0b0']);
+      for (var i = 0; i < n; i++) { var a = Math.random() * Math.PI * 2, v = rand(60, 220) * (1 + Math.max(0, L) * .08); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: rand(.5, .9), c: cols[i % cols.length], s: rand(3, 6) + Math.max(0, L) * .3 }); }
     }
+    // 布兜兜说话（画在画布上，同时最多两句）
+    function say(b, text, ms) {
+      if (!b || !text || over) return;
+      talks = talks.filter(function (s) { return s.b !== b; });
+      if (talks.length >= 2) talks.shift();
+      talks.push({ b: b, text: text, t: (ms || 1400) / 1000 });
+    }
+    function line(k) { var a = t(k); return Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a; }
+    function giveTool(x, y) {
+      var k = tools.pop <= tools.shake ? 'pop' : 'shake';
+      if (tools[k] >= 3) k = k === 'pop' ? 'shake' : 'pop';
+      if (tools[k] >= 3) return;
+      tools[k]++; renderTools(true, k);
+      pop('+1 ' + (k === 'pop' ? '💥' : '🌀'), x, y - 60, 'gold');
+    }
+    function renderTools(bump, which) {
+      bar.querySelector('[data-mg=pop] b').textContent = tools.pop;
+      bar.querySelector('[data-mg=shake] b').textContent = tools.shake;
+      bar.querySelector('[data-mg=pop]').disabled = !tools.pop || over;
+      bar.querySelector('[data-mg=shake]').disabled = !tools.shake || over;
+      bar.querySelector('[data-mg=swap]').disabled = swapped || over;
+      bar.querySelector('[data-mg=pop]').classList.toggle('on', popMode);
+      if (bump) { var el = bar.querySelector('[data-mg=' + which + ']'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    }
+    renderTools();
     var queue = [];
-    M.Events.on(eng, 'collisionStart', function (ev) { ev.pairs.forEach(check); });
+    M.Events.on(eng, 'collisionStart', function (ev) {
+      ev.pairs.forEach(function (p) {
+        [p.bodyA, p.bodyB].forEach(function (b) { if (b.lv != null) { var v = b.speed; if (v > 2.5) b.sq = Math.min(.55, Math.max(b.sq, v * .06)); } });
+        check(p);
+      });
+    });
     M.Events.on(eng, 'collisionActive', function (ev) { ev.pairs.forEach(check); });
     function check(p) {
       var a = p.bodyA, b = p.bodyB;
-      if (a.lv == null || b.lv == null || a.lv !== b.lv || a.gone || b.gone) return;
-      a.gone = b.gone = true; queue.push([a, b]);
+      if (a.lv == null || b.lv == null || a.gone || b.gone) return;
+      if (a.lv === RB || b.lv === RB) {
+        var o = a.lv === RB ? b : a;
+        if (o.lv === RB) { queue.push({ a: a, b: b, to: 3, at: a }); }
+        else queue.push({ a: a, b: b, to: o.lv + 1, at: o, rb: true });
+      } else if (a.lv === b.lv) queue.push({ a: a, b: b, to: a.lv + 1 });
+      else return;
+      a.gone = b.gone = true;
     }
     function doMerges() {
       queue.splice(0).forEach(function (q) {
-        var a = q[0], b = q[1], L = a.lv, x = (a.position.x + b.position.x) / 2, y = (a.position.y + b.position.y) / 2;
-        M.Composite.remove(world, a); M.Composite.remove(world, b);
-        balls = balls.filter(function (o) { return o !== a && o !== b; });
-        combo = comboT > 0 ? combo + 1 : 1; comboT = 1.1;
-        var gain = pts(L + 1 < CHAIN.length ? L + 1 : L) * (L + 1 < CHAIN.length ? 1 : 10), bonus = combo > 1 ? Math.round(gain * (combo - 1) * .5) : 0;
-        score += gain + bonus; hud(score);
-        if (L + 1 < CHAIN.length) {
-          var nb = addBall(L + 1, x, y, -2); nb.sq = .5; nb.born = 0;
-          if (L + 1 > maxL) maxL = L + 1;
-          if (!seen[L + 1]) {
-            seen[L + 1] = 1;
-            if (L + 1 >= 8) { flash = 1; pop(t('gmSecretGet'), W / 2, H * .3, 'gold big'); sfx('chime'); vib([20, 40, 20, 40, 60]); }
-            else if (L + 1 >= 4) pop(t('gmMergeNew', { name: B.L(B.ALL[CHAIN[L + 1]].name) }), W / 2, H * .3, 'gold');
-          }
-        } else { flash = 1.4; pop('★ ' + B.L(B.ALL[CHAIN[L]].name) + ' ×2 ★', W / 2, H * .3, 'gold big'); sfx('chime'); vib([40, 40, 80]); }
-        sfx('merge', L + 1); vib(L >= 5 ? 25 : 10);
-        burst(x, y, L + 1, 10 + L * 3); shake = Math.min(14, 2 + L * 1.3);
-        pop('+' + (gain + bonus), x, y - 10, L >= 7 ? 'gold' : '');
-        if (combo >= 2) pop(t('gmCombo', { n: combo }), x, y - 40, 'gold');
+        var a = q.a, b = q.b, L = q.to - 1;
+        var x = q.at ? q.at.position.x : (a.position.x + b.position.x) / 2, y = q.at ? q.at.position.y : (a.position.y + b.position.y) / 2;
+        // 两只先「吸」到一起（画面上的残影），新的那只从小弹出来
+        [a, b].forEach(function (o) { ghosts.push({ lv: o.lv, x: o.position.x, y: o.position.y, ang: o.angle, tx: x, ty: y, t: 0 }); });
+        removeBall(a); removeBall(b);
+        combo = comboT > 0 ? combo + 1 : 1; comboT = fever > 0 ? 1.6 : 1.1;
+        var top = q.to >= CHAIN.length;
+        var gain = top ? pts(L) * 10 : pts(q.to), bonus = combo > 1 ? Math.round(gain * (combo - 1) * .5) : 0;
+        var total = (gain + bonus) * (fever > 0 ? 2 : 1);
+        score += total; hud(score);
+        if (fever <= 0) meter = Math.min(1, meter + (combo >= 2 ? .13 : .05));
+        if (meter >= 1 && fever <= 0) startFever();
+        if (!top) {
+          var nb = addBall(q.to, x, y, -2); nb.sq = .4; nb.grow = 1; nb.born = 0;
+          if (q.to > maxL) maxL = q.to;
+          if (!seen[q.to]) {
+            seen[q.to] = 1;
+            if (q.to >= 8) { flash = 1; slow = .9; pop(t('gmSecretGet'), W / 2, H * .3, 'gold big'); sfx('chime'); vib([20, 40, 20, 40, 60]); say(nb, line('mgSecretLines'), 2200); giveTool(x, y); }
+            else if (q.to >= 4) { pop(t('gmMergeNew', { name: B.L(B.ALL[CHAIN[q.to]].name) }), W / 2, H * .3, 'gold'); giveTool(x, y); say(nb, line('mgBornLines'), 1600); }
+          } else if (q.to >= 3 && Math.random() < .3) say(nb, line('mgBornLines'));
+        } else { flash = 1.4; slow = 1.2; pop('★ ' + B.L(B.ALL[CHAIN[CHAIN.length - 1]].name) + ' ×2 ★', W / 2, H * .3, 'gold big'); sfx('chime'); vib([40, 40, 80]); }
+        if (q.rb) { pop('🌈', x, y - 30, 'gold'); burst(x, y, q.to, 18, ['#ff7aa2', '#ffd84d', '#8fe3a8', '#8fc3e8', '#c9b6ff']); }
+        sfx('merge', Math.min(14, (top ? L : q.to) + (combo - 1)));      // 连击的时候音一路往上走
+        vib(q.to >= 5 ? 25 : 10);
+        burst(x, y, q.to, 10 + Math.max(0, L) * 3); shake = Math.max(shake, Math.min(14, 2 + Math.max(0, L) * 1.3));
+        pop('+' + total, x, y - 10, q.to >= 7 || fever > 0 ? 'gold' : '');
+        showCombo(combo);
+        if (combo === 3 && Math.random() < .5) giveTool(x, y);
       });
     }
-    function toX(e) { var r = cv.getBoundingClientRect(); return e.clientX - r.left; }
-    var dragging = false;
-    function onDown(e) { e.preventDefault(); if (over) return; dragging = true; aimX = toX(e); cv.setPointerCapture && cv.setPointerCapture(e.pointerId); }
-    function onMove(e) { if (over) return; if (dragging || e.pointerType === 'mouse') aimX = toX(e); }
-    function onUp(e) { if (!dragging) return; dragging = false; aimX = toX(e); drop(); }
-    function onKey(e) { if (e.key === 'ArrowLeft') aimX -= 24; if (e.key === 'ArrowRight') aimX += 24; if (e.key === ' ' || e.key === 'ArrowDown') drop(); }
-    function clampX(L) { var r = CR[L] * JW; return clamp(aimX, JL + r + 1, JR - r - 1); }
-    function drop() {
-      if (over || cool > 0) return;
-      addBall(cur, clampX(cur) + rand(-.5, .5), DROPY, 1);
-      cur = nxt; nxt = roll(); cool = .55; sfx('whoosh'); vib(6); tip('');
+    function startFever() {
+      fever = 8; meter = 0; sfx('chime'); vib([30, 30, 30]);
+      pop(t('mgFever'), W / 2, H * .38, 'gold big');
+      balls.slice(-3).forEach(function (b) { say(b, line('mgFeverLines'), 1500); });
     }
+    function toXY(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    var dragging = false;
+    function onDown(e) {
+      e.preventDefault(); if (over) return;
+      var p = toXY(e);
+      if (popMode) { popAt(p); return; }
+      dragging = true; aimX = p.x; cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+    }
+    function onMove(e) { if (over || popMode) return; if (dragging || e.pointerType === 'mouse') aimX = toXY(e).x; }
+    function onUp(e) { if (!dragging) return; dragging = false; aimX = toXY(e).x; drop(); }
+    function onKey(e) { if (e.key === 'ArrowLeft') aimX -= 24; if (e.key === 'ArrowRight') aimX += 24; if (e.key === ' ' || e.key === 'ArrowDown') drop(); }
+    function clampX(L) { var r = rad(L); return clamp(aimX, JL + r + 1, JR - r - 1); }
+    function drop() {
+      if (over || cool > 0 || popMode) return;
+      var b = addBall(cur, clampX(cur) + rand(-.5, .5), DROPY, 1);
+      if (cur === RB) say(b, t('mgRainbow'), 1800);
+      cur = nxt; nxt = roll(); cool = fever > 0 ? .28 : .5; drops++; swapped = false; renderTools();
+      sfx('whoosh'); vib(6); tip('');
+    }
+    function popAt(p) {
+      var hit = null;
+      balls.forEach(function (b) { var dx = b.position.x - p.x, dy = b.position.y - p.y; if (dx * dx + dy * dy < b.r * b.r * 1.1) hit = b; });
+      popMode = false; tip('');
+      if (!hit) { renderTools(); return; }
+      tools.pop--; renderTools();
+      say(hit, line('mgPopLines'), 700);
+      var h = hit; h.gone = true;
+      setTimeout(function () { if (over) return; burst(h.position.x, h.position.y, h.lv, 16); sfx('pop'); vib(20); shake = 6; removeBall(h); }, 260);
+    }
+    function onBar(e) {
+      var b = e.target.closest('[data-mg]'); if (!b || b.disabled || over) return;
+      var k = b.getAttribute('data-mg');
+      if (k === 'pop') { popMode = !popMode; tip(popMode ? t('mgPopHow') : ''); renderTools(); }
+      if (k === 'shake') {
+        tools.shake--; renderTools(); sfx('whoosh'); vib([20, 30, 20, 30, 20]); shake = 16;
+        balls.forEach(function (o) { M.Body.setVelocity(o, { x: o.velocity.x + rand(-6, 6), y: o.velocity.y - rand(6, 11) }); M.Body.setAngularVelocity(o, rand(-.3, .3)); });
+        balls.slice(0).sort(function () { return Math.random() - .5; }).slice(0, 2).forEach(function (o) { say(o, line('mgShakeLines'), 1200); });
+      }
+      if (k === 'swap' && !swapped) { var c0 = cur; cur = nxt; nxt = c0; swapped = true; sfx('pop'); renderTools(); }
+    }
+    bar.addEventListener('click', onBar);
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp); window.addEventListener('keydown', onKey);
     tip(t('gmMergeHow')); hud(0);
     var STEP = 1000 / 120;
     function frame(now) {
       var dt = Math.min(.05, (now - last) / 1000); last = now;
+      var sdt = slow > 0 ? dt * .28 : dt;                // 合出隐藏款：慢动作
       if (!over) {
-        acc += dt * 1000;
+        acc += sdt * 1000;
         while (acc >= STEP) { M.Engine.update(eng, STEP); doMerges(); acc -= STEP; }
-        cool = Math.max(0, cool - dt); comboT = Math.max(0, comboT - dt);
-        // 越线：有一只（刚放下去的不算）顶部超过红线，持续 2.5 秒就结束
-        var above = balls.some(function (b) { return !b.gone && now - b.born > 1200 && b.position.y - b.r < LINEY && Math.abs(b.velocity.y) < 1.5; });
-        dangerT = above ? dangerT + dt : Math.max(0, dangerT - dt * 2);
+        cool = Math.max(0, cool - dt); if (comboT > 0 && (comboT -= dt) <= 0) { comboT = 0; showCombo(0); }
+        if (fever > 0) { fever -= dt; if (fever <= 0) { fever = 0; pop(t('mgFeverEnd'), W / 2, H * .38, ''); } }
+        else meter = Math.max(0, meter - dt * .02);
+        var above = balls.filter(function (b) { return !b.gone && now - b.born > 1200 && b.position.y - b.r < LINEY && Math.abs(b.velocity.y) < 1.5; });
+        dangerT = above.length ? dangerT + dt : Math.max(0, dangerT - dt * 2);
+        panicT -= dt;
+        if (dangerT > .6 && panicT <= 0) { say(above[0], line('mgPanicLines'), 1100); panicT = 2.2; }
         if (dangerT > 2.5) end();
       }
+      slow = Math.max(0, slow - dt);
+      ghosts.forEach(function (g) { g.t += dt / .12; }); ghosts = ghosts.filter(function (g) { return g.t < 1; });
+      talks.forEach(function (s) { s.t -= dt; }); talks = talks.filter(function (s) { return s.t > 0 && balls.indexOf(s.b) > -1; });
       parts.forEach(function (p) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt; }); parts = parts.filter(function (p) { return p.t > 0; });
       shake *= .86; flash = Math.max(0, flash - dt * 1.6);
-      draw(now);
+      draw(now, dt);
       raf = requestAnimationFrame(frame);
     }
-    function ball(L, x, y, ang, sq) {
+    function rainbow(x, y, r, now) {
+      ctx.save(); ctx.translate(x, y);
+      var g = ctx.createConicGradient ? ctx.createConicGradient(now / 600, 0, 0) : ctx.createLinearGradient(-r, -r, r, r);
+      ['#ff7aa2', '#ffd84d', '#8fe3a8', '#8fc3e8', '#c9b6ff', '#ff7aa2'].forEach(function (c, i) { g.addColorStop(i / 5, c); });
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(0, 0, r * .62, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e0a82e'; ctx.font = '900 ' + Math.round(r * .9) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', 0, r * .04);
+      ctx.restore();
+    }
+    function ball(L, x, y, ang, sq, sc, now) {
+      if (L === RB) { rainbow(x, y, rad(RB) * (sc || 1), now || performance.now()); return; }
       var s = sprite(L), r = CR[L] * JW;
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang || 0);
-      if (sq) ctx.scale(1 + sq * .18, 1 - sq * .18);
+      if (sc && sc !== 1) ctx.scale(sc, sc);
+      if (sq) ctx.scale(1 + sq * .2, 1 - sq * .2);
       if (s) ctx.drawImage(s.c, -s.half, -s.half, s.half * 2, s.half * 2);
       else { ctx.fillStyle = CCOL[L]; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();
     }
-    function draw(now) {
+    function draw(now, dt) {
       ctx.save();
       if (shake > .3) ctx.translate(rand(-shake, shake), rand(-shake, shake));
       sky(W, H, 0, null);
+      if (fever > 0) { ctx.fillStyle = 'hsla(' + (now / 8 % 360) + ',90%,70%,.18)'; ctx.fillRect(0, 0, W, H); }
       // 罐子
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.strokeStyle = 'rgba(31,42,72,.14)'; ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.strokeStyle = fever > 0 ? 'hsl(' + (now / 5 % 360) + ',80%,65%)' : 'rgba(31,42,72,.14)'; ctx.lineWidth = fever > 0 ? 4 : 3;
       ctx.beginPath(); ctx.moveTo(JL - 2, LINEY - 30); ctx.lineTo(JL - 2, JB - 16); ctx.quadraticCurveTo(JL - 2, JB + 2, JL + 16, JB + 2); ctx.lineTo(JR - 16, JB + 2); ctx.quadraticCurveTo(JR + 2, JB + 2, JR + 2, JB - 16); ctx.lineTo(JR + 2, LINEY - 30); ctx.fill(); ctx.stroke();
-      // 红线（危险的时候闪）
       var dg = dangerT > 0 ? .4 + .6 * Math.abs(Math.sin(now / 120)) : .25;
       ctx.strokeStyle = 'rgba(236,79,124,' + dg + ')'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(JL, LINEY); ctx.lineTo(JR, LINEY); ctx.stroke(); ctx.setLineDash([]);
-      // 准星 + 手上这只
-      if (!over) {
+      if (!over && !popMode) {
         var ax = clampX(cur);
         ctx.fillStyle = 'rgba(255,122,162,.16)'; ctx.fillRect(ax - 1, DROPY, 2, JB - DROPY);
-        ctx.globalAlpha = cool > 0 ? .4 : 1; ball(cur, ax, DROPY, Math.sin(now / 300) * .08); ctx.globalAlpha = 1;
+        ctx.globalAlpha = cool > 0 ? .4 : 1; ball(cur, ax, DROPY, Math.sin(now / 300) * .08, 0, 1, now); ctx.globalAlpha = 1;
       }
-      balls.forEach(function (b) { b.sq *= .88; ball(b.lv, b.position.x, b.position.y, b.angle, b.sq); });
+      ghosts.forEach(function (g) { var k = g.t * g.t; ball(g.lv, g.x + (g.tx - g.x) * k, g.y + (g.ty - g.y) * k, g.ang, 0, 1 - g.t * .5, now); });
+      balls.forEach(function (b) {
+        b.sq *= .86;
+        var sc = 1; if (b.grow > 0) { b.grow = Math.max(0, b.grow - dt * 4); var u = 1 - b.grow; sc = .55 + .45 * u + Math.sin(u * Math.PI) * .22; }
+        if (popMode) { ctx.save(); ctx.strokeStyle = 'rgba(236,79,124,' + (.5 + .4 * Math.sin(now / 150)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.r + 3, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+        ball(b.lv, b.position.x, b.position.y, b.lv === RB ? 0 : b.angle, b.sq, sc, now);
+      });
       parts.forEach(function (p) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill(); });
       ctx.globalAlpha = 1;
+      // 说话泡泡
+      ctx.font = '800 13px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      talks.forEach(function (s) {
+        var b = s.b, tw = Math.min(W - 20, ctx.measureText(s.text).width + 18), bx = clamp(b.position.x, tw / 2 + 6, W - tw / 2 - 6), by = Math.max(24, b.position.y - b.r - 18);
+        ctx.globalAlpha = Math.min(1, s.t * 5);
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(31,42,72,.15)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx - tw / 2, by - 13, tw, 26, 13); else ctx.rect(bx - tw / 2, by - 13, tw, 26); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(b.position.x - 5, by + 12); ctx.lineTo(b.position.x, by + 19); ctx.lineTo(b.position.x + 5, by + 12); ctx.fill();
+        ctx.fillStyle = '#1f2a48'; ctx.fillText(s.text, bx, by + 1, tw - 10);
+      });
+      ctx.globalAlpha = 1;
       ctx.restore();
-      // 上面一排：整条合成链（合到过的亮，没合到的是剪影）+ 下一只
+      // 上面：合成链 + 狂欢能量条 + 下一只
       var n = CHAIN.length, sz = Math.min(26, (W - 70) / n), x0 = 8;
       for (var i = 0; i < n; i++) {
         var im = img(CHAIN[i]), cr = cropOf(im), cx = x0 + i * sz + sz / 2, cy = LADY + sz / 2;
         ctx.globalAlpha = i <= maxL ? 1 : .22;
         if (cr) { var k = sz * .92 / Math.max(cr.w, cr.h); ctx.drawImage(im, cr.x, cr.y, cr.w, cr.h, cx - cr.w * k / 2, cy - cr.h * k / 2, cr.w * k, cr.h * k); }
-        if (i < n - 1) { ctx.globalAlpha = .35; ctx.fillStyle = '#1f2a48'; ctx.font = '700 8px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
       }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(31,42,72,.55)'; ctx.font = '800 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      var mw = n * sz, my = LADY + sz + 6;
+      ctx.fillStyle = 'rgba(31,42,72,.1)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, my, mw, 7, 4); else ctx.rect(x0, my, mw, 7); ctx.fill();
+      var fill = fever > 0 ? fever / 8 : meter;
+      if (fill > 0) {
+        var gg = ctx.createLinearGradient(x0, 0, x0 + mw, 0); gg.addColorStop(0, '#ff7aa2'); gg.addColorStop(1, '#ffd84d');
+        ctx.fillStyle = fever > 0 ? 'hsl(' + (now / 4 % 360) + ',85%,62%)' : gg;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, my, Math.max(7, mw * fill), 7, 4); else ctx.rect(x0, my, mw * fill, 7); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(31,42,72,.55)'; ctx.font = '800 10px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(fever > 0 ? t('mgFever') : t('mgMeter'), x0, my + 10);
+      ctx.textAlign = 'center';
       var nx = W - 30; ctx.fillText('NEXT', nx, LADY - 2);
-      var nr = CR[nxt] * JW, ks = Math.min(1, 16 / nr); ctx.save(); ctx.translate(nx, LADY + 28); ctx.scale(ks, ks); ball(nxt, 0, 0, 0); ctx.restore();
+      var nr = rad(nxt), ks = Math.min(1, 16 / nr); ctx.save(); ctx.translate(nx, LADY + 28); ctx.scale(ks, ks); ball(nxt, 0, 0, 0, 0, 1, now); ctx.restore();
       if (flash > 0) { ctx.fillStyle = 'rgba(255,243,196,' + Math.min(.7, flash * .6) + ')'; ctx.fillRect(0, 0, W, H); }
     }
     function end() {
-      if (over) return; over = true; vib([30, 40, 30]); sfx('land', .8);
+      if (over) return; over = true; popMode = false; renderTools(); vib([30, 40, 30]); sfx('land', .8);
       var final = score, top = CHAIN[maxL];
-      // 结束动画：从上往下一只只「啵」掉
       var list = balls.slice().sort(function (a, b) { return a.position.y - b.position.y; });
       list.forEach(function (b, i) { setTimeout(function () { if (!ov) return; burst(b.position.x, b.position.y, b.lv, 6); sfx('pop'); M.Composite.remove(world, b); balls = balls.filter(function (o) { return o !== b; }); }, 300 + i * 70); });
       setTimeout(function () { results('merge', final, t('gmMerged', { n: final, name: B.L(B.ALL[top].name) }), { top: top }); }, 700 + list.length * 70);
     }
-    game = { cleanup: function () { cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); window.removeEventListener('keydown', onKey); M.Engine.clear(eng); },
-      dbg: function () { return { score: score, over: over, n: balls.length, maxL: maxL, cur: cur, danger: +dangerT.toFixed(2), lv: balls.map(function (b) { return b.lv; }) }; },
-      cheat: function (L, x) { addBall(L, x, DROPY, 1); } };
+    game = { cleanup: function () { bar.removeEventListener('click', onBar); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); window.removeEventListener('keydown', onKey); M.Engine.clear(eng); },
+      dbg: function () { return { score: score, over: over, n: balls.length, maxL: maxL, cur: cur, nxt: nxt, danger: +dangerT.toFixed(2), fever: +fever.toFixed(1), meter: +meter.toFixed(2), tools: tools, lv: balls.map(function (b) { return b.lv; }) }; },
+      cheat: function (L, x) { addBall(L, x, DROPY, 1); }, setCur: function (L) { cur = L; } };
     raf = requestAnimationFrame(frame);
   }
 
