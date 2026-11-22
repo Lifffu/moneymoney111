@@ -1121,3 +1121,57 @@ body.gm-open { overflow: hidden; }
 .gm-nick { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
 .gm-nick label { grid-column: 1 / -1; font-weight: 800; font-size: 14px; }
 .gm-btns { display: flex; gap: 10px; justify-content: center; }
+
+/* ---------- 乐园：今日事件 ---------- */
+.play-act .ev-ic { font-size: 16px; line-height: 1; }
+.play-act .ev-r { background: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; }
+.wx-rain { position: absolute; top: -12%; width: 1.5px; height: 26px; background: linear-gradient(transparent, rgba(120, 160, 210, .75)); animation: wxRain .7s linear infinite; }
+@keyframes wxRain { to { transform: translate(-30px, 115vh); } }
+.park.ev-rain .park-sky { filter: saturate(.6) brightness(.86); }
+.park.ev-rain .park-ground { filter: brightness(.9); }
+.pg-hat { position: absolute; left: 50%; top: -14%; width: 30%; transform: translateX(-30%) rotate(12deg); pointer-events: none; z-index: 2; }
+.pg-umb { position: absolute; left: 50%; top: -30%; width: 62%; transform: translateX(-50%) rotate(-8deg); pointer-events: none; z-index: 2; animation: umbIn .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes umbIn { from { transform: translateX(-50%) translateY(-20px) scale(.4); opacity: 0; } }
+.pg-hat svg, .pg-umb svg, .pg-treasure svg { width: 100%; height: auto; display: block; }
+.pg-treasure { position: absolute; left: 0; top: 0; cursor: pointer; animation: trTwinkle 1.6s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255, 216, 77, .9)); }
+@keyframes trTwinkle { 50% { opacity: .55; transform-origin: center; } }
+.pg-treasure.found { animation: trFound .9s ease-out forwards; }
+@keyframes trFound { to { opacity: 0; filter: drop-shadow(0 0 20px #ffd84d); } }
+.pg-blanket { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: .92;
+  background: repeating-linear-gradient(0deg, rgba(236, 79, 124, .5) 0 10px, transparent 10px 20px), repeating-linear-gradient(90deg, rgba(236, 79, 124, .5) 0 10px, transparent 10px 20px), #fff;
+  box-shadow: 0 4px 0 rgba(120, 60, 60, .15); }
+.pg-note { position: absolute; font-style: normal; font-weight: 900; font-size: 20px; color: #ec4f7c; pointer-events: none; animation: noteUp 1.4s ease-out forwards; text-shadow: 0 2px 0 #fff; }
+@keyframes noteUp { to { opacity: 0; transform: translate(var(--dx), -70px) rotate(20deg); } }
+.pg-conf { position: absolute; top: -10px; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; animation: confFall 2.2s ease-in forwards; z-index: 4000; }
+@keyframes confFall { to { transform: translate(var(--dx), 110vh) rotate(var(--r)); } }
+.park.ev-dance .park-light { background: radial-gradient(circle at 30% 20%, rgba(255, 122, 162, .25), transparent 40%), radial-gradient(circle at 70% 30%, rgba(143, 195, 232, .25), transparent 40%); animation: disco 1.4s linear infinite; }
+@keyframes disco { 50% { filter: hue-rotate(120deg); } }
+/* 面板：事件说明、小剧场列表 */
+.pg-panel { position: absolute; z-index: 4100; left: 10px; right: 10px; bottom: 92px; max-height: 70%; overflow: auto; border-radius: 22px; padding: 16px 16px 14px; background: rgba(255, 255, 255, .96);
+  transform: translateY(20px); opacity: 0; pointer-events: none; transition: transform .25s, opacity .2s; box-shadow: 0 10px 30px rgba(31, 42, 72, .2); }
+.pg-panel.on { transform: none; opacity: 1; pointer-events: auto; }
+.pg-panel h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; } .pg-panel h3 svg { width: 22px; height: 22px; }
+.pg-panel p { margin: 4px 0 10px; line-height: 1.45; }
+.pp-x { position: absolute; right: 10px; top: 8px; border: 0; background: transparent; font-size: 24px; cursor: pointer; color: var(--ink-soft); }
+.pp-kicker { font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--pink-dark); margin: 0 !important; }
+.pp-note { color: var(--ink-soft); font-size: 14px; }
+.pp-bar { height: 10px; border-radius: 999px; background: #f2e8ef; overflow: hidden; margin-bottom: 10px; } .pp-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff7aa2, #ffd84d); border-radius: 999px; transition: width .3s; }
+.th-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.th-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 16px; background: #faf6f1; }
+.th-row.ok { background: #fff3c4; } .th-row.sec { background: linear-gradient(90deg, #efe6ff, #fff3c4); }
+.th-faces { display: flex; } .th-faces img { width: 38px; height: 38px; object-fit: contain; margin-right: -8px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .15)); }
+.th-faces img.miss { filter: grayscale(1) opacity(.35); } .th-faces img.miss.secret { filter: brightness(0) opacity(.25); }
+.th-t b { display: block; font-size: 15px; } .th-t small { color: var(--ink-soft); }
+.th-lock .ico { width: 20px; height: 20px; color: var(--ink-soft); }
+/* 小剧场：幕布 + 闪光 */
+.pg-curtain { position: absolute; inset: 0; z-index: 3500; pointer-events: none; overflow: hidden; }
+.pg-curtain i { position: absolute; top: 0; bottom: 0; width: 52%; background: repeating-linear-gradient(90deg, #c8384f 0 18px, #a82b40 18px 36px); box-shadow: inset 0 -30px 40px rgba(0, 0, 0, .25); transition: transform 1s cubic-bezier(.6, 0, .3, 1); }
+.pg-curtain i.l { left: 0; } .pg-curtain i.r { right: 0; }
+.pg-curtain.open i.l { transform: translateX(-92%); } .pg-curtain.open i.r { transform: translateX(92%); }
+.pg-curtain b { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #ffd84d; color: #1f2a48; padding: 6px 16px; border-radius: 999px; font-size: 15px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0, 0, 0, .15); }
+.park.theater-on .tray { opacity: .3; pointer-events: none; }
+.park.th-flash::after { content: ''; position: absolute; inset: 0; background: #fff; z-index: 3600; pointer-events: none; animation: thFlash .5s ease-out forwards; }
+@keyframes thFlash { from { opacity: .95; } to { opacity: 0; } }
+
+.park.theater-on .play-pts { opacity: 0; }
+.park-actors .th-extra { opacity: .35; filter: grayscale(.6); transition: opacity .6s, filter .6s; }

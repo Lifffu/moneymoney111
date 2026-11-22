@@ -78,6 +78,7 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function t(k, v) { return B.t(k, v); }
+  function L(v) { return B.L(v); }
   function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   /* ---------- 坐标：x 左右 0~1，d 前后 0（最远）~1（最近），z 离地高度（未缩放的像素）。远处往中间收，有透视 ---------- */
@@ -241,8 +242,9 @@
   }
   // 有自己台词的（隐藏款）先用自己的，没有就用通用的
   function lineOr(a, cat, key) { var arr = B.persona(a.id).say[cat]; return arr && arr.length ? line(a, cat) : pick(t(key)); }
-  function say(a, text, ms) {
+  function say(a, text, ms, force) {
     if (!text) return;
+    if (theater && !force) return;          // 小剧场演出的时候，别的闲话都先憋着
     a.bub.textContent = text;
     a.bubbleT = (ms || 2600) / 1000;
     placeBubble(a);
@@ -339,7 +341,7 @@
     actors.forEach(function (a) { updateActor(a, dt); });
     balls.forEach(function (b) { updateBall(b, dt); });
     updateBubbles(dt); updateKite(dt); updateVisit(dt);
-    if ((step.pt = (step.pt || 0) + dt) > 1.5) { step.pt = 0; patrolFood(); }
+    if ((step.pt = (step.pt || 0) + dt) > 1.5) { step.pt = 0; patrolFood(); evTick(); }
     if (!night && Math.random() < dt * .3) {
       var idle = actors.filter(function (a) { return a.mode === 'idle'; });
       for (var i = 0; i < idle.length; i++) for (var j = i + 1; j < idle.length; j++) if (dist(idle[i], idle[j]) < .13 && Math.abs(idle[i].z - idle[j].z) < 10) { chat(idle[i], idle[j]); i = idle.length; break; }
@@ -409,7 +411,7 @@
     if (a.mode === 'fly' && onGround(a) && Math.abs(a.vx) + Math.abs(a.vd) < .05) { a.mode = 'idle'; a.t = rand(.5, 1); }
     switch (a.mode) {
       case 'idle':
-        a.t -= dt; if (a.t <= 0) decide(a);
+        if (!(theater && theater.cast.indexOf(a) > -1)) { a.t -= dt; if (a.t <= 0) decide(a); }
         if (a.dizzy > 0 && onGround(a) && Math.random() < dt * 2.5) { moveH(a, rand(-.02, .02), rand(-.02, .02)); a.face = -a.face; }
         break;
       case 'walk': case 'chase': case 'kite': walk(a, dt); break;
@@ -738,6 +740,7 @@
   }
   function tapActor(a) {
     select(a);
+    if (evOnTap(a)) return;
     var now = Date.now();
     a.taps = a.taps.filter(function (x) { return now - x < 1000; }).concat(now);
     if (a.mode === 'sleep') { a.mode = 'react'; a.t = 2.4; hop(a, 260); say(a, line(a, 'wake')); setTimeout(function () { if (night && a.quirk !== 'nightowl' && !busy(a)) goSleep(a); }, 6000); return; }
@@ -1122,7 +1125,7 @@
     skyEl = $('#park-sky'); farEl = $('#park-far'); groundEl = $('#park-ground'); weatherEl = $('#park-weather'); lightEl = $('#park-light');
     if (!park.dataset.bound) {
       park.dataset.bound = '1'; bindTray();
-      window.addEventListener('resize', function () { if (running) { measure(); layoutScene(); } });
+      window.addEventListener('resize', function () { if (running) { measure(); layoutScene(); placeTreasure(); placeBlanket(); } });
       selEl.addEventListener('click', function (e) {
         if (e.target.closest('[data-sel-more]') && sel) B.openSheet(sel.id, sel.code);
         if (e.target.closest('[data-sel-chat]') && sel) {
@@ -1148,13 +1151,316 @@
     night = /[?&]night=1/.test(location.search) || (!/[?&]day=1/.test(location.search) && (h >= 21 || h < 6));
     try { theme = localStorage.getItem('bdd_park_theme') || 'studio'; } catch (e) { theme = 'studio'; }
     if (themes().indexOf(theme) < 0) theme = 'studio';
-    renderTray(); renderSound(); measure(); buildScene(); populate(); layoutScene(); renderActs();
+    renderTray(); renderSound(); measure(); buildScene(); populate(); layoutScene(); setupEvent(); renderActs();
     park.classList.remove('intro'); void park.offsetWidth; park.classList.add('intro');
     $('#play-sub').textContent = night ? t('playNight') : t('playSub');
     balls.forEach(function (b) { b.el.remove(); }); balls = [];
     foods.forEach(function (f) { f.el.remove(); }); foods = [];
     if (!running) { running = true; lastT = performance.now(); raf = requestAnimationFrame(step); }
   }
+  /* ============================================================
+   *  今日事件：按日期定，大家同一天碰到同一件事；做完领 10 积分（每天一次）
+   * ============================================================ */
+  var EVENTS = ['rain', 'party', 'treasure', 'dance', 'picnic'];
+  var EV_TXT = {
+    rain: { t: { fr: 'Il pleut !', en: 'It’s raining!', zh: '下雨啦！' },
+      d: { fr: 'Tout le monde court se mettre à l’abri. Touche-en {n} pour leur prêter un parapluie.', en: 'Everyone’s running for cover. Tap {n} of them to lend an umbrella.', zh: '大家都跑去躲雨了。点 {n} 只，给它们递把伞。' } },
+    party: { t: { fr: 'Anniversaire !', en: 'Birthday!', zh: '过生日！' },
+      d: { fr: 'C’est l’anniversaire de {name}. Touche-le·la 5 fois pour lui chanter la chanson.', en: 'It’s {name}’s birthday. Tap them 5 times to sing the song.', zh: '今天是{name}的生日。点它 5 下，给它唱生日歌。' } },
+    treasure: { t: { fr: 'Chasse au trésor', en: 'Treasure hunt', zh: '寻宝' },
+      d: { fr: 'Une étoile dorée est cachée quelque part dans le parc. Trouve-la !', en: 'A golden star is hidden somewhere in the park. Find it!', zh: '乐园里藏着一颗金星星，找到它！' } },
+    dance: { t: { fr: 'Soirée dansante', en: 'Dance party', zh: '舞会' },
+      d: { fr: 'Touche « Musique » et regarde-les danser.', en: 'Tap “Music” and watch them dance.', zh: '点「放音乐」，看它们跳舞。' } },
+    picnic: { t: { fr: 'Pique-nique', en: 'Picnic', zh: '野餐' },
+      d: { fr: 'Une nappe est posée au milieu. Amènes-en {n} dessus (glisse-les).', en: 'A blanket is out in the middle. Bring {n} of them onto it (drag them).', zh: '中间铺了一块野餐布，把 {n} 只拖到布上。' } }
+  };
+  var EV_UI = {
+    claim: { fr: 'Récupérer +10', en: 'Claim +10', zh: '领 +10 积分' }, done: { fr: 'Fait !', en: 'Done!', zh: '完成！' },
+    claimed: { fr: 'Déjà récupéré aujourd’hui', en: 'Already claimed today', zh: '今天已经领过了' }, login: { fr: 'Connecte-toi pour récupérer la récompense', en: 'Sign in to claim the reward', zh: '登录后才能领奖励' },
+    music: { fr: 'Musique', en: 'Music', zh: '放音乐' }, found: { fr: 'Trouvée !', en: 'Found it!', zh: '找到了！' }, today: { fr: 'Aujourd’hui', en: 'Today', zh: '今日' },
+    umbrella: { fr: 'Merci pour le parapluie !', en: 'Thanks for the umbrella!', zh: '谢谢你的伞！' }, hbd: { fr: 'Joyeux anniversaire !', en: 'Happy birthday!', zh: '生日快乐！' }
+  };
+  var EV_ICON = { rain: '☔', party: '🎂', treasure: '⭐', dance: '🎵', picnic: '🧺' };
+  var ev = null;
+  function dayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function todayEvent() { var q = /[?&]event=([a-z]+)/.exec(location.search); if (q && EVENTS.indexOf(q[1]) > -1) return q[1]; return EVENTS[hash('bdd-ev-' + dayKey()) % EVENTS.length]; }
+  // 等它落地、没在忙再叫它干活（入场掉落的时候改它的状态会卡在半空）
+  function whenFree(a, ms, fn, n) { setTimeout(function () { if (!running) return; if (a.mode === 'intro' || busy(a) || a.z > 2) { if ((n || 0) < 20) whenFree(a, 400, fn, (n || 0) + 1); return; } fn(); }, ms); }
+  function evNode(cls, html, host) { var n = document.createElement('div'); n.className = cls; n.innerHTML = html || ''; (host || actorsEl).appendChild(n); if (ev) ev.nodes.push(n); return n; }
+  function teardownEvent() {
+    if (!ev) return;
+    ev.nodes.forEach(function (n) { n.remove(); });
+    park.classList.remove('ev-rain', 'ev-party', 'ev-dance');
+    if (ev.danceT) clearInterval(ev.danceT);
+    ev = null;
+  }
+  function setupEvent() {
+    teardownEvent();
+    if (!actors.length) return;
+    var id = todayEvent(), n = actors.length;
+    ev = { id: id, got: 0, need: 1, done: false, claimed: false, nodes: [], tapped: [] };
+    if (id === 'rain') {
+      ev.need = Math.min(3, n); park.classList.add('ev-rain');
+      for (var i = 0; i < 40; i++) { var r = evNode('wx wx-rain', '', weatherEl); r.style.left = rand(0, 100) + '%'; r.style.animationDuration = rand(.5, .9) + 's'; r.style.animationDelay = -rand(0, 1) + 's'; }
+      actors.forEach(function (a, k) { whenFree(a, 600 + k * 150, function () { if (ev && ev.id === 'rain' && !ev.done) walkTo(a, { x: n < 2 ? .5 : .12 + k * .76 / (n - 1), d: .1 + (k % 2) * .1 }, 1.6, function () { a.mode = 'idle'; a.t = 6; }); }); });
+    } else if (id === 'party') {
+      ev.need = 5; ev.star = actors[hash(dayKey()) % n]; park.classList.add('ev-party');
+      var hat = document.createElement('div'); hat.className = 'pg-hat';
+      hat.innerHTML = '<svg viewBox="0 0 40 46"><path d="M20 2 34 40H6z" fill="#ff7aa2" stroke="#1f2a48" stroke-width="2" stroke-linejoin="round"/><path d="M12 26l16-4M10 33l20-5M15 18l10-3" stroke="#ffd84d" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="3" r="4" fill="#ffd84d" stroke="#1f2a48" stroke-width="2"/></svg>';
+      ev.star.body.appendChild(hat); ev.nodes.push(hat);
+      confetti(30);
+    } else if (id === 'treasure') {
+      var pods2 = pods.filter(function (p) { return p.h >= 30; }), p = pods2[hash(dayKey()) % pods2.length] || pods[0];
+      ev.spot = { x: p.x + (hash('x' + dayKey()) % 2 ? .6 : -.6) * p.r, d: Math.max(0, p.d - p.rd * .6) };
+      var st = evNode('pg-treasure', '<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="#ffd84d" stroke="#d99a1e" stroke-width="1.4" stroke-linejoin="round"/></svg>');
+      st.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (!ev || ev.done) return; st.classList.add('found'); SFX.chime(); B.floatUp(fxEl, sx(ev.spot.x, ev.spot.d), fy(ev.spot.d) - 20, 6, { icon: 'i-star', color: ['#ffd84d', '#fff3c4'], h: 90 }); evToast(L(EV_UI.found)); progress(1); });
+      ev.treasure = st; placeTreasure();
+    } else if (id === 'dance') {
+      ev.need = 1;
+    } else if (id === 'picnic') {
+      ev.need = Math.min(3, n);
+      ev.blanket = evNode('pg-blanket'); placeBlanket();
+    }
+    if (B.state.user && B.state.api.eventStatus) B.state.api.eventStatus().then(function (s) { if (ev && s && s.claimed) { ev.claimed = true; renderActs(); } });
+    renderActs();
+  }
+  function placeTreasure() { if (!ev || !ev.treasure) return; var s = scaleAt(ev.spot.d), z = surfaceAt(ev.spot.x, ev.spot.d), sz = 26 * s + 6; ev.treasure.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;transform:translate(' + (sx(ev.spot.x, ev.spot.d) - sz / 2) + 'px,' + (fy(ev.spot.d) - z * s - sz) + 'px);z-index:' + Math.round(10 + ev.spot.d * 1000 - 2); }
+  function placeBlanket() { if (!ev || !ev.blanket) return; var w = .36 * W * persp(.8), h = .16 * (GB - GT); ev.blanket.style.cssText = 'width:' + w + 'px;height:' + h + 'px;transform:translate(' + (sx(.5, .8) - w / 2) + 'px,' + (fy(.8) - h / 2) + 'px);z-index:9'; }
+  function onBlanket(a) { return Math.abs(a.x - .5) < .18 && Math.abs(a.d - .8) < .08 && a.z < 3; }
+  function evToast(s) { toast(s, 2200); }
+  function progress(k) {
+    if (!ev || ev.done) return;
+    ev.got = Math.min(ev.need, ev.got + k);
+    if (ev.got >= ev.need) {
+      ev.done = true; SFX.chime(); confetti(40);
+      actors.forEach(function (a) { if (!busy(a)) { hop(a, 260); hearts(a, 2); } });
+      if (ev.id === 'rain') { park.classList.remove('ev-rain'); ev.nodes.filter(function (n) { return n.classList.contains('wx-rain'); }).forEach(function (n) { n.remove(); }); }
+      if (ev.claimed) evToast(L(EV_UI.done)); else setTimeout(eventTap, 900);
+    }
+    renderActs();
+  }
+  // 事件里点布兜兜
+  function evOnTap(a) {
+    if (!ev || ev.done) return false;
+    if (ev.id === 'rain' && ev.tapped.indexOf(a) < 0) {
+      ev.tapped.push(a);
+      var u = document.createElement('div'); u.className = 'pg-umb';
+      u.innerHTML = '<svg viewBox="0 0 40 40"><path d="M4 20a16 14 0 0 1 32 0z" fill="#8fc3e8" stroke="#1f2a48" stroke-width="2" stroke-linejoin="round"/><path d="M12 20a4 3 0 0 1 8 0 4 3 0 0 1 8 0" fill="none" stroke="#1f2a48" stroke-width="2"/><path d="M20 20v12a3 3 0 0 1-6 0" fill="none" stroke="#1f2a48" stroke-width="2" stroke-linecap="round"/></svg>';
+      a.body.appendChild(u); ev.nodes.push(u);
+      say(a, L(EV_UI.umbrella), 1800); progress(1); return true;
+    }
+    if (ev.id === 'party' && a === ev.star) {
+      var notes = [392, 392, 440, 392, 523, 494];
+      var f = notes[Math.min(notes.length - 1, ev.got)]; tone(f, f, .35, 'sine', .04);
+      floatNote(a); progress(1);
+      if (ev.done) say(a, L(EV_UI.hbd), 2600);
+      return false;
+    }
+    return false;
+  }
+  function eventChip() {
+    if (!ev) return '';
+    var title = L(EV_TXT[ev.id].t), right = ev.claimed ? '✓' : ev.done ? '+10' : ev.need > 1 ? ev.got + '/' + ev.need : '';
+    return '<button class="play-act ev" type="button" data-act="event"><span class="ev-ic">' + EV_ICON[ev.id] + '</span>' + B.esc(title) + (right ? ' <b class="ev-r">' + right + '</b>' : '') + (ev.done && !ev.claimed ? '<i class="dot"></i>' : '') + '</button>';
+  }
+  function eventTap() {
+    if (!ev) return;
+    var d = L(EV_TXT[ev.id].d).replace('{n}', ev.need).replace('{name}', ev.star ? L(B.ALL[ev.star.id].name) : '');
+    var btn = '';
+    if (ev.id === 'dance' && !ev.done && !ev.dancing) btn = '<button class="btn btn-buy" type="button" data-ev-music>🎵 ' + B.esc(L(EV_UI.music)) + '</button>';
+    if (ev.claimed) btn += '<p class="pp-note">' + B.esc(L(EV_UI.claimed)) + '</p>';
+    else if (ev.done) btn = B.state.user ? '<button class="btn btn-buy" type="button" data-ev-claim>' + B.esc(L(EV_UI.claim)) + '</button>' : '<p class="pp-note">' + B.esc(L(EV_UI.login)) + '</p>';
+    panel('<p class="pp-kicker">' + B.esc(L(EV_UI.today)) + '</p><h3>' + EV_ICON[ev.id] + ' ' + B.esc(L(EV_TXT[ev.id].t)) + '</h3><p>' + B.esc(d) + '</p>' +
+      (ev.need > 1 ? '<div class="pp-bar"><i style="width:' + Math.round(ev.got / ev.need * 100) + '%"></i></div>' : '') + btn);
+  }
+  function claimEvent(b) {
+    if (!ev || !ev.done || ev.claimed || !B.state.api.eventClaim) return;
+    b.disabled = true;
+    B.state.api.eventClaim(ev.id).then(function (r) {
+      if (r && (r.status === 'ok' || r.status === 'already')) { ev.claimed = true; if (r.status === 'ok' && B.setPoints) B.setPoints(r.points, r.gained); SFX.chime(); }
+      closePanel(); renderActs();
+    }, function () { b.disabled = false; });
+  }
+  function startDance() {
+    if (!ev || ev.dancing) return;
+    ev.dancing = true; closePanel(); park.classList.add('ev-dance');
+    var beat = 0, mel = [523, 659, 784, 659, 587, 698, 880, 698];
+    ev.danceT = setInterval(function () {
+      if (!ev) return;
+      var f = mel[beat % mel.length]; tone(f, f, .22, 'triangle', .03); tone(f / 2, f / 2, .3, 'sine', .03);
+      actors.forEach(function (a, k) { if (!busy(a) && (beat + k) % 2 === 0) { hop(a, 220 + (k % 3) * 40); a.leanV += (beat % 2 ? 2 : -2); } if (beat % 4 === 0) floatNote(a); });
+      if (++beat >= 24) { clearInterval(ev.danceT); ev.danceT = 0; park.classList.remove('ev-dance'); ev.dancing = false; progress(1); }
+    }, 360);
+  }
+  function floatNote(a) {
+    var h = headXY(a), n = document.createElement('i'); n.className = 'pg-note'; n.textContent = pick(['♪', '♫', '♩']);
+    n.style.left = h.X + 'px'; n.style.top = h.Y + 'px'; n.style.setProperty('--dx', rand(-30, 30) + 'px'); fxEl.appendChild(n);
+    setTimeout(function () { n.remove(); }, 1400);
+  }
+  function confetti(n) {
+    var cols = ['#ff7aa2', '#ffd84d', '#8fc3e8', '#a8e0b0', '#c9b6ff'];
+    for (var i = 0; i < n; i++) {
+      var c = document.createElement('i'); c.className = 'pg-conf';
+      c.style.left = rand(5, 95) + '%'; c.style.background = pick(cols); c.style.animationDuration = rand(1.6, 2.8) + 's'; c.style.animationDelay = rand(0, .5) + 's';
+      c.style.setProperty('--dx', rand(-60, 60) + 'px'); c.style.setProperty('--r', rand(-540, 540) + 'deg');
+      fxEl.appendChild(c); setTimeout(function (q) { return function () { q.remove(); }; }(c), 3600);
+    }
+  }
+  // 野餐：每秒数一下布上有几只
+  function evTick() {
+    if (!ev || ev.done) return;
+    if (ev.id === 'picnic') { var k = actors.filter(onBlanket).length; if (k > ev.got) progress(k - ev.got); }
+  }
+
+  /* ---------- 面板（事件说明 / 小剧场列表） ---------- */
+  var panelEl = null;
+  function panel(html) {
+    if (!panelEl) {
+      panelEl = document.createElement('div'); panelEl.className = 'pg-panel glass'; park.appendChild(panelEl);
+      panelEl.addEventListener('click', function (e) {
+        if (e.target.closest('[data-pp-close]')) { closePanel(); return; }
+        var c = e.target.closest('[data-ev-claim]'); if (c) { claimEvent(c); return; }
+        if (e.target.closest('[data-ev-music]')) { startDance(); return; }
+        var th = e.target.closest('[data-th-play]'); if (th) { playTheater(th.getAttribute('data-th-play')); return; }
+        if (e.target.closest('[data-cta="buy"]')) { closePanel(); if (B.openBuy) B.openBuy('box'); }
+      });
+    }
+    panelEl.innerHTML = '<button class="pp-x" type="button" data-pp-close aria-label="×">×</button>' + html;
+    panelEl.classList.add('on');
+  }
+  function closePanel() { if (panelEl) panelEl.classList.remove('on'); }
+
+  /* ============================================================
+   *  小剧场：凑齐特定几只，解锁它们的专属小戏
+   * ============================================================ */
+  function S(fr, en, zh) { return { fr: fr, en: en, zh: zh }; }
+  var COMBOS = [
+    { id: 'trio', dolls: ['fox', 'dog', 'piggy'], title: S('Les trois inséparables', 'The inseparable three', '三个好朋友'), steps: [
+      ['say', 1, S('On fait une photo ? Tout le monde serré !', 'Group photo? Squeeze in!', '来拍张合照！挤一挤！')],
+      ['say', 2, S('Attends, j’ai du gâteau sur le nez.', 'Wait, I’ve got cake on my nose.', '等等，我鼻子上有蛋糕。')],
+      ['say', 0, S('… Bon. Une seule. Et je ne souris pas.', '… Fine. Just one. And I’m not smiling.', '……行吧，就一张。我不笑。')],
+      ['fx', 'flash'], ['hop', 'all', 260],
+      ['say', 0, S('(petit sourire en coin)', '(a tiny smile)', '（偷偷笑了）')], ['fx', 'hearts']] },
+    { id: 'pandas', dolls: ['panda', 'redpanda'], title: S('Deux pandas pas pareils', 'Two very different pandas', '两只不一样的熊猫'), steps: [
+      ['say', 0, S('On est cousins, tu crois ?', 'Are we cousins, you think?', '你说我们是亲戚吗？')],
+      ['say', 1, S('Moi je suis roux. Toi t’es… noir et blanc.', 'I’m red. You’re… black and white.', '我是红的，你是……黑白的。')],
+      ['wait', .6], ['say', 0, S('Donc oui.', 'So, yes.', '所以是。')], ['hop', 'all', 240], ['fx', 'hearts']] },
+    { id: 'cats', dolls: ['siamese', 'secret_cat'], title: S('La réunion des chats', 'The cat meeting', '猫猫会议'), steps: [
+      ['say', 1, S('Ordre du jour : qui a mangé le dernier biscuit ?', 'Agenda: who ate the last cookie?', '本次会议议题：最后一块饼干是谁吃的？')],
+      ['say', 0, S('Pas moi. Je dormais. Toute la journée.', 'Not me. I was asleep. All day.', '不是我。我睡了一整天。')],
+      ['say', 1, S('Tu as des miettes sur les moustaches.', 'You have crumbs on your whiskers.', '你胡子上有渣。')],
+      ['spin', 0], ['say', 0, S('… Séance levée !', '… Meeting adjourned!', '……散会！')], ['fx', 'stars']] },
+    { id: 'snow', dolls: ['penguin', 'husky'], title: S('Bataille de neige', 'Snowball fight', '打雪仗'), steps: [
+      ['fx', 'snow'], ['say', 1, S('Bataille de boules de neige ! Toi contre moi !', 'Snowball fight! You versus me!', '打雪仗！你和我！')],
+      ['say', 0, S('Je suis né pour ça.', 'I was born for this.', '我生来就是干这个的。')], ['hop', 0, 300], ['spin', 1],
+      ['say', 1, S('Pas juste, t’as un congélateur à la place du cœur !', 'Not fair, you’ve got a freezer for a heart!', '不公平，你心里装的是冰箱！')], ['fx', 'hearts']] },
+    { id: 'circus', dolls: ['teddy', 'elephant', 'monkey'], title: S('Le petit cirque', 'The little circus', '小马戏团'), steps: [
+      ['say', 0, S('Mesdames et messieurs… le petit cirque Budoudou !', 'Ladies and gentlemen… the Budoudou little circus!', '女士们先生们……布兜兜小马戏团！')],
+      ['hop', 2, 420], ['spin', 2],
+      ['say', 1, S('Et maintenant… je vais tenir sur une patte.', 'And now… I will stand on one foot.', '接下来……我要单脚站立。')], ['wobble', 1],
+      ['say', 0, S('Applaudissez !', 'Applause!', '鼓掌！')], ['fx', 'confetti'], ['hop', 'all', 260]] },
+    { id: 'water', dolls: ['duck', 'otter'], title: S('Au bord de l’eau', 'By the water', '水边的朋友'), steps: [
+      ['say', 1, S('Je t’apprends à faire la planche ?', 'Want me to teach you to float?', '我教你仰泳好不好？')],
+      ['say', 0, S('Je suis un canard.', 'I’m a duck.', '我是鸭子。')], ['wait', .5],
+      ['say', 1, S('… Tu m’apprends, alors ?', '… Will you teach me, then?', '……那你教我？')], ['hop', 'all', 220], ['fx', 'hearts']] },
+    { id: 'clouds', dolls: ['secret_sheep', 'secret_cat', 'secret_bunny'], title: S('Le banquet des nuages', 'The cloud banquet', '云上的晚宴'), secret: true, steps: [
+      ['fx', 'stars'], ['say', 0, S('Ce soir, le dîner est servi sur les nuages.', 'Tonight, dinner is served on the clouds.', '今晚的晚宴，在云上。')],
+      ['say', 1, S('J’ai réservé la meilleure place. Évidemment.', 'I booked the best seat. Naturally.', '我订了最好的位子。当然。')],
+      ['say', 2, S('Et j’ai apporté des fleurs pour tout le monde.', 'And I brought flowers for everyone.', '我给大家带了花。')],
+      ['hop', 'all', 240], ['say', 0, S('À toi, qui nous as réunies.', 'To you, who brought us together.', '敬把我们聚在一起的你。')], ['fx', 'stars'], ['fx', 'hearts']] }
+  ];
+  var TH_UI = { title: S('Petits théâtres', 'Mini theaters', '小剧场'), sub: S('Réunis ces Budoudou pour débloquer leur petite scène.', 'Bring these Budoudous together to unlock their little scene.', '凑齐这几只，就能解锁它们的专属小戏。'),
+    play: S('Voir', 'Watch', '看'), miss: S('Il manque : {n}', 'Missing: {n}', '还差：{n}'), unlocked: S('{n} débloqué(s)', '{n} unlocked', '已解锁 {n} 个'), shop: S('Trouver la suite', 'Find the rest', '去凑齐') };
+  var theater = null;
+  function owned() { var o = {}; if (!visitor) actors.forEach(function (a) { if (!a.guest) o[a.id] = o[a.id] || a; }); return o; }
+  function theaterButton() {
+    var o = owned(), n = COMBOS.filter(function (c) { return c.dolls.every(function (d) { return o[d]; }); }).length;
+    return '<button class="play-act" type="button" data-act="theater">' + ACT_ICON.theater + B.esc(L(TH_UI.title)) + (n ? ' <b class="ev-r">' + n + '</b>' : '') + '</button>';
+  }
+  function openTheaters() {
+    var o = owned(), unl = 0;
+    var rows = COMBOS.map(function (c) {
+      var ok = c.dolls.every(function (d) { return o[d]; }); if (ok) unl++;
+      var miss = c.dolls.filter(function (d) { return !o[d]; }).map(function (d) { return B.SECRETS[d] ? '?' : L(B.ALL[d].name); });
+      return '<li class="th-row' + (ok ? ' ok' : '') + (c.secret ? ' sec' : '') + '"><span class="th-faces">' + c.dolls.map(function (d) {
+          return '<img src="images/cutouts-realistic/' + d + '.webp" alt="" class="' + (o[d] ? '' : 'miss') + (B.SECRETS[d] && !o[d] ? ' secret' : '') + '">';
+        }).join('') + '</span><span class="th-t"><b>' + B.esc(L(c.title)) + '</b>' + (ok ? '' : '<small>' + B.esc(L(TH_UI.miss).replace('{n}', miss.join(', '))) + '</small>') + '</span>' +
+        (ok ? '<button class="btn btn-buy mini" type="button" data-th-play="' + c.id + '">▶ ' + B.esc(L(TH_UI.play)) + '</button>' : '<span class="th-lock"><svg class="ico"><use href="#i-lock"/></svg></span>') + '</li>';
+    }).join('');
+    panel('<h3>' + ACT_ICON.theater + ' ' + B.esc(L(TH_UI.title)) + '</h3><p class="pp-note">' + B.esc(L(TH_UI.sub)) + ' · ' + B.esc(L(TH_UI.unlocked).replace('{n}', unl)) + '</p><ul class="th-list">' + rows + '</ul>' +
+      (unl < COMBOS.length ? '<button class="btn mini" type="button" data-cta="buy">' + B.esc(L(TH_UI.shop)) + '</button>' : ''));
+  }
+  function playTheater(cid) {
+    var c = COMBOS.filter(function (x) { return x.id === cid; })[0], o = owned(); if (!c || theater) return;
+    var cast = c.dolls.map(function (d) { return o[d]; }); if (cast.some(function (a) { return !a; })) return;
+    closePanel();
+    theater = { c: c, cast: cast };
+    var cur = evNode('pg-curtain', '<i class="l"></i><i class="r"></i><b>' + B.esc(L(c.title)) + '</b>', park);
+    if (!ev) cur.dataset.own = '1';
+    park.classList.add('spotlit', 'theater-on');
+    // 不演的：退到后面、变暗（被台子挡住走不过去也没关系，暗着就不抢戏）
+    var extras = actors.filter(function (a) { return cast.indexOf(a) < 0; });
+    extras.forEach(function (a, k) {
+      a.el.classList.add('th-extra');
+      whenFree(a, 0, function () { if (!theater) return; walkTo(a, { x: k % 2 ? .9 - Math.floor(k / 2) * .1 : .1 + Math.floor(k / 2) * .1, d: .12 + (k % 3) * .06 }, 1.8, function () { a.mode = 'idle'; a.t = 999; a.face = a.x < .5 ? 1 : -1; }); });
+    });
+    var spots = stageSpots(cast.length);
+    cast.forEach(function (a, k) { whenFree(a, 0, function () { if (!theater) return; a.target = null; goStage(a, spots[k], k, cast.length, 0); }); });
+    SFX.chime();
+    setTimeout(function () { cur.classList.add('open'); }, 600);
+    var i = 0;
+    function next() {
+      if (!theater || !running) return endTheater(cur);
+      if (i >= c.steps.length) { setTimeout(function () { endTheater(cur); }, 1400); return; }
+      var s = c.steps[i++], w = .9;
+      var who = function (k) { return k === 'all' ? cast : [cast[k]]; };
+      if (s[0] === 'say') { var a = cast[s[1]]; cast.forEach(function (b2) { if (b2 !== a) { b2.face = a.x > b2.x ? 1 : -1; b2.bubbleT = 0; b2.bub.classList.remove('on'); } }); say(a, L(s[2]), 2300, true); hop(a, 120); w = 2.3; }
+      else if (s[0] === 'hop') { who(s[1]).forEach(function (a2, k2) { setTimeout(function () { hop(a2, s[2]); }, k2 * 90); }); w = .9; }
+      else if (s[0] === 'spin') { var a3 = cast[s[1]]; a3.angV += 900 * (Math.random() < .5 ? -1 : 1); hop(a3, 320); w = 1.1; }
+      else if (s[0] === 'wobble') { var a4 = cast[s[1]]; a4.act = 'shake'; a4.actT = 1.2; a4.leanV += 3; w = 1.3; }
+      else if (s[0] === 'wait') w = s[1];
+      else if (s[0] === 'fx') {
+        if (s[1] === 'hearts') cast.forEach(function (a5) { hearts(a5, 4); });
+        if (s[1] === 'stars') cast.forEach(function (a5) { hearts(a5, 4, 'i-star'); });
+        if (s[1] === 'confetti') confetti(50);
+        if (s[1] === 'flash') { park.classList.remove('th-flash'); void park.offsetWidth; park.classList.add('th-flash'); SFX.pop(); }
+        if (s[1] === 'snow') for (var q = 0; q < 30; q++) { var f = evNode('wx wx-snow th-tmp', '', weatherEl); f.style.left = rand(0, 100) + '%'; f.style.animationDuration = rand(5, 9) + 's'; f.style.animationDelay = -rand(0, 5) + 's'; f.style.setProperty('--sw', rand(-40, 40) + 'px'); }
+        w = .8;
+      }
+      setTimeout(next, w * 1000);
+    }
+    setTimeout(next, 2600);
+  }
+  // 舞台位置：前排找一排没有台子的地方，演员之间隔开，对话泡泡不会叠在一起
+  function stageSpots(n) {
+    var gap = n > 2 ? .22 : .26, best = null;
+    for (var d = .86; d >= .5; d -= .04) for (var c = .5; c <= .62; c += .04) for (var sg = -1; sg <= 1; sg += 2) {
+      var cx = .5 + (c - .5) * sg, row = [];
+      for (var k = 0; k < n; k++) row.push({ x: cx + (k - (n - 1) / 2) * gap, d: d });
+      if (row.every(function (p) { return p.x > .08 && p.x < .92 && !surfaceAt(p.x, p.d) && !surfaceAt(p.x - .05, p.d) && !surfaceAt(p.x + .05, p.d); })) return row;
+      if (!best) best = row;
+    }
+    return best;
+  }
+  // 走到台上；路上被台子挡住就跳过去
+  function goStage(a, p, k, n, tries) {
+    walkTo(a, p, 2, function () { a.mode = 'idle'; a.t = 999; a.face = k < (n - 1) / 2 ? 1 : k > (n - 1) / 2 ? -1 : a.face; });
+    setTimeout(function () {
+      if (!theater || theater.cast.indexOf(a) < 0 || a.mode === 'walk' || busy(a)) return;
+      if (Math.abs(a.x - p.x) > .03 || Math.abs(a.d - p.d) > .03) { if (tries < 3) { a.x = a.x + (p.x - a.x) * .5; a.d = a.d + (p.d - a.d) * .5; hop(a, 260); goStage(a, p, k, n, tries + 1); } else { a.x = p.x; a.d = p.d; } }
+    }, 2200);
+  }
+  function endTheater(cur) {
+    if (!theater) return;
+    var cast = theater.cast; theater = null;
+    cast.forEach(function (a) { hop(a, 200); hearts(a, 2); });
+    if (cur) { cur.classList.remove('open'); setTimeout(function () { cur.remove(); }, 900); }
+    weatherEl.querySelectorAll('.th-tmp').forEach(function (n) { n.remove(); });
+    park.classList.remove('spotlit', 'theater-on');
+    actors.forEach(function (a) { a.el.classList.remove('th-extra'); });
+    actors.forEach(function (a) { if (a.mode === 'idle' && a.t > 100) a.t = rand(.5, 1.5); });
+  }
+
   /* ---------- 顶上的按钮：小游戏 / 小剧场 / 今日事件 ---------- */
   var ACT_ICON = {
     games: '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5.5" fill="#ffd84d" stroke="#1f2a48" stroke-width="1.6"/><path d="M7 10.5v4M5 12.5h4" stroke="#1f2a48" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.2" fill="#ec4f7c"/><circle cx="17.8" cy="13.8" r="1.2" fill="#ec4f7c"/></svg>',
@@ -1181,6 +1487,6 @@
     var b = $('#park-sound'); if (!b) return;
     b.classList.toggle('off', !soundOn); b.setAttribute('aria-pressed', soundOn ? 'true' : 'false'); b.title = t(soundOn ? 'soundOn' : 'soundOff');
   }
-  function stop() { running = false; cancelAnimationFrame(raf); kiteEnd(); }
+  function stop() { running = false; cancelAnimationFrame(raf); kiteEnd(); theater = null; teardownEvent(); closePanel(); }
   window.Playground = { start: start, stop: stop, sfx: function (n, k) { if (SFX[n]) SFX[n](k); }, refresh: function () { if (running) { renderTray(); updatePts(); } }, _actors: function () { return actors; }, _pods: function () { return pods; } };
 })();
