@@ -39,7 +39,7 @@ window.SHOP_CONFIG = {
   // 推送通知（布兜兜主动找你）用的 VAPID「公钥」。生成方法见 README「推送通知」。
   // 只填公钥（public key）。私钥（private key）只能放进 Supabase 的 Secrets，绝对不要写在这里。
   // 没填 = 网站上不显示「开启通知」
-  vapidPublicKey: '',
+  vapidPublicKey: 'BIwUNv9grrcx8c7xMqEeDh7HuZOOYKT6-bRHHUuIG1iGL8XzDdKYVu11wWFx0J_c02rG-tZJD5zvJrOxgXzXRZ4',
 
   // ---------- 购买方式（至少填一种） ----------
 
