@@ -705,8 +705,42 @@
     { id: 'strawberry', c: ['#ffb3c8', '#ff6f9a', '#ffd6e2'] },
     { id: 'matcha', c: ['#b8e0a0', '#f0a7b5', '#9fd8c8'] },
     { id: 'blueberry', c: ['#a9c8ff', '#9d88f0', '#cfe0ff'] },
-    { id: 'caramel', c: ['#f2c28b', '#e8a07a', '#f7dcc0'] }
+    { id: 'caramel', c: ['#f2c28b', '#e8a07a', '#f7dcc0'] },
+    // 隐藏款主题：拆到这只隐藏款才解锁
+    { id: 'scloud', c: ['#ffffff', '#d9ccff', '#a48cf0'], secret: 'secret_sheep' },
+    { id: 'stiramisu', c: ['#f3e6cf', '#a87652', '#4b2e1f'], secret: 'secret_cat' },
+    { id: 'srose', c: ['#ffd0dc', '#ec4f7c', '#f6d27a'], secret: 'secret_bunny' }
   ];
+  // 每套主题飘的小东西：数量、方向（fall 往下飘 / up 往上浮）、大小、速度（秒）
+  var THEME_FX = {
+    strawberry: { n: 7, dir: 'fall', size: [14, 20], dur: [14, 22] },
+    matcha: { n: 8, dir: 'fall', size: [16, 22], dur: [12, 20] },
+    blueberry: { n: 7, dir: 'fall', size: [10, 14], dur: [13, 20] },
+    caramel: { n: 6, dir: 'fall', size: [18, 24], dur: [15, 24] },
+    scloud: { n: 6, dir: 'up', size: [36, 62], dur: [22, 34] },
+    stiramisu: { n: 10, dir: 'fall', size: [8, 12], dur: [10, 18] },
+    srose: { n: 12, dir: 'fall', size: [14, 20], dur: [9, 16] }
+  };
+  function themeFx(id) {
+    var old = document.getElementById('theme-fx'); if (old) old.parentNode.removeChild(old);
+    var cfg = THEME_FX[id]; if (!cfg) return;
+    var box = document.createElement('div'); box.id = 'theme-fx'; box.className = 't-' + id; box.setAttribute('aria-hidden', 'true');
+    function r(lo, hi) { return lo + Math.random() * (hi - lo); }
+    for (var i = 0; i < cfg.n; i++) {
+      var el = document.createElement('i'), sz = r(cfg.size[0], cfg.size[1]);
+      if (cfg.dir === 'up') el.className = 'up';
+      el.style.cssText = 'left:' + r(2, 96).toFixed(1) + '%;width:' + sz.toFixed(0) + 'px;height:' + sz.toFixed(0) + 'px;animation-duration:' + r(cfg.dur[0], cfg.dur[1]).toFixed(1) + 's;animation-delay:-' + r(0, cfg.dur[1]).toFixed(1) + 's;--sway:' + r(-60, 60).toFixed(0) + 'px;--rot:' + r(-360, 360).toFixed(0) + 'deg';
+      box.appendChild(el);
+    }
+    document.body.appendChild(box);
+  }
+  function themeOk(th) { if (!th.secret) return true; var dex = state.dex || state.owned || {}; return !!dex[th.secret]; }
+  // 拆过隐藏款才能用它的主题：登录后检查一次，用着但没资格就换回默认
+  function checkTheme() {
+    var cur = document.documentElement.getAttribute('data-theme') || '';
+    var th = THEMES.filter(function (x) { return x.id === cur; })[0];
+    if (th && th.secret && state.user && state.dex && !themeOk(th)) applyTheme('');
+  }
   var AVATAR_KEY = 'bdd_avatar';
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
@@ -754,6 +788,7 @@
   function applyTheme(id) {
     if (id) document.documentElement.setAttribute('data-theme', id); else document.documentElement.removeAttribute('data-theme');
     lsSet('bdd_theme', id || null);
+    themeFx(id || '');
   }
   function mountAuth(where) {
     var slot = $(where === 'profile' ? '#pf-auth-slot' : '#col-auth-slot'); if (!slot) return;
@@ -820,13 +855,19 @@
       el.hidden = false;
     }, function () { /* 甜品铺没开：不显示好友码 */ });
   }
+  function themeBtn(th) {
+    var cur = document.documentElement.getAttribute('data-theme') || '', ok = themeOk(th);
+    var name = !ok && th.secret ? '???' : t('pfTheme_' + (th.id || 'candy'));
+    return '<button type="button" class="pf-theme' + (th.id === cur ? ' on' : '') + (th.secret ? ' sec' : '') + (ok ? '' : ' lock') + '" ' + (ok ? 'data-pf="theme" data-theme="' + th.id + '"' : 'data-pf="themelock" data-secret="' + th.secret + '"') + '>' +
+      (th.secret ? '<img class="pf-tface" src="images/cutouts-realistic/' + th.secret + '.webp" alt="">' : '') +
+      '<span class="pf-sw">' + th.c.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><b>' + esc(name) + '</b>' +
+      (th.secret && !ok ? '<small>' + esc(t('pfThemeLock')) + '</small>' : '') + '</button>';
+  }
   function appearanceHTML() {
     var cur = document.documentElement.getAttribute('data-theme') || '', sound = lsGet('bdd_sound') !== '0', calm = document.documentElement.classList.contains('calm');
     return '<section class="pf-sec card"><h3>🎨 ' + esc(t('pfLook')) + '</h3>' +
-      '<p class="pf-label">' + esc(t('pfTheme')) + '</p><div class="pf-themes">' + THEMES.map(function (th) {
-        return '<button type="button" class="pf-theme' + (th.id === cur ? ' on' : '') + '" data-pf="theme" data-theme="' + th.id + '">' +
-          '<span class="pf-sw">' + th.c.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><b>' + esc(t('pfTheme_' + (th.id || 'candy'))) + '</b></button>';
-      }).join('') + '</div>' +
+      '<p class="pf-label">' + esc(t('pfTheme')) + '</p><div class="pf-themes">' + THEMES.filter(function (th) { return !th.secret; }).map(themeBtn).join('') + '</div>' +
+      '<p class="pf-label sec">✦ ' + esc(t('pfThemeSecret')) + '</p><div class="pf-themes">' + THEMES.filter(function (th) { return th.secret; }).map(themeBtn).join('') + '</div>' +
       '<p class="pf-label">' + esc(t('pfLang')) + '</p><div class="pf-seg">' + ['fr', 'en', 'zh'].map(function (l) {
         return '<button type="button" data-pf="lang" data-lang2="' + l + '" class="' + (state.lang === l ? 'on' : '') + '">' + { fr: 'Français', en: 'English', zh: '中文' }[l] + '</button>';
       }).join('') + '</div>' +
@@ -849,6 +890,7 @@
     var b = e.target.closest('[data-pf]'); if (!b || !$('#page-profile').contains(b)) return;
     var k = b.getAttribute('data-pf');
     if (k === 'theme') { applyTheme(b.getAttribute('data-theme')); $$('.pf-theme').forEach(function (x) { x.classList.toggle('on', x === b); }); }
+    else if (k === 'themelock') toast(t('pfThemeLockToast'));
     else if (k === 'lang') { setLang(b.getAttribute('data-lang2')); renderProfile(); }
     else if (k === 'avatar') pickAvatar();
     else if (k === 'go-collection') openCollection();
@@ -1021,7 +1063,7 @@
     $('#nav-count').textContent = n;
   }
   // 收藏载入后，头像（没选的时候用第一只）也要跟着更新
-  function loadOwned() { return loadOwned0().then(function (r) { renderHeadAvatar(); return r; }); }
+  function loadOwned() { return loadOwned0().then(function (r) { renderHeadAvatar(); checkTheme(); return r; }); }
   function loadOwned0() {
     if (!state.user) return Promise.resolve();
     return state.api.collection().then(function (rows) {
@@ -2609,9 +2651,11 @@
       // 朋友发来的甜品铺邀请：#bakery=好友码（登录了就直接加好友）
       var openBakeryHash = function () { var bk = /^#bakery(?:=([A-Za-z0-9]{4,12}))?$/.exec(location.hash); if (bk && window.Bakery) window.Bakery.open(bk[1] ? { friend: bk[1] } : null); };
       setTimeout(openBakeryHash, 0); window.addEventListener('hashchange', openBakeryHash);
+      window.addEventListener('hashchange', function () { if (location.hash === '#profile') openProfile(); });
       setTimeout(openGameHash, 0); window.addEventListener('hashchange', openGameHash);
       renderHomeApp(); loadNick(u);
       renderHeadAvatar(); if (u) loadOwned().catch(function () { /* ignore */ });
+      themeFx(document.documentElement.getAttribute('data-theme') || '');
       if (location.hash === '#profile') openProfile();
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店
