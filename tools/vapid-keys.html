@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>布兜兜 · 生成推送密钥（VAPID）</title>
+<style>
+  body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1f2a48; background: #fff8ee; line-height: 1.6; }
+  h1 { font-size: 24px; }
+  .box { background: #fff; border-radius: 16px; padding: 16px 18px; margin: 16px 0; box-shadow: 0 3px 0 rgba(31, 42, 72, .08); }
+  .box h2 { font-size: 16px; margin: 0 0 6px; }
+  .box p { margin: 4px 0 10px; font-size: 14px; color: #55607a; }
+  code { display: block; word-break: break-all; background: #f3f0ea; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  button { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; background: #ffd84d; box-shadow: 0 3px 0 #e8b923; }
+  .copy { margin-top: 8px; padding: 6px 14px; font-size: 13px; background: #e3f0ff; box-shadow: 0 2px 0 #b9d2f2; }
+  .warn { border-left: 6px solid #ec4f7c; }
+  .pub { border-left: 6px solid #3a8a4a; }
+</style>
+</head>
+<body>
+<h1>布兜兜 · 生成推送密钥</h1>
+<p>这个页面只在你自己的电脑上运行，不连网、不上传任何东西（可以断网再点按钮）。<br>每个网站只需要生成<b>一次</b>。以后再生成一对新的，之前开过通知的手机都要重新开。</p>
+<button id="go" type="button">生成一对新密钥</button>
+<div id="out" hidden>
+  <div class="box pub">
+    <h2>① 公钥 Public Key（可以公开）</h2>
+    <p>放两个地方：Supabase → Edge Functions → Secrets 里新建 <b>VAPID_PUBLIC_KEY</b>；网站 config.js 的 <b>vapidPublicKey: ''</b> 引号里（也可以发给 Claude 帮你填）。</p>
+    <code id="pub"></code><button class="copy" type="button" data-c="pub">复制公钥</button>
+  </div>
+  <div class="box warn">
+    <h2>② 私钥 Private Key（保密！）</h2>
+    <p>只放在 Supabase → Edge Functions → Secrets 里，名字 <b>VAPID_PRIVATE_KEY</b>。<b>不要</b>发给任何人（包括 Claude），不要放进网站文件。</p>
+    <code id="priv"></code><button class="copy" type="button" data-c="priv">复制私钥</button>
+  </div>
+  <div class="box">
+    <h2>③ 再加一个 Secret</h2>
+    <p>名字 <b>VAPID_SUBJECT</b>，值：</p>
+    <code>mailto:contact@budoudou.ca</code>
+  </div>
+  <p>都放好以后，关掉这个页面就行（密钥不会被保存在这里）。</p>
+</div>
+<script>
+  function b64url(buf) {
+    var s = '', b = new Uint8Array(buf);
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  document.getElementById('go').addEventListener('click', async function () {
+    if (!window.crypto || !crypto.subtle) { alert('这个浏览器不支持，请换 Chrome / Edge / Safari 打开。'); return; }
+    var kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    var raw = await crypto.subtle.exportKey('raw', kp.publicKey);          // 65 字节，web-push 要的公钥格式
+    var jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);         // d = 32 字节私钥（已经是 base64url）
+    document.getElementById('pub').textContent = b64url(raw);
+    document.getElementById('priv').textContent = jwk.d;
+    document.getElementById('out').hidden = false;
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-c]'); if (!b) return;
+    var t = document.getElementById(b.getAttribute('data-c')).textContent;
+    navigator.clipboard.writeText(t).then(function () { b.textContent = '已复制'; setTimeout(function () { b.textContent = b.getAttribute('data-c') === 'pub' ? '复制公钥' : '复制私钥'; }, 1500); });
+  });
+</script>
+</body>
+</html>
