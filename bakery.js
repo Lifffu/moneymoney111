@@ -123,7 +123,7 @@
     close();
     ov = document.createElement('div'); ov.className = 'gm bk';
     ov.innerHTML = '<div class="gm-box bk-box"><header class="gm-head"><b class="gm-title bk-title"></b><span class="bk-day"></span>' +
-      '<button class="gm-x" type="button" data-bk="close" aria-label="×">×</button></header>' +
+      '<button class="bk-bell" type="button" data-bk="bell" hidden>🔔</button><button class="gm-x" type="button" data-bk="close" aria-label="×">×</button></header>' +
       '<nav class="bk-tabs"><button type="button" data-bk="tab-mine"></button><button type="button" data-bk="tab-visit"></button></nav>' +
       '<div class="gm-body bk-body"></div><div class="bk-toast"></div></div>';
     document.body.appendChild(ov); document.body.classList.add('gm-open');
@@ -140,6 +140,7 @@
       return;
     }
     view = 'mine'; visiting = null;
+    if (B.appNeedsSetup) B.appNeedsSetup().then(function (need) { var bl = $('.bk-bell'); if (bl) { bl.hidden = !need; bl.title = B.t('hgaBell'); bl.innerHTML = '🔔 <span>' + esc(B.t('hgaBell')) + '</span>'; } });
     load().then(function () {
       if (opts && opts.friend) addFriend(opts.friend);
     });
@@ -426,6 +427,7 @@
     else if (k === 'steal') steal(slot, b);
     else if (k === 'help') help(slot, b);
     else if (k === 'share') share();
+    else if (k === 'bell') { if (B.appGuide) B.appGuide(); }
     else if (k === 'logsheet') logSheet();
     else if (k === 'codesheet') codeSheet();
   }

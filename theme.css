@@ -1421,3 +1421,27 @@ button.bk-ov { cursor: pointer; }
 .bk-wall { padding-bottom: 86px; }
 .bk-front2 { margin-top: -62px; }
 .bk-house { height: 174px; }
+
+/* ---------- 首页：装成 App + 开启提醒 ---------- */
+.home-app { padding-top: 22px; padding-bottom: 0; }
+.hga { position: relative; padding: 18px 18px 14px; border-radius: 28px; background: linear-gradient(135deg, #fff7d6, #ffe6ef 60%, #e6f2ff); box-shadow: 0 6px 0 rgba(31, 42, 72, .1); }
+.hga-title { display: block; font-family: var(--f-display); font-size: 22px; margin-bottom: 8px; }
+.hga-perks { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.hga-perks li { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; background: rgba(255, 255, 255, .75); border-radius: 12px; padding: 6px 10px; }
+.hga-perks i { font-style: normal; font-size: 18px; }
+.hga-steps { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.hga-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; font-weight: 700; font-size: 14px; }
+.hga-steps b { width: 28px; height: 28px; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; box-shadow: 0 2px 0 var(--yellow-dark); }
+.hga-phone { float: right; width: 44px; height: 44px; margin: 0 0 6px 10px; border-radius: 12px; background: #fff; display: grid; place-items: center; color: #2f7bf6; box-shadow: 0 2px 0 rgba(31, 42, 72, .1); animation: bkNudge 1.6s ease-in-out infinite; }
+.hga-phone .ico { width: 26px; height: 26px; }
+.hga-note { font-size: 14px; color: var(--ink-soft); margin: 6px 0 10px; }
+.hga-url { display: flex; gap: 8px; align-items: center; } .hga-url code { flex: 1; background: #fff; border-radius: 10px; padding: 8px 10px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hga .btn-buy { width: 100%; }
+.hga-alt { display: block; margin: 10px auto 0; font-weight: 800; }
+.hga-later { display: block; margin: 8px auto 0; font-size: 13px; color: var(--ink-soft); }
+.hga .app-done { font-weight: 900; text-align: center; color: #3a8a4a; }
+.hga-ov { position: fixed; inset: 0; z-index: 4000; background: rgba(31, 42, 72, .5); display: grid; place-items: center; padding: 16px; animation: fadeIn .2s; }
+.hga-ov .hga { width: min(420px, 100%); }
+.hga-x { position: absolute; right: 12px; top: 10px; border: 0; background: #fff; width: 34px; height: 34px; border-radius: 50%; font-size: 22px; cursor: pointer; }
+.bk-bell { border: 0; border-radius: 999px; background: var(--yellow); box-shadow: 0 2px 0 var(--yellow-dark); padding: 6px 12px; font: inherit; font-weight: 900; font-size: 13px; cursor: pointer; white-space: nowrap; animation: bkNudge 1.6s ease-in-out infinite; }
+@media (max-width: 380px) { .bk-bell span { display: none; } }

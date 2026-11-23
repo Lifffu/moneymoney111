@@ -691,6 +691,7 @@
     if (ev === 'PASSWORD_RECOVERY' && u) { state.recovery = true; state.forgot = false; if (state.page !== 'collection') openCollection(); }
     if (!u) { state.owned = {}; state.dex = {}; state.cards = []; state.game = null; updateNavCount(); }
     if (state.page === 'collection') refreshCollection();
+    renderHomeApp();
     // 刚登录且有待激活的卡：自动激活
     if (u && !was && getPending()) activateCode(getPending());
     if (u && !was && state.api.setLang) state.api.setLang(state.lang);
@@ -1306,7 +1307,7 @@
     cb.disabled = !g.can_checkin;
     cb.textContent = g.can_checkin ? t('checkin', { n: window.GAME_RULES.checkin }) : t('checkedIn');
     renderLetterBtn();
-    renderAppCard();
+    renderAppCard(); renderHomeApp();
   }
   function setPoints(n, delta) {
     if (!state.game || n == null) return;
@@ -1724,15 +1725,78 @@
   function registerSW() {
     if (window.BDD_NATIVE) return;   // App 里不用 service worker（离线和推送交给 App 本身）
     if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
-    navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; renderAppCard(); }, function () { /* ignore */ });
+    navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; renderAppCard(); renderHomeApp(); }, function () { /* ignore */ });
   }
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderAppCard(); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; renderAppCard(); renderHomeApp(); });
   window.addEventListener('appinstalled', function () { installEvt = null; renderAppCard(); });
   function pushState() {
     if (!pushCapable() || !swReg) return Promise.resolve(null);
     if (Notification.permission === 'denied') return Promise.resolve('denied');
     return swReg.pushManager.getSubscription().then(function (sub) { return sub ? 'on' : 'off'; }, function () { return 'off'; });
   }
+  /* ---------- 首页：引导把网站装成 App，再开启提醒（布兜兜主动找你、甜点烤好、被偷吃） ---------- */
+  var HOME_APP_HIDE = 'bdd_home_app_hide';
+  function iosSafari() { var u = navigator.userAgent; return isIOS() && /Safari/i.test(u) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|MicroMessenger|Instagram|FBAN|FBAV|Line\//i.test(u); }
+  function guideSteps(list) { return '<ol class="hga-steps">' + list.map(function (k, i) { return '<li><b>' + (i + 1) + '</b><span>' + esc(t(k)) + '</span></li>'; }).join('') + '</ol>'; }
+  var SHARE_ICO = '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // 返回 null = 什么都不用做了（已经装好、提醒也开了）
+  function appGuideHTML(ps) {
+    var standalone = isStandalone(), ios = isIOS(), canPushHere = pushCapable() && !!swReg && (!ios || standalone);
+    var head = '<div class="hga-head"><b class="hga-title">' + esc(t(standalone ? 'hgaPushTitle' : 'hgaTitle')) + '</b>' +
+      '<ul class="hga-perks"><li><i>💌</i>' + esc(t('hgaB1')) + '</li><li><i>🧁</i>' + esc(t('hgaB2')) + '</li><li><i>🚨</i>' + esc(t('hgaB3')) + '</li></ul></div>';
+    var body = '';
+    // 已经装成 App，或者电脑上（不用装也能收通知）：直接开提醒
+    var desktop = !ios && !/Mobi|Android/i.test(navigator.userAgent);
+    if (standalone || (desktop && canPushHere && !installEvt)) {
+      if (ps === 'on') return null;
+      if (ps === 'denied') body = '<p class="hga-note">' + esc(t('pushDenied')) + '</p>';
+      else if (!state.user) body = '<p class="hga-note">' + esc(t('hgaLoginFirst')) + '</p><button class="btn btn-buy" type="button" data-hga="login">' + esc(t('hgaLogin')) + '</button>';
+      else if (canPushHere) body = '<button class="btn btn-buy" type="button" data-hga="push">🔔 ' + esc(t('pushOn')) + '</button>';
+      else return null;
+    } else if (ios) {
+      body = iosSafari()
+        ? '<div class="hga-phone">' + SHARE_ICO + '</div>' + guideSteps(['hgaIOS1', 'hgaIOS2', 'hgaIOS3'])
+        : '<p class="hga-note">' + esc(t('hgaSafari')) + '</p><div class="hga-url"><code>' + esc(siteBase()) + '</code><button class="btn mini" type="button" data-hga="copy">' + esc(t('hgaCopy')) + '</button></div>';
+    } else {
+      body = installEvt ? '<button class="btn btn-buy" type="button" data-hga="install">📲 ' + esc(t('hgaInstall')) + '</button><p class="hga-note">' + esc(t('hgaThen')) + '</p>'
+                        : guideSteps(['hgaAnd1', 'hgaAnd2', 'hgaAnd3']);
+      if (state.user && canPushHere && ps === 'off') body += '<button class="link-btn hga-alt" type="button" data-hga="push">' + esc(t('hgaPushNow')) + '</button>';
+    }
+    return head + body;
+  }
+  function renderHomeApp() {
+    var box = $('#home-app'); if (!box) return;
+    var hide = 0; try { hide = Number(localStorage.getItem(HOME_APP_HIDE)) || 0; } catch (e) { /* ignore */ }
+    if (window.BDD_NATIVE || Date.now() < hide) { box.hidden = true; return; }
+    pushState().then(function (ps) {
+      var html = appGuideHTML(ps);
+      if (!html) { box.hidden = true; return; }
+      box.innerHTML = '<div class="hga card">' + html + '<button class="link-btn hga-later" type="button" data-hga="later">' + esc(t('installLater')) + '</button></div>';
+      box.hidden = false;
+    });
+  }
+  // 别的地方（比如甜品铺）点「开启提醒」：弹出同样的引导
+  function appGuide() {
+    pushState().then(function (ps) {
+      var html = appGuideHTML(ps); if (!html) return;
+      var old = $('#appguide-ov'); if (old) old.remove();
+      var o = document.createElement('div'); o.id = 'appguide-ov'; o.className = 'hga-ov';
+      o.innerHTML = '<div class="hga card"><button class="hga-x" type="button" data-hga="close" aria-label="×">×</button>' + html + '</div>';
+      document.body.appendChild(o);
+      o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
+    });
+  }
+  function appNeedsSetup() { return pushState().then(function (ps) { return !window.BDD_NATIVE && ps !== 'on' && ps !== 'denied' && !!appGuideHTML(ps); }); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-hga]'); if (!b) return;
+    var a = b.getAttribute('data-hga'), card = b.closest('.hga');
+    if (a === 'install' && installEvt) { installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; renderHomeApp(); }); }
+    if (a === 'push') enablePush(card);
+    if (a === 'login') { var ov = $('#appguide-ov'); if (ov) ov.remove(); openCollection(); }
+    if (a === 'copy') { var u = siteBase(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast(t('hgaCopied')); }, function () { window.prompt('', u); }); }
+    if (a === 'later') { try { localStorage.setItem(HOME_APP_HIDE, String(Date.now() + 7 * 86400000)); } catch (err) { /* ignore */ } $('#home-app').hidden = true; }
+    if (a === 'close') { var o2 = $('#appguide-ov'); if (o2) o2.remove(); }
+  });
   function renderAppCard() {
     var box = $('#app-card'); if (!box) return;
     var hide = 0; try { hide = Number(localStorage.getItem(APP_HIDE)) || 0; } catch (e) { /* ignore */ }
@@ -1754,13 +1818,13 @@
       box.innerHTML = html; box.hidden = false;
     });
   }
-  function enablePush() {
-    var box = $('#app-card');
+  function enablePush(target) {
+    var box = target || $('#app-card');
     Notification.requestPermission().then(function (perm) {
       if (perm !== 'granted') { box.innerHTML = '<p>' + esc(t('pushDenied')) + '</p>'; return; }
       return swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(CFG.vapidPublicKey) }).then(function (sub) {
         return state.api.savePush(sub, state.lang);
-      }).then(function () { box.innerHTML = '<p class="app-done">' + esc(t('pushDone')) + '</p>'; setTimeout(function () { box.hidden = true; }, 4000); });
+      }).then(function () { box.innerHTML = '<p class="app-done">' + esc(t('pushDone')) + '</p>'; setTimeout(function () { box.hidden = true; renderHomeApp(); var o = $('#appguide-ov'); if (o) o.remove(); }, 3000); });
     }).catch(function () { box.innerHTML = '<p>' + esc(t('netError')) + '</p>'; });
   }
   function onAppCard(e) {
@@ -2019,7 +2083,7 @@
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
     shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast,
     show: show, setActiveNav: setActiveNav, money: money, toast: toast, openCollection: openCollection,
-    openChat: openChat, canChat: canChat, myCards: myCards, siteBase: siteBase
+    openChat: openChat, canChat: canChat, myCards: myCards, siteBase: siteBase, appGuide: appGuide, appNeedsSetup: appNeedsSetup
   };
 
   /* ---------------- 事件绑定 ---------------- */
@@ -2225,6 +2289,7 @@
       var openBakeryHash = function () { var bk = /^#bakery(?:=([A-Za-z0-9]{4,12}))?$/.exec(location.hash); if (bk && window.Bakery) window.Bakery.open(bk[1] ? { friend: bk[1] } : null); };
       setTimeout(openBakeryHash, 0); window.addEventListener('hashchange', openBakeryHash);
       setTimeout(openGameHash, 0); window.addEventListener('hashchange', openGameHash);
+      renderHomeApp();
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店
       if (paidSession || location.hash === '#shop') whenStore(function (S) { if (paidSession) S.handlePaid(paidSession); else S.open(); });
