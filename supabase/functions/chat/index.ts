@@ -14,9 +14,10 @@ const CORS: Record<string, string> = {
 };
 const CHAT_MODEL = Deno.env.get("CHAT_MODEL") || "claude-haiku-5-5";
 const PREMIUM_MODEL = Deno.env.get("PREMIUM_MODEL") || "claude-sonnet-5-5";
-// 每次带上最近多少句对话（一问一答算 2 句）：普通款 12 句，隐藏款 30 句，隐藏款 2★ 以上 40 句
+// 每次带上最近多少句对话（一问一答算 2 句）：普通款 12 句，隐藏款 20 句，隐藏款 2★ 以上 24 句
 // 更早的事靠「长期记忆」：每聊 10 句，自动把重要的事整理进 chat_memory
-const HISTORY = { regular: 12, secret: 30, premium: 40 };
+// （带的句数越多，每句的费用越高；记忆已经记住了重要的事，24 句够用）
+const HISTORY = { regular: 12, secret: 20, premium: 24 };
 const MEMORY_EVERY = 10;
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -97,7 +98,7 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ status: "bad_request" }, 400); }
   const lang = asLang(body.lang);
-  const text = String(body.message ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 500);
+  const text = String(body.message ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 300);
   if (!text) return json({ status: "empty" }, 400);
 
   // 扣一句额度（数据库里检查：是不是你的、星级够不够、今天还剩几句）

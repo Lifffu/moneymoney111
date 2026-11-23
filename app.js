@@ -1832,7 +1832,7 @@
         '<button class="chat-mem-btn" type="button" data-mem aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>' + esc(t('memBtn')) + '</span></button></header>' +
       '<div class="chat-mem" id="chat-mem" hidden></div>' +
       '<div class="chat-list" id="chat-list" aria-live="polite"></div>' +
-      '<form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-input" maxlength="500" placeholder="' + esc(t('chatPh')) + '" enterkeyhint="send" />' +
+      '<form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-input" maxlength="300" placeholder="' + esc(t('chatPh')) + '" enterkeyhint="send" />' +
         '<button class="chat-send" type="submit" aria-label="' + esc(t('chatSend')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-7z" fill="currentColor"/></svg></button></form>' +
       '<p class="chat-note">' + esc(t('chatNote')) + '</p>');
     var list = ov.querySelector('#chat-list'), form = ov.querySelector('#chat-form'), input = ov.querySelector('#chat-input'), leftEl = ov.querySelector('#chat-left');
@@ -1917,6 +1917,7 @@
         var st = r && r.status;
         if (st === 'ok') { bubble('assistant', r.reply); setLeft(r); return; }
         if (st === 'limit') { bubble('assistant', t('chatLimit')); setLeft({ left: 0 }); return; }
+        if (st === 'slow' || st === 'day_cap' || st === 'busy') { bubble('assistant', t(st === 'slow' ? 'chatSlow' : st === 'day_cap' ? 'chatDayCap' : 'chatBusy'), 'cb-sys'); if (st === 'slow') input.value = text; return; }
         var sys = bubble('assistant', st === 'off' ? t('chatOff') : t('chatErr'), 'cb-sys');
         // 出错原因（小字）：方便店主截图排查
         if (r && r.detail) { var dt = document.createElement('small'); dt.className = 'cb-detail'; dt.textContent = r.detail; sys.appendChild(dt); }
