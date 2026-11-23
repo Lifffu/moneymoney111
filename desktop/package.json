@@ -1,0 +1,72 @@
+{
+  "name": "budoudou-pet",
+  "productName": "Budoudou",
+  "version": "1.0.0",
+  "description": "Budoudou desktop pet",
+  "author": "Peluches Budoudou <contact@budoudou.ca>",
+  "homepage": "https://budoudou.ca",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-assets": "node scripts/prepare.mjs",
+    "start": "npm run prepare-assets && electron .",
+    "dist:win": "npm run prepare-assets && node scripts/win-setup.mjs",
+    "dist:mac": "npm run prepare-assets && node scripts/pack-mac.mjs"
+  },
+  "build": {
+    "appId": "ca.budoudou.pet",
+    "productName": "Budoudou",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "pet.html",
+      "pet.js",
+      "pet.css",
+      "lines.json",
+      "assets/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Budoudou",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "Budoudou-Pet-Setup-${version}.exe"
+    },
+    "electronLanguages": [
+      "en-US",
+      "fr",
+      "zh-CN"
+    ]
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "electron": "45.4.1",
+    "electron-builder": "26.0.12",
+    "resedit": "^2.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://budoudou.ca"
+  }
+}

@@ -82,6 +82,7 @@
     if (state.user && state.api && state.api.setLang) state.api.setLang(lang);
     if (typeof renderNick === 'function') renderNick();
     if (state.page === 'profile' && typeof renderProfile === 'function') renderProfile();
+    if (state.page === 'download' && window.Download) window.Download.render();
   }
 
   // 刷新所有固定文字
@@ -113,7 +114,7 @@
   }
   function show(page) {
     state.page = page;
-    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection', play: 'play', store: 'buy', profile: 'profile' }[page]);
+    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection', play: 'play', store: 'buy', profile: 'profile', download: 'download' }[page]);
     if (page !== 'play' && window.Playground) window.Playground.stop();
     $$('.page').forEach(function (p) { p.classList.remove('active'); });
     $('#page-' + page).classList.add('active');
@@ -2487,6 +2488,7 @@
         else if (to === 'games') { if (window.Games) window.Games.open('merge'); return; }
         else if (to === 'bakery') { if (window.Bakery) window.Bakery.open(); return; }
         else if (to === 'profile') { openProfile(); return; }
+        else if (to === 'download') { if (window.Download) window.Download.open(); return; }
         setActiveNav(to);
       });
     });

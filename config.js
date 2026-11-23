@@ -66,6 +66,16 @@ window.SHOP_CONFIG = {
   qrcodeImage: '',
 
   // 下单小提示（显示在购买弹窗里）
+  // 下载页（网站「下载」）：安装包放在 Cloudflare R2（download.budoudou.ca），文件太大不能放在网站里
+  // 空着 '' 的显示「即将上线」。上新版本时改文件名和 version
+  downloads: {
+    version: '1.0.0',
+    win: 'https://download.budoudou.ca/Budoudou-Pet-Setup-1.0.0.exe', winSize: 110,
+    macArm: 'https://download.budoudou.ca/Budoudou-Pet-mac-apple-silicon-1.0.0.zip', macArmSize: 122,
+    macIntel: 'https://download.budoudou.ca/Budoudou-Pet-mac-intel-1.0.0.zip', macIntelSize: 126,
+    ios: '',       // 上架 App Store 以后填 App Store 链接
+    android: ''    // 上架 Google Play 以后填 Google Play 链接
+  },
   orderTip: {
     zh: '下单时写一下你测出来是哪只（比如「白松露」），会有个小惊喜。',
     en: 'Put your quiz result in the order note (like “White Truffle”) and we’ll add a little surprise.',

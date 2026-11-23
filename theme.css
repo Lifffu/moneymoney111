@@ -1615,3 +1615,28 @@ html.calm #theme-fx { display: none; }
 .pf-theme.lock .pf-tface { filter: brightness(0) opacity(.35); }
 .pf-theme small { font-size: 10px; color: var(--ink-soft); line-height: 1.2; }
 .pf-label.sec { color: #7a5cc4; }
+
+/* ---------- 下载页 ---------- */
+.dl-wrap { max-width: 760px; margin: 0 auto; padding: 22px 16px 50px; display: grid; gap: 14px; }
+.dl-head { text-align: center; } .dl-head h1 { font-family: var(--f-display); font-size: 34px; margin: 6px 0; } .dl-head p { color: var(--ink-soft); }
+.dl-pet { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: center; padding: 18px; border-radius: 26px; background: linear-gradient(135deg, var(--yellow-soft), var(--pink-soft)); box-shadow: var(--shadow); }
+.dl-pet h2 { font-family: var(--f-display); margin: 0 0 6px; } .dl-pet p { margin: 4px 0; } .dl-priv { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+.dl-desk { position: relative; height: 150px; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #7fb2ff, #b9a4ff); box-shadow: inset 0 0 0 4px #1f2a48; }
+.dl-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: rgba(31, 42, 72, .85); }
+.dl-walker { position: absolute; bottom: 20px; left: 10%; width: 62px; height: 70px; object-fit: contain; animation: dlWalk 9s ease-in-out infinite; }
+.dl-say { position: absolute; bottom: 92px; left: 18%; color: #ff7aa2; font-weight: 900; animation: dlWalk 9s ease-in-out infinite, bkBlink 1.5s ease-in-out infinite; }
+@keyframes dlWalk { 0%, 100% { transform: translateX(0) rotate(-4deg); } 25% { transform: translateX(60px) rotate(4deg); } 50% { transform: translateX(110px) rotate(-4deg) scaleX(-1); } 75% { transform: translateX(40px) rotate(4deg) scaleX(-1); } }
+.dl-card { position: relative; padding: 18px; }
+.dl-card.me { box-shadow: 0 0 0 3px var(--pink), var(--shadow); }
+.dl-me { position: absolute; right: 14px; top: -11px; background: var(--pink); color: #fff; font-weight: 900; font-size: 12px; border-radius: 999px; padding: 3px 10px; }
+.dl-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 20px; } .dl-card h3 small { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+.dl-ico { width: 30px; height: 30px; display: grid; place-items: center; } .dl-ico svg { width: 100%; height: 100%; }
+.dl-card p { margin: 6px 0; color: var(--ink-soft); font-size: 14px; }
+.dl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; width: 100%; } .dl-btn small { font-weight: 700; opacity: .75; }
+.dl-soon { background: #f1eee8; color: var(--ink-soft); box-shadow: none; cursor: default; }
+.dl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dl-note { font-size: 12px !important; }
+.dl-help { margin-top: 10px; font-size: 14px; } .dl-help summary { cursor: pointer; font-weight: 800; color: var(--pink-dark); } .dl-help p { white-space: pre-line; }
+.dl-ver { text-align: center; font-size: 12px; color: var(--ink-soft); }
+@media (max-width: 600px) { .dl-pet { grid-template-columns: 1fr; } .dl-two { grid-template-columns: 1fr; } }
+.dl-two button.dl-btn { background: var(--blue-soft); box-shadow: 0 4px 0 rgba(31, 42, 72, .12); }

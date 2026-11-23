@@ -1,0 +1,20 @@
+// 打包前准备：从网站复制布兜兜的抠图，从后台的人设文件里拿名字和台词
+import fs from 'node:fs';
+import path from 'node:path';
+const here = path.dirname(new URL(import.meta.url).pathname);
+const root = path.resolve(here, '..', '..');          // 仓库根目录
+const out = path.resolve(here, '..');
+fs.mkdirSync(path.join(out, 'assets', 'dolls'), { recursive: true });
+const src = path.join(root, 'images', 'cutouts-realistic');
+for (const f of fs.readdirSync(src)) if (f.endsWith('.webp')) fs.copyFileSync(path.join(src, f), path.join(out, 'assets', 'dolls', f));
+// personas.ts 是自动生成的：export const PERSONAS = {...};
+const ts = fs.readFileSync(path.join(root, 'supabase', 'functions', '_shared', 'personas.ts'), 'utf8');
+const json = ts.slice(ts.indexOf('{'), ts.lastIndexOf('}') + 1);
+const P = JSON.parse(json);
+const lines = {};
+for (const [id, p] of Object.entries(P)) {
+  const clean = (arr) => (arr || []).filter((l) => !/^[（(]/.test(l.trim()));   // 去掉「（舔了舔爪子）」这种动作描写
+  lines[id] = { secret: !!p.secret, name: p.name, lines: { zh: clean(p.lines?.zh), en: clean(p.lines?.en), fr: clean(p.lines?.fr) } };
+}
+fs.writeFileSync(path.join(out, 'lines.json'), JSON.stringify(lines));
+console.log('dolls', Object.keys(lines).length, 'images', fs.readdirSync(path.join(out, 'assets', 'dolls')).length);
