@@ -81,6 +81,7 @@
     renderTapTexts();
     if (state.user && state.api && state.api.setLang) state.api.setLang(lang);
     if (typeof renderNick === 'function') renderNick();
+    if (state.page === 'profile' && typeof renderProfile === 'function') renderProfile();
   }
 
   // 刷新所有固定文字
@@ -112,7 +113,7 @@
   }
   function show(page) {
     state.page = page;
-    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection', play: 'play', store: 'buy' }[page]);
+    setActiveNav({ home: 'home', quiz: 'quiz', result: 'quiz', loading: 'quiz', collection: 'collection', play: 'play', store: 'buy', profile: 'profile' }[page]);
     if (page !== 'play' && window.Playground) window.Playground.stop();
     $$('.page').forEach(function (p) { p.classList.remove('active'); });
     $('#page-' + page).classList.add('active');
@@ -695,6 +696,169 @@
       if (state.resendLeft <= 0) clearInterval(resendTimer);
     }, 1000);
   }
+  /* ============================================================
+   *  个人资料：头像、名字、统计、外观（主题 / 语言 / 声音 / 少动画）、通知、账号
+   *  没登录时，登录 / 注册表单直接搬到这一页
+   * ============================================================ */
+  var THEMES = [
+    { id: '', c: ['#ffd84d', '#ff7aa2', '#73c2ff'] },          // 糖果（默认）
+    { id: 'strawberry', c: ['#ffb3c8', '#ff6f9a', '#ffd6e2'] },
+    { id: 'matcha', c: ['#b8e0a0', '#f0a7b5', '#9fd8c8'] },
+    { id: 'blueberry', c: ['#a9c8ff', '#9d88f0', '#cfe0ff'] },
+    { id: 'caramel', c: ['#f2c28b', '#e8a07a', '#f7dcc0'] }
+  ];
+  var AVATAR_KEY = 'bdd_avatar';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  function avatarId() { var a = lsGet(AVATAR_KEY); return a && (DOLLS[a] || SECRETS[a]) ? a : null; }
+  function avatarImg(cls) {
+    var a = avatarId();
+    if (a) return '<img class="' + cls + '" src="images/cutouts-realistic/' + a + '.webp" alt="">';
+    var n = (state.nick || '').trim();
+    return '<span class="' + cls + ' pf-initial">' + esc(n ? n.slice(0, 1).toUpperCase() : '☺') + '</span>';
+  }
+  function renderHeadAvatar() {
+    var b = $('#pf-head'); if (!b) return;
+    b.hidden = !state.user;
+    if (state.user) b.innerHTML = avatarImg('pf-head-img');
+  }
+  function applyTheme(id) {
+    if (id) document.documentElement.setAttribute('data-theme', id); else document.documentElement.removeAttribute('data-theme');
+    lsSet('bdd_theme', id || null);
+  }
+  function mountAuth(where) {
+    var slot = $(where === 'profile' ? '#pf-auth-slot' : '#col-auth-slot'); if (!slot) return;
+    var before = where === 'profile' ? $('#pf-after') : slot.nextSibling;
+    ['#auth-card', '#forgot-card', '#confirm-card'].forEach(function (s) { var el = $(s); if (el && el.parentNode !== slot.parentNode) slot.parentNode.insertBefore(el, before); });
+  }
+  function openProfile() {
+    show('profile'); setActiveNav('profile');
+    renderProfile();
+    if (state.user) Promise.all([loadOwned(), loadGame()]).then(function () { if (state.page === 'profile') renderProfile(); }, function () { /* ignore */ });
+  }
+  function pfStat(n, label, cls) { return '<div class="pf-stat ' + (cls || '') + '"><b>' + n + '</b><small>' + esc(label) + '</small></div>'; }
+  function renderProfile() {
+    var body = $('#pf-body'); if (!body) return;
+    if (!state.user) {
+      mountAuth('profile');
+      body.innerHTML = '<div class="pf-guest card"><div class="pf-guest-art">' +
+        ['dog', 'fox', 'secret_sheep'].map(function (d) { return '<img src="images/cutouts-realistic/' + d + '.webp" alt="">'; }).join('') + '</div>' +
+        '<h1>' + esc(t('pfGuestTitle')) + '</h1><p>' + esc(t('pfGuestText')) + '</p></div>';
+      $('#demo-banner').hidden = !state.api.demo;
+      $('#auth-card').hidden = !!state.confirmEmail || !!state.forgot;
+      $('#forgot-card').hidden = !state.forgot;
+      $('#auth-pending').hidden = !getPending();
+      renderAuthTexts();
+      $('#pf-after').innerHTML = appearanceHTML();
+      return;
+    }
+    mountAuth('collection');
+    $('#pf-after').innerHTML = '';
+    var dex = state.dex || state.owned || {}, total = Object.keys(DOLLS).length + Object.keys(SECRETS).length;
+    var have = Object.keys(dex).length, secrets = Object.keys(dex).filter(function (d) { return SECRETS[d]; }).length;
+    var pts = state.game ? state.game.points : '–', best = Number(lsGet('bdd_best_merge')) || 0;
+    var since = state.user.created_at ? new Date(state.user.created_at).toLocaleDateString(state.lang === 'zh' ? 'zh-CN' : state.lang === 'en' ? 'en-CA' : 'fr-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+    var html = '<div class="pf-hero card">' +
+      '<button class="pf-ava" type="button" data-pf="avatar" aria-label="' + esc(t('pfAvatar')) + '">' + avatarImg('pf-ava-img') + '<i>✎</i></button>' +
+      '<div class="pf-who"><div class="nick-slot" id="pf-nick"></div>' +
+      '<p class="pf-mail">' + esc(state.user.email || '') + (since ? ' · ' + esc(t('pfSince', { d: since })) : '') + '</p>' +
+      '<p class="pf-code" id="pf-code" hidden></p></div></div>' +
+      '<div class="pf-stats">' + pfStat(have + '<i>/' + total + '</i>', t('pfCollected')) + pfStat(secrets, t('pfSecrets'), 'sec') + pfStat(pts, t('pfPoints')) + pfStat(best || '–', t('pfBestMerge')) + '</div>' +
+      '<div class="pf-links">' +
+        '<button type="button" data-pf="go-collection"><span>📖</span>' + esc(t('navCollection')) + '</button>' +
+        '<button type="button" data-pf="go-bakery"><span>🧁</span>' + esc(t('navBakery')) + '</button>' +
+        '<button type="button" data-pf="go-games"><span>🎮</span>' + esc(t('navGames')) + '</button>' +
+        '<button type="button" data-pf="go-play"><span>🌳</span>' + esc(t('navPlay')) + '</button>' +
+      '</div>' +
+      appearanceHTML() +
+      '<section class="pf-sec card"><h3>🔔 ' + esc(t('pfNotif')) + '</h3><div id="pf-notif"><p class="pf-muted">…</p></div></section>' +
+      '<section class="pf-sec card"><h3>👤 ' + esc(t('pfAccount')) + '</h3><div class="pf-rows">' +
+        '<button type="button" class="pf-row" data-pf="password"><span>🔑 ' + esc(t('pfPassword')) + '</span><i>›</i></button>' +
+        '<button type="button" class="pf-row" data-pf="orders"><span>📦 ' + esc(t('pfOrders')) + '</span><i>›</i></button>' +
+        '<button type="button" class="pf-row" data-pf="privacy"><span>🔒 ' + esc(t('lgPrivacy')) + '</span><i>›</i></button>' +
+        '<button type="button" class="pf-row" data-pf="terms"><span>📄 ' + esc(t('lgTerms')) + '</span><i>›</i></button>' +
+        '<a class="pf-row" href="mailto:' + esc(CFG.email || 'contact@budoudou.ca') + '"><span>✉️ ' + esc(t('pfContact')) + '</span><i>›</i></a>' +
+        '<button type="button" class="pf-row" data-pf="signout"><span>🚪 ' + esc(t('signOut')) + '</span><i>›</i></button>' +
+        '<button type="button" class="pf-row danger" data-pf="delete"><span>🗑️ ' + esc(t('delAcct')) + '</span><i>›</i></button>' +
+      '</div></section>';
+    body.innerHTML = html;
+    renderNick();
+    renderPfNotif();
+    if (state.api.bakeryState) state.api.bakeryState().then(function (s) {
+      var el = $('#pf-code'); if (!el || !s || s.status !== 'ok') return;
+      el.innerHTML = esc(t('pfFriendCode')) + ' <b>' + esc(s.code) + '</b> <button class="link-btn" type="button" data-pf="copycode" data-code="' + esc(s.code) + '">' + esc(t('pfCopy')) + '</button>';
+      el.hidden = false;
+    }, function () { /* 甜品铺没开：不显示好友码 */ });
+  }
+  function appearanceHTML() {
+    var cur = document.documentElement.getAttribute('data-theme') || '', sound = lsGet('bdd_sound') !== '0', calm = document.documentElement.classList.contains('calm');
+    return '<section class="pf-sec card"><h3>🎨 ' + esc(t('pfLook')) + '</h3>' +
+      '<p class="pf-label">' + esc(t('pfTheme')) + '</p><div class="pf-themes">' + THEMES.map(function (th) {
+        return '<button type="button" class="pf-theme' + (th.id === cur ? ' on' : '') + '" data-pf="theme" data-theme="' + th.id + '">' +
+          '<span class="pf-sw">' + th.c.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><b>' + esc(t('pfTheme_' + (th.id || 'candy'))) + '</b></button>';
+      }).join('') + '</div>' +
+      '<p class="pf-label">' + esc(t('pfLang')) + '</p><div class="pf-seg">' + ['fr', 'en', 'zh'].map(function (l) {
+        return '<button type="button" data-pf="lang" data-lang2="' + l + '" class="' + (state.lang === l ? 'on' : '') + '">' + { fr: 'Français', en: 'English', zh: '中文' }[l] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="pf-toggles">' +
+        '<label class="pf-tog"><span>🔊 ' + esc(t('pfSound')) + '</span><input type="checkbox" data-pf="sound"' + (sound ? ' checked' : '') + '><i></i></label>' +
+        '<label class="pf-tog"><span>🍃 ' + esc(t('pfCalm')) + '<small>' + esc(t('pfCalmHint')) + '</small></span><input type="checkbox" data-pf="calm"' + (calm ? ' checked' : '') + '><i></i></label>' +
+      '</div></section>';
+  }
+  function renderPfNotif() {
+    var box = $('#pf-notif'); if (!box) return;
+    if (window.BDD_NATIVE) { box.innerHTML = '<p class="pf-muted">' + esc(t('pfNotifApp')) + '</p>'; return; }
+    pushState().then(function (ps) {
+      if (!$('#pf-notif')) return;
+      var st = ps === 'on' ? 'on' : ps === 'denied' ? 'denied' : !pushCapable() ? 'na' : 'off';
+      box.innerHTML = '<p class="pf-nst ' + st + '">' + esc(t('pfNotif_' + st)) + '</p>' +
+        (st === 'off' || (st === 'na' && isIOS() && !isStandalone()) ? '<button class="btn btn-buy mini" type="button" data-pf="notif">' + esc(t('hgaBell')) + '</button>' : '');
+    });
+  }
+  function onProfileClick(e) {
+    var b = e.target.closest('[data-pf]'); if (!b || !$('#page-profile').contains(b)) return;
+    var k = b.getAttribute('data-pf');
+    if (k === 'theme') { applyTheme(b.getAttribute('data-theme')); $$('.pf-theme').forEach(function (x) { x.classList.toggle('on', x === b); }); }
+    else if (k === 'lang') { setLang(b.getAttribute('data-lang2')); renderProfile(); }
+    else if (k === 'avatar') pickAvatar();
+    else if (k === 'go-collection') openCollection();
+    else if (k === 'go-bakery') { if (window.Bakery) window.Bakery.open(); }
+    else if (k === 'go-games') { if (window.Games) window.Games.open(); }
+    else if (k === 'go-play') openPlay();
+    else if (k === 'notif') { if (appGuide) appGuide(); }
+    else if (k === 'password') {
+      b.disabled = true;
+      state.api.resetPassword(state.user.email, siteBase()).then(function () { toast(t('pfPwSent', { email: state.user.email })); }, function (err) { toast(errText(err)); }).then(function () { b.disabled = false; });
+    }
+    else if (k === 'orders') { openCollection(); setTimeout(function () { var o = $('#my-orders'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }
+    else if (k === 'privacy' || k === 'terms') openLegal(k);
+    else if (k === 'signout') { state.api.signOut(); }
+    else if (k === 'delete') openDeleteAccount();
+    else if (k === 'copycode') { var c = b.getAttribute('data-code'); (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { toast(t('pfCopied')); }, function () { window.prompt('', c); }); }
+  }
+  function onProfileChange(e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-pf'); if (!k) return;
+    if (k === 'sound') { lsSet('bdd_sound', e.target.checked ? '1' : '0'); }
+    if (k === 'calm') { document.documentElement.classList.toggle('calm', e.target.checked); lsSet('bdd_calm', e.target.checked ? '1' : null); }
+  }
+  function pickAvatar() {
+    var dex = state.dex || state.owned || {}, ids = Object.keys(DOLLS).concat(Object.keys(SECRETS));
+    var cur = avatarId();
+    var html = '<h3 class="pf-pick-t">' + esc(t('pfAvatar')) + '</h3><p class="pf-muted">' + esc(t('pfAvatarHint')) + '</p><div class="pf-avas">' +
+      '<button type="button" class="pf-avc' + (cur ? '' : ' on') + '" data-ava=""><span class="pf-initial">' + esc((state.nick || '☺').slice(0, 1).toUpperCase()) + '</span></button>' +
+      ids.map(function (id) {
+        var ok = !!dex[id];
+        if (!ok && SECRETS[id]) return '<span class="pf-avc lock sec">?</span>';
+        return ok ? '<button type="button" class="pf-avc' + (cur === id ? ' on' : '') + '" data-ava="' + id + '"><img src="images/cutouts-realistic/' + id + '.webp" alt=""></button>'
+                  : '<span class="pf-avc lock"><img src="images/cutouts-realistic/' + id + '.webp" alt=""></span>';
+      }).join('') + '</div>';
+    var ov = overlay('pf-ava-ov', html);
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ava]'); if (!b) return;
+      lsSet(AVATAR_KEY, b.getAttribute('data-ava') || null);
+      ov.remove(); renderProfile(); renderHeadAvatar();
+    });
+  }
   /* ---------- 昵称：注册时取的名字登录后自动用上；图鉴页可以改名 ---------- */
   var NICK_PENDING = 'bdd_pending_nick';
   function loadNick(u) {
@@ -708,8 +872,11 @@
       state.nick = (r && r.nickname) || null; state.nickFallback = (r && r.fallback) || ''; state.nickReady = true; renderNick();
     }, function () { if (state.user === u) { state.nickReady = true; renderNick(); } });
   }
-  function renderNick(editing) {
-    var box = $('#col-nick'); if (!box) return;
+  function renderNick(editing, slot) {
+    ['#col-nick', '#pf-nick'].forEach(function (sel) { var el = $(sel); if (el) renderNickInto(el, editing && (!slot || slot === el)); });
+    renderHeadAvatar();
+  }
+  function renderNickInto(box, editing) {
     if (!state.user || !state.nickReady) { box.innerHTML = ''; return; }
     if (editing) {
       box.innerHTML = '<form class="nick-form" id="nick-form"><input class="field" maxlength="16" value="' + esc(state.nick || '') + '" placeholder="' + esc(t('nickPh')) + '" autocomplete="nickname">' +
@@ -724,7 +891,8 @@
   }
   function onNickClick(e) {
     var b = e.target.closest('[data-nick]'); if (!b) return;
-    renderNick(b.getAttribute('data-nick') === 'edit');
+    var slot = b.closest('#col-nick, #pf-nick');
+    renderNick(b.getAttribute('data-nick') === 'edit', slot);
   }
   function onNickSubmit(e) {
     if (e.target.id !== 'nick-form') return;
@@ -747,6 +915,8 @@
     if (state.page === 'collection') refreshCollection();
     renderHomeApp();
     if ((u && u.email) !== (was && was.email)) loadNick(u);
+    renderHeadAvatar();
+    if (state.page === 'profile') { renderProfile(); if (u) Promise.all([loadOwned(), loadGame()]).then(function () { if (state.page === 'profile') renderProfile(); }, function () { /* ignore */ }); }
     // 刚登录且有待激活的卡：自动激活
     if (u && !was && getPending()) activateCode(getPending());
     if (u && !was && state.api.setLang) state.api.setLang(state.lang);
@@ -784,6 +954,7 @@
     return state.api.hiddenStats().then(function (s) { state.stats = s || {}; renderSecretGallery(); });
   }
   function openCollection() {
+    mountAuth('collection');
     show('collection');
     refreshCollection();
     if (window.Store) window.Store.loadOrders();
@@ -2138,7 +2309,7 @@
     floatUp: floatUp, setPoints: setPoints, openSheet: openSheet, loveInfo: loveInfo, starTag: starTag,
     shopList: shopList, ITEM_SVG: ITEM_SVG, openBuy: openBuy, loadLast: loadLast,
     show: show, setActiveNav: setActiveNav, money: money, toast: toast, openCollection: openCollection,
-    openChat: openChat, canChat: canChat, myCards: myCards, siteBase: siteBase, appGuide: appGuide, appNeedsSetup: appNeedsSetup
+    openChat: openChat, canChat: canChat, myCards: myCards, siteBase: siteBase, appGuide: appGuide, appNeedsSetup: appNeedsSetup, openProfile: openProfile
   };
 
   /* ---------------- 事件绑定 ---------------- */
@@ -2183,6 +2354,7 @@
         else if (to === 'buy') { openBuy('box'); }
         else if (to === 'games') { if (window.Games) window.Games.open('merge'); return; }
         else if (to === 'bakery') { if (window.Bakery) window.Bakery.open(); return; }
+        else if (to === 'profile') { openProfile(); return; }
         setActiveNav(to);
       });
     });
@@ -2227,8 +2399,10 @@
       $('#fb-thanks').hidden = false;
     });
     $('#auth-form').addEventListener('submit', submitAuth);
-    $('#col-nick').addEventListener('click', onNickClick);
-    $('#col-nick').addEventListener('submit', onNickSubmit);
+    document.addEventListener('click', onNickClick);
+    document.addEventListener('submit', onNickSubmit);
+    document.addEventListener('click', onProfileClick);
+    document.addEventListener('change', onProfileChange);
     // 忘记密码
     function fmsg(id, text, ok) { var m = $(id); m.hidden = !text; m.textContent = text || ''; m.classList.toggle('ok', !!ok); }
     $('#auth-forgot').addEventListener('click', function () {
@@ -2347,6 +2521,8 @@
       setTimeout(openBakeryHash, 0); window.addEventListener('hashchange', openBakeryHash);
       setTimeout(openGameHash, 0); window.addEventListener('hashchange', openGameHash);
       renderHomeApp(); loadNick(u);
+      renderHeadAvatar();
+      if (location.hash === '#profile') openProfile();
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店
       if (paidSession || location.hash === '#shop') whenStore(function (S) { if (paidSession) S.handlePaid(paidSession); else S.open(); });

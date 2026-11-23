@@ -18,6 +18,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="theme.css" />
+  <script>try{var _t=localStorage.getItem('bdd_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);if(localStorage.getItem('bdd_calm')==='1')document.documentElement.classList.add('calm');}catch(e){}</script>
 </head>
 <body>
 
@@ -48,6 +49,7 @@
       <button class="nav-link" data-nav="play" data-i18n="navPlay"></button>
       <button class="nav-link nav-games" data-nav="games"><span data-i18n="navGames"></span></button>
       <button class="nav-link" data-nav="bakery"><span data-i18n="navBakery"></span></button>
+      <button class="nav-link" data-nav="profile"><span data-i18n="navProfile"></span></button>
         <button class="nav-link nav-buy" data-nav="buy" data-i18n="navBuy"></button>
       <div class="lang-bar" role="group" aria-label="Language">
         <button class="lang-btn" data-lang="fr">FR</button>
@@ -57,6 +59,7 @@
     </nav>
     <button class="game-btn" type="button" data-play-merge aria-label="Jeux / Games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5" fill="#ffd84d" stroke="#1f2a48" stroke-width="1.7"/><path d="M7 10.5v4M5 12.5h4" stroke="#1f2a48" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.5" cy="11.5" r="1.3" fill="#ec4f7c"/><circle cx="17.8" cy="13.8" r="1.3" fill="#ec4f7c"/></svg><span data-i18n="navGames"></span></button>
     <button class="cart-btn" id="cart-btn" type="button" aria-label="Panier / Cart" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg><b id="cart-count">0</b></button>
+    <button class="pf-head" id="pf-head" type="button" data-nav="profile" aria-label="Profil"></button>
     <button class="menu-toggle" id="menu-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
   </header>
 
@@ -211,6 +214,11 @@
       </div>
     </section>
 
+    <!-- ========== 个人资料 ========== -->
+    <section id="page-profile" class="page">
+      <div class="pf-wrap"><div id="pf-body"></div><div id="pf-auth-slot"></div><div id="pf-after"></div></div>
+    </section>
+
     <section id="page-collection" class="page">
       <div class="col-head">
         <h1 data-i18n="colTitle"></h1>
@@ -220,6 +228,7 @@
       <p class="demo-banner" id="demo-banner" data-i18n="demoBanner" hidden></p>
 
       <!-- 没登录 -->
+      <div id="col-auth-slot"></div>
       <div class="card auth-card" id="auth-card" hidden>
         <h3 class="card-title" data-i18n="authTitle"></h3>
         <p class="auth-pending" id="auth-pending" data-i18n="authPending" hidden></p>
