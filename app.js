@@ -698,19 +698,19 @@
   /* ---------- 昵称：注册时取的名字登录后自动用上；图鉴页可以改名 ---------- */
   var NICK_PENDING = 'bdd_pending_nick';
   function loadNick(u) {
-    state.nick = null; state.nickFallback = null; renderNick();
+    state.nick = null; state.nickFallback = null; state.nickReady = false; renderNick();
     if (!u || !state.api || !state.api.myNickname) return;
     var want = (u.user_metadata && u.user_metadata.nickname) || null;
     try { want = want || localStorage.getItem(NICK_PENDING); } catch (e) { /* ignore */ }
     var first = want && state.api.claimNickname ? state.api.claimNickname(want).then(function () { try { localStorage.removeItem(NICK_PENDING); } catch (e) { /* ignore */ } }, function () { /* 没跑 upgrade-15：先不管 */ }) : Promise.resolve();
     first.then(function () { return state.api.myNickname(); }).then(function (r) {
-      if (!r || state.user !== u) return;
-      state.nick = r.nickname || null; state.nickFallback = r.fallback || null; renderNick();
-    });
+      if (state.user !== u) return;
+      state.nick = (r && r.nickname) || null; state.nickFallback = (r && r.fallback) || ''; state.nickReady = true; renderNick();
+    }, function () { if (state.user === u) { state.nickReady = true; renderNick(); } });
   }
   function renderNick(editing) {
     var box = $('#col-nick'); if (!box) return;
-    if (!state.user || (!state.nick && !state.nickFallback)) { box.innerHTML = ''; return; }
+    if (!state.user || !state.nickReady) { box.innerHTML = ''; return; }
     if (editing) {
       box.innerHTML = '<form class="nick-form" id="nick-form"><input class="field" maxlength="16" value="' + esc(state.nick || '') + '" placeholder="' + esc(t('nickPh')) + '" autocomplete="nickname">' +
         '<button class="btn btn-primary mini" type="submit">' + esc(t('nickSave')) + '</button><button class="link-btn" type="button" data-nick="cancel">' + esc(t('nickCancel')) + '</button>' +
@@ -720,7 +720,7 @@
     }
     box.innerHTML = state.nick
       ? '<p>' + esc(t('nickMine')) + '<b>' + esc(state.nick) + '</b> <button class="link-btn" type="button" data-nick="edit">' + esc(t('nickEdit')) + '</button></p>'
-      : '<p class="nick-none">' + esc(t('nickNone', { fb: state.nickFallback })) + ' <button class="btn btn-buy mini" type="button" data-nick="edit">' + esc(t('nickSet')) + '</button></p>';
+      : '<p class="nick-none">' + esc(state.nickFallback ? t('nickNone', { fb: state.nickFallback }) : t('nickNone2')) + ' <button class="btn btn-buy mini" type="button" data-nick="edit">' + esc(t('nickSet')) + '</button></p>';
   }
   function onNickClick(e) {
     var b = e.target.closest('[data-nick]'); if (!b) return;

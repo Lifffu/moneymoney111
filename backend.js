@@ -120,7 +120,7 @@
         return client.rpc('set_nickname', { p_name: name }).then(function (r) { if (r.error) throw r.error; return r.data; });
       },
       claimNickname: function (name) { return client.rpc('claim_nickname', { p_name: name }).then(rpcData); },
-      myNickname: function () { return client.rpc('my_nickname').then(function (r) { return r.error ? null : r.data; }); },
+      myNickname: function () { return client.rpc('my_nickname').then(function (r) { if (r.error) throw r.error; return r.data; }); },
       eventClaim: function (ev) {
         return client.rpc('event_claim', { p_event: ev }).then(function (r) { if (r.error) throw r.error; return r.data; });
       },
