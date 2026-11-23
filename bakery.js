@@ -74,6 +74,7 @@
     loginGo: S('Se connecter', 'Sign in', '去登录'),
     err: S('Oups, réessaie.', 'Oops, try again.', '出了点问题，再试一次。'),
     friendTag: S('ami·e', 'friend', '好友'), npcTag: S('boutique', 'shop', '小店'),
+    boardToday: S('Points du jour', 'Today’s points', '今日积分'), boardYou: S('Mes gourmandises', 'My bites today', '我今天偷吃'),
     rules: S('Chaque jour : 60 points max à la pâtisserie, 12 gourmandises, 10 coups de main.', 'Each day: up to 60 bakery points, 12 sneaky bites, 10 helping hands.', '每天：甜品铺最多 60 积分，最多偷吃 12 次、帮忙 10 次。')
   };
 
@@ -161,7 +162,7 @@
     return api().bakeryState().then(function (s) {
       if (!ov || !s || s.status !== 'ok') { if (ov) fail(); return; }
       st = s; off = Date.parse(s.now) - Date.now();
-      $('.bk-title').textContent = L(T.title, { name: s.name });
+      $('.bk-title').textContent = L(T.nav);
       renderDay();
       if (view === 'mine') renderMine();
     }, fail);
@@ -173,51 +174,91 @@
   }
 
   /* ---------- 我的店 ---------- */
-  function guardLine(g) {
-    if (!g || !g.doll) return '<p class="bk-guard none">' + esc(L(T.noGuard)) + '</p>';
-    return '<p class="bk-guard">' + face(g.doll, 'bk-gface') + '<span>' + esc(L(T.guard, { name: g.name || dollName(g.doll), p: g.chance })) + '</span></p>';
+  /* ---------- 店面（实景）：招牌、小黑板、架子、墙上的烤箱、柜台后面的布兜兜 ---------- */
+  var HAT = '<svg class="bk-hat" viewBox="0 0 40 30" aria-hidden="true"><path d="M8 22c-6-1-7-10 0-11 1-6 9-8 12-4 4-5 12-3 12 3 7 0 7 10 0 12z" fill="#fff" stroke="#1f2a48" stroke-width="2" stroke-linejoin="round"/><rect x="9" y="21" width="22" height="7" rx="2" fill="#fff" stroke="#1f2a48" stroke-width="2"/></svg>';
+  var JARS = '<svg class="bk-jars" viewBox="0 0 120 40" aria-hidden="true"><g stroke="#1f2a48" stroke-width="2" stroke-linejoin="round">' +
+    '<rect x="6" y="10" width="24" height="28" rx="6" fill="#fff8ec"/><rect x="9" y="5" width="18" height="7" rx="2" fill="#ff9db5"/><path d="M10 26h16" stroke="#e9b26b" stroke-width="5"/>' +
+    '<rect x="40" y="14" width="22" height="24" rx="5" fill="#eaf4ff"/><rect x="43" y="9" width="16" height="7" rx="2" fill="#8fc3e8"/><g fill="#ff7aa2" stroke="none"><circle cx="47" cy="28" r="2"/><circle cx="54" cy="31" r="2"/><circle cx="51" cy="24" r="2"/><circle cx="56" cy="25" r="1.6" fill="#ffd84d"/><circle cx="46" cy="33" r="1.6" fill="#8fe3a8"/></g>' +
+    '<path d="M74 38V20q0-6 6-6h10q6 0 6 6v18z" fill="#fff"/><rect x="77" y="8" width="16" height="7" rx="2" fill="#ffd84d"/><path d="M78 30h14" stroke="#f3e6cf" stroke-width="6"/>' +
+    '<path d="M104 38l2-22h10l2 22z" fill="#ffe2ea"/><path d="M106 16l5-8 5 8" fill="#a8e0b0"/></g></svg>';
+  function bakers(ids, guard) {
+    var list = [];
+    if (guard) list.push(guard);
+    (ids || []).forEach(function (d) { if (list.length < 3 && list.indexOf(d) < 0) list.push(d); });
+    return '<div class="bk-bakers">' + list.map(function (d, i) {
+      return '<span class="bk-baker b' + i + '"' + (i ? '' : ' title="guard"') + '>' + (i === 0 ? HAT : '') + face(d, 'bk-bimg') + '</span>';
+    }).join('') + '</div>';
   }
-  function storefront(name, g) {
-    return '<div class="bk-front"><div class="bk-awning"></div><div class="bk-sign">' + esc(name) + '</div>' + guardLine(g) + '</div>';
+  function guardNote(g) {
+    if (!g || !g.doll) return '<p class="bk-gnote none">' + esc(L(T.noGuard)) + '</p>';
+    return '<p class="bk-gnote">' + esc(L(T.guard, { name: g.name || dollName(g.doll), p: g.chance })) + '</p>';
+  }
+  // 一个烤箱。mode：mine / visit；s = 这一格的数据（null = 空），lockText = 锁着
+  function oven(i, s, mode, lockText, extra) {
+    if (lockText) return '<div class="bk-ov locked"><div class="bk-ov-top"><i></i><i></i><span class="bk-lcd">--:--</span></div><div class="bk-ov-door"><div class="bk-glass"></div></div><div class="bk-cloth"><svg class="ico"><use href="#i-lock"/></svg><small>' + esc(lockText) + '</small></div></div>';
+    if (!s) {
+      if (mode !== 'mine') return '<div class="bk-ov off"><div class="bk-ov-top"><i></i><i></i><span class="bk-lcd">--:--</span></div><div class="bk-ov-door"><div class="bk-glass"></div><span class="bk-handle"></span></div></div>';
+      return '<button class="bk-ov free" type="button" data-bk="pick" data-slot="' + i + '"><div class="bk-ov-top"><i></i><i></i><span class="bk-lcd">00:00</span></div>' +
+        '<div class="bk-ov-door"><div class="bk-glass"><b>+</b></div><span class="bk-handle"></span></div><span class="bk-hint">' + esc(L(T.bake)) + '</span></button>';
+    }
+    var r = RECIPES[s.recipe] || {}, ready = s.ready != null ? s.ready : Date.parse(s.ready_at) <= now();
+    var act = '', hint = '', dis = false;
+    if (mode === 'mine') { if (ready) { act = 'collect'; hint = L(T.collect, { n: Math.round(s.value * (s.pieces - s.stolen) / s.pieces) }); } }
+    else if (ready) { act = 'steal'; dis = extra && extra.npcDone || s.stole || s.stolen >= s.steal_max; hint = dis ? (extra && extra.npcDone ? L(T.npcDone) : s.stole ? L(T.stole) : L(T.emptyPlate)) : L(T.steal); }
+    else { act = 'help'; dis = s.helped || s.helps >= 3; hint = dis ? (s.helped ? L(T.helped) : L(T.helpFull)) : L(T.help); }
+    var tag = act ? 'button type="button" data-bk="' + act + '" data-slot="' + s.slot + '"' + (dis ? ' disabled' : '') : 'div';
+    var crumbs = s.stolen ? '<span class="bk-note">' + esc(L(T.stolenN, { n: s.stolen })) + '</span>' : '';
+    return '<' + tag + ' class="bk-ov ' + (ready ? 'ready' : 'baking') + (r.secret ? ' sec' : '') + (dis ? ' dis' : '') + '"' + (ready ? '' : ' data-ready="' + s.ready_at + '" data-start="' + (s.started_at || '') + '"') + '>' +
+      (ready ? '<span class="bk-steam"><i></i><i></i><i></i></span>' : '') +
+      '<div class="bk-ov-top"><i></i><i></i><span class="bk-lcd">' + (ready ? 'OK' : dur(Date.parse(s.ready_at) - now())) + '</span></div>' +
+      '<div class="bk-ov-door"><div class="bk-glass">' + dessert(s.recipe) + '</div><span class="bk-handle"></span>' + face(r.doll, 'bk-chef') + '</div>' +
+      '<span class="bk-rn">' + esc(recName(s.recipe)) + '</span>' + (s.helps ? '<span class="bk-sparkle">✦</span>' : '') + crumbs +
+      (hint ? '<span class="bk-hint' + (ready && !dis ? ' go' : '') + '">' + esc(hint) + '</span>' : '') +
+      '</' + (act ? 'button' : 'div') + '>';
+  }
+  function scene(o) {
+    return '<div class="bk-scene' + (o.visit ? ' visiting' : '') + '">' +
+      '<div class="bk-wall">' +
+        '<div class="bk-plank"><i></i><i></i><b>' + esc(o.name) + '</b></div>' +
+        (o.board ? '<div class="bk-chalk">' + o.board + '</div>' : '') +
+        '<div class="bk-shelf">' + JARS + '</div>' +
+        '<div class="bk-ovens2">' + o.ovens + '</div>' +
+      '</div>' +
+      '<div class="bk-front2">' + bakers(o.ids, o.guard && o.guard.doll) +
+        '<div class="bk-counter"><div class="bk-ctop"></div><div class="bk-cfront">' + (o.counter || '') + '</div></div>' +
+      '</div>' + guardNote(o.guard) + '</div>';
   }
   function renderMine() {
     setTab('mine');
     var slots = {}; st.slots.forEach(function (s) { slots[s.slot] = s; });
-    var html = storefront(L(T.title, { name: st.name }), st.guard) + '<div class="bk-ovens">';
-    for (var i = 0; i < 4; i++) {
-      if (i >= st.ovens) { html += '<div class="bk-oven locked"><svg class="ico"><use href="#i-lock"/></svg><small>' + esc(L(i === 2 ? T.lock5 : T.lockS)) + '</small></div>'; continue; }
-      var s = slots[i];
-      if (!s) { html += '<button class="bk-oven free" type="button" data-bk="pick" data-slot="' + i + '"><b>+</b><span>' + esc(L(T.bake)) + '</span></button>'; continue; }
-      var ready = Date.parse(s.ready_at) <= now(), r = RECIPES[s.recipe] || {};
-      var worth = Math.round(s.value * (s.pieces - s.stolen) / s.pieces);
-      html += '<div class="bk-oven ' + (ready ? 'ready' : 'baking') + (r.secret ? ' sec' : '') + '" data-ready="' + s.ready_at + '" data-start="' + (s.started_at || '') + '">' +
-        '<div class="bk-win">' + dessert(s.recipe) + face(r.doll, 'bk-chef') + '</div>' +
-        '<b class="bk-rn">' + esc(recName(s.recipe)) + '</b>' +
-        (ready ? '<button class="btn btn-buy mini" type="button" data-bk="collect" data-slot="' + i + '">' + esc(L(T.collect, { n: worth })) + '</button>'
-               : '<span class="bk-left">' + esc(L(T.left, { t: dur(Date.parse(s.ready_at) - now()) })) + '</span><span class="bk-bar"><i></i></span>') +
-        (s.stolen ? '<small class="bk-warn">' + esc(L(T.stolenN, { n: s.stolen })) + '</small>' : '') +
-        (s.helps ? '<small class="bk-good">' + esc(L(T.helpedN, { n: s.helps })) + '</small>' : '') + '</div>';
-    }
-    html += '</div><p class="bk-rules">' + esc(L(T.rules)) + '</p>';
-    html += '<section class="bk-card"><h4>' + esc(L(T.log)) + '</h4>' + (st.log.length ? '<ul class="bk-log">' + st.log.map(function (l) {
+    var ovs = '';
+    for (var i = 0; i < 4; i++) ovs += i >= st.ovens ? oven(i, null, 'mine', L(i === 2 ? T.lock5 : T.lockS)) : oven(i, slots[i] || null, 'mine');
+    var unread = st.log.length;
+    var counter = '<button class="bk-item bk-ticket" type="button" data-bk="logsheet">' + '<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M4 2h22v28l-4-3-3 3-4-3-4 3-3-3-4 3z" fill="#fff" stroke="#1f2a48" stroke-width="2" stroke-linejoin="round"/><path d="M9 10h12M9 15h12M9 20h8" stroke="#1f2a48" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+      (unread ? '<b>' + unread + '</b>' : '') + '<small>' + esc(L(T.log)) + '</small></button>' +
+      '<button class="bk-item bk-card2" type="button" data-bk="codesheet"><svg viewBox="0 0 40 28" aria-hidden="true"><rect x="2" y="3" width="36" height="22" rx="4" fill="#fff3c4" stroke="#1f2a48" stroke-width="2"/><circle cx="12" cy="13" r="4" fill="#ff9db5"/><path d="M20 11h12M20 16h9" stroke="#1f2a48" stroke-width="1.6" stroke-linecap="round"/></svg><small>' + esc(L(T.code)) + '</small></button>';
+    $('.bk-body').innerHTML = scene({ name: L(T.title, { name: st.name }), ovens: ovs, ids: st.owned, guard: st.guard, counter: counter,
+      board: '<small>' + esc(L(T.boardToday)) + '</small><b>' + st.day.pts + '<i>/' + st.day.cap + '</i></b>' }) +
+      '<p class="bk-rules">' + esc(L(T.rules)) + '</p>';
+    onTick();
+  }
+  function logSheet() {
+    sheet('<h3>' + esc(L(T.log)) + '</h3>' + (st.log.length ? '<ul class="bk-log">' + st.log.map(function (l) {
       var k = l.kind === 'steal' ? T.lgSteal : l.kind === 'caught' ? T.lgCaught : T.lgHelp;
       return '<li class="' + l.kind + '">' + dessert(l.recipe) + '<span>' + esc(L(k, { who: l.who || '?', r: recName(l.recipe) })) + '</span></li>';
-    }).join('') + '</ul>' : '<p class="bk-muted">' + esc(L(T.logEmpty)) + '</p>') + '</section>';
-    html += '<section class="bk-card bk-code"><h4>' + esc(L(T.code)) + '</h4><div class="bk-coderow"><b>' + esc(st.code) + '</b><button class="btn mini" type="button" data-bk="share">' + esc(L(T.share)) + '</button></div>' +
-      '<form class="bk-add"><input class="field" maxlength="12" placeholder="' + esc(L(T.addPh)) + '" autocomplete="off"><button class="btn btn-primary mini" type="submit">' + esc(L(T.add)) + '</button></form></section>';
-    $('.bk-body').innerHTML = html;
-    onTick();
+    }).join('') + '</ul>' : '<p class="bk-muted">' + esc(L(T.logEmpty)) + '</p>'));
+  }
+  function codeSheet() {
+    sheet('<h3>' + esc(L(T.code)) + '</h3><div class="bk-coderow"><b>' + esc(st.code) + '</b><button class="btn mini" type="button" data-bk="share">' + esc(L(T.share)) + '</button></div>' +
+      '<form class="bk-add"><input class="field" maxlength="12" placeholder="' + esc(L(T.addPh)) + '" autocomplete="off"><button class="btn btn-primary mini" type="submit">' + esc(L(T.add)) + '</button></form>');
   }
   function onTick() {
     if (!ov) return;
     var flip = false;
-    ov.querySelectorAll('[data-ready]').forEach(function (el) {
-      var end = Date.parse(el.getAttribute('data-ready')), start = Date.parse(el.getAttribute('data-start')), left = end - now();
-      if (el.classList.contains('baking') || el.classList.contains('vbaking')) {
-        if (left <= 0) { flip = true; return; }
-        var l = el.querySelector('.bk-left'); if (l) l.textContent = L(T.left, { t: dur(left) });
-        var bar = el.querySelector('.bk-bar i'); if (bar && start) bar.style.width = Math.min(100, Math.max(2, (1 - left / (end - start)) * 100)) + '%';
-      }
+    ov.querySelectorAll('.bk-ov.baking[data-ready]').forEach(function (el) {
+      var end = Date.parse(el.getAttribute('data-ready')), left = end - now();
+      if (left <= 0) { flip = true; return; }
+      var l = el.querySelector('.bk-lcd'); if (l) l.textContent = dur(left);
     });
     if (flip) { if (view === 'mine') renderMine(); else if (visiting) visit(visiting); }
   }
@@ -251,7 +292,7 @@
     api().bakeryCollect(slot).then(function (x) {
       if (!x || x.status !== 'ok') { fail(); load(); return; }
       if (window.Playground) window.Playground.sfx('chime');
-      var oven = btn.closest('.bk-oven'); if (oven) { oven.classList.add('pop'); burst(oven, x.recipe); }
+      var oven = btn.closest('.bk-ov'); if (oven) { oven.classList.add('pop'); burst(oven, x.recipe); }
       toast(dessert(x.recipe) + '<b>' + esc(L(T.gotN, { n: x.gained })) + '</b>' + (x.gained < x.full ? '<small>' + esc(L(T.capped)) + '</small>' : ''), 'good');
       if (x.points != null && B.setPoints) B.setPoints(x.points, x.gained);
       setTimeout(load, 500);
@@ -265,27 +306,37 @@
     }
   }
 
-  /* ---------- 串门 ---------- */
+  /* ---------- 串门：一条街，一排小店面 ---------- */
+  var AWN = ['#ff9db5', '#8fc3e8', '#ffd84d', '#a8e0b0', '#c9b6ff', '#ffb36b'];
+  function hashOf(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function house(x, kind, done) {
+    var c = AWN[hashOf(x.id) % AWN.length], deco = ORDER.slice(3)[hashOf(x.id + 'd') % (ORDER.length - 3)];
+    var ready = kind === 'npc' ? (done ? 0 : 3) : x.ready, baking = kind === 'npc' ? 0 : x.baking;
+    return '<button class="bk-house ' + kind + (ready ? ' hot' : '') + '" type="button" data-bk="go" data-id="' + esc(x.id) + '" style="--aw:' + c + '">' +
+      (ready ? '<span class="bk-aroma"><i></i><i></i><i></i></span>' : '') +
+      (baking ? '<span class="bk-smoke"><i></i><i></i></span>' : '') +
+      '<span class="bk-roof"></span><span class="bk-awn"></span>' +
+      '<span class="bk-hsign">' + (kind === 'friend' ? '♥ ' : '') + esc(x.name) + '</span>' +
+      '<span class="bk-hwin">' + (ready ? dessert(deco) : '') + '</span><span class="bk-hdoor"></span>' +
+      '<span class="bk-hbadge">' + (ready ? '<i class="r">' + esc(L(T.canSteal, { n: ready })) + '</i>' : '') + (baking ? '<i class="h">' + esc(L(T.canHelp, { n: baking })) + '</i>' : '') +
+      (kind === 'npc' && done ? '<i>' + esc(L(T.npcDone)) + '</i>' : '') + '</span></button>';
+  }
+  function street(title, items, empty) {
+    return '<section class="bk-st"><h4>' + esc(title) + '</h4>' + (items ? '<div class="bk-row">' + items + '</div><div class="bk-walk"></div>' : '<p class="bk-muted bk-stempty">' + esc(empty) + '</p>') + '</section>';
+  }
   function renderNeigh() {
     setTab('visit');
     $('.bk-body').innerHTML = '<p class="gm-loading">…</p>';
     api().bakeryNeighbors().then(function (n) {
       if (!ov || !n || n.status !== 'ok') { fail(); return; }
       neigh = n;
-      var fr = n.list.filter(function (x) { return x.kind === 'friend'; }), rn = n.list.filter(function (x) { return x.kind !== 'friend'; });
-      function row(x, tag) {
-        return '<li><button class="bk-nrow" type="button" data-bk="go" data-id="' + esc(x.id) + '"><span class="bk-nname"><b>' + esc(x.name) + '</b>' + (tag ? '<i class="bk-tag">' + esc(tag) + '</i>' : '') + '</span>' +
-          '<span class="bk-badges">' + (x.ready ? '<i class="r">' + esc(L(T.canSteal, { n: x.ready })) + '</i>' : '') + (x.baking ? '<i class="h">' + esc(L(T.canHelp, { n: x.baking })) + '</i>' : '') + '</span></button></li>';
-      }
       var NPCN = { 'npc:lulu': 'Lulu', 'npc:xiaoman': '小满', 'npc:theo': 'Théo' };
-      var html = '<section class="bk-card"><h4>' + esc(L(T.friends)) + '</h4>' + (fr.length ? '<ul class="bk-nlist">' + fr.map(function (x) { return row(x, L(T.friendTag)); }).join('') + '</ul>' : '<p class="bk-muted">' + esc(L(T.noFriends)) + '</p>') + '</section>' +
-        '<section class="bk-card"><h4>' + esc(L(T.neighbours)) + '</h4>' + (rn.length ? '<ul class="bk-nlist">' + rn.map(function (x) { return row(x); }).join('') + '</ul>' : '<p class="bk-muted">' + esc(L(T.noNeigh)) + '</p>') + '</section>' +
-        '<section class="bk-card"><h4>' + esc(L(T.shops)) + '</h4><ul class="bk-nlist">' + n.npcs.map(function (id) {
-          var done = (n.npc_done || []).indexOf(id) > -1;
-          return '<li><button class="bk-nrow npc" type="button" data-bk="go" data-id="' + id + '"><span class="bk-nname"><b>' + esc(NPCN[id] || id) + '</b><i class="bk-tag">' + esc(L(T.npcTag)) + '</i></span>' +
-            '<span class="bk-badges">' + (done ? '<i>' + esc(L(T.npcDone)) + '</i>' : '<i class="r">' + esc(L(T.canSteal, { n: 3 })) + '</i>') + '</span></button></li>';
-        }).join('') + '</ul></section><p class="bk-rules">' + esc(L(T.rules)) + '</p>';
-      $('.bk-body').innerHTML = html;
+      var fr = n.list.filter(function (x) { return x.kind === 'friend'; }), rn = n.list.filter(function (x) { return x.kind !== 'friend'; });
+      $('.bk-body').innerHTML = '<div class="bk-town">' +
+        street(L(T.friends), fr.map(function (x) { return house(x, 'friend'); }).join(''), L(T.noFriends)) +
+        street(L(T.neighbours), rn.map(function (x) { return house(x, 'random'); }).join(''), L(T.noNeigh)) +
+        street(L(T.shops), n.npcs.map(function (id) { return house({ id: id, name: NPCN[id] || id }, 'npc', (n.npc_done || []).indexOf(id) > -1); }).join('')) +
+        '</div><p class="bk-rules">' + esc(L(T.rules)) + '</p>';
     }, fail);
   }
   function visit(id) {
@@ -293,24 +344,12 @@
     api().bakeryVisit(id).then(function (v) {
       if (!ov || !v || v.status !== 'ok') { fail(); return; }
       if (v.now) off = Date.parse(v.now) - Date.now();
-      var html = '<button class="link-btn bk-back" type="button" data-bk="tab-visit">' + esc(L(T.back)) + '</button>' + storefront(L(T.title, { name: v.name }), v.guard) + '<div class="bk-ovens">';
-      v.slots.forEach(function (s) {
-        var r = RECIPES[s.recipe] || {}, ready = v.npc ? true : Date.parse(s.ready_at) <= now(), btn;
-        if (ready) {
-          var cant = v.npc ? v.done : (s.stole || s.stolen >= s.steal_max);
-          btn = '<button class="btn btn-buy mini" type="button" data-bk="steal" data-slot="' + s.slot + '"' + (cant ? ' disabled' : '') + '>' +
-            esc(cant ? (v.npc ? L(T.npcDone) : s.stole ? L(T.stole) : L(T.emptyPlate)) : L(T.steal)) + '</button>';
-        } else {
-          var cant2 = s.helped || s.helps >= 3;
-          btn = '<span class="bk-left">' + esc(L(T.left, { t: dur(Date.parse(s.ready_at) - now()) })) + '</span>' +
-            '<button class="btn mini" type="button" data-bk="help" data-slot="' + s.slot + '"' + (cant2 ? ' disabled' : '') + '>' + esc(cant2 ? (s.helped ? L(T.helped) : L(T.helpFull)) : L(T.help)) + '</button>';
-        }
-        html += '<div class="bk-oven ' + (ready ? 'ready' : 'vbaking') + (r.secret ? ' sec' : '') + '"' + (ready ? '' : ' data-ready="' + s.ready_at + '"') + '>' +
-          '<div class="bk-win">' + dessert(s.recipe) + face(r.doll, 'bk-chef') + '</div><b class="bk-rn">' + esc(recName(s.recipe)) + '</b>' + btn + '</div>';
-      });
-      if (!v.slots.length) html += '<p class="bk-muted bk-span">' + esc(L(T.logEmpty)) + '</p>';
-      html += '</div>';
-      $('.bk-body').innerHTML = html;
+      var by = {}; v.slots.forEach(function (s) { by[s.slot] = s; });
+      var n = Math.max(2, v.slots.length ? Math.max.apply(null, v.slots.map(function (s) { return s.slot; })) + 1 : 2), ovs = '';
+      for (var i = 0; i < Math.min(4, Math.max(n, 2)); i++) ovs += oven(i, by[i] || null, 'visit', null, { npcDone: v.npc && v.done });
+      $('.bk-body').innerHTML = '<button class="link-btn bk-back" type="button" data-bk="tab-visit">' + esc(L(T.back)) + '</button>' +
+        scene({ name: L(T.title, { name: v.name }), ovens: ovs, ids: [], guard: v.guard, visit: true,
+          board: '<small>' + esc(L(T.boardYou)) + '</small><b>' + (st ? st.day.steals : 0) + '<i>/12</i></b>' });
     }, fail);
   }
   function steal(slot, btn) {
@@ -319,7 +358,7 @@
       if (!x) { fail(); return; }
       if (x.status === 'ok') {
         if (window.Playground) window.Playground.sfx('nom');
-        var oven = btn.closest('.bk-oven'); if (oven) burst(oven, x.recipe);
+        var oven = btn.closest('.bk-ov'); if (oven) burst(oven, x.recipe);
         toast(dessert(x.recipe) + '<b>' + esc(L(T.yum, { n: x.gained })) + '</b>' + (x.gained === 0 ? '<small>' + esc(L(T.capped)) + '</small>' : ''), 'good');
       } else if (x.status === 'caught') {
         if (window.Playground) window.Playground.sfx('squeak');
@@ -336,7 +375,7 @@
       if (!x) { fail(); return; }
       if (x.status === 'ok') {
         if (window.Playground) window.Playground.sfx('chime');
-        var oven = btn.closest('.bk-oven'); if (oven) sugar(oven);
+        var oven = btn.closest('.bk-ov'); if (oven) sugar(oven);
         toast('<b>' + esc(L(T.thanks, { n: x.gained })) + '</b>', 'good');
       } else if (x.status === 'tired') toast(esc(L(T.tiredHelp)), 'bad');
       setTimeout(function () { visit(visiting); refreshDay(); }, 900);
@@ -387,6 +426,8 @@
     else if (k === 'steal') steal(slot, b);
     else if (k === 'help') help(slot, b);
     else if (k === 'share') share();
+    else if (k === 'logsheet') logSheet();
+    else if (k === 'codesheet') codeSheet();
   }
   function onSubmit(e) {
     if (!e.target.closest('.bk-add')) return;
