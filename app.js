@@ -711,11 +711,20 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
   function avatarId() { var a = lsGet(AVATAR_KEY); return a && (DOLLS[a] || SECRETS[a]) ? a : null; }
+  // 默认头像：手画的布兜兜小脸（还没收集到任何一只的时候用）
+  var AVA_DEFAULT = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="17" cy="17" r="9" fill="#f6d9b8" stroke="#7a4b2a" stroke-width="2.5"/><circle cx="47" cy="17" r="9" fill="#f6d9b8" stroke="#7a4b2a" stroke-width="2.5"/>' +
+    '<circle cx="17" cy="17" r="4" fill="#ffc2d4"/><circle cx="47" cy="17" r="4" fill="#ffc2d4"/><ellipse cx="32" cy="36" rx="22" ry="20" fill="#f6d9b8" stroke="#7a4b2a" stroke-width="2.5"/>' +
+    '<ellipse cx="32" cy="42" rx="9" ry="6.5" fill="#fff4e6"/><circle cx="24" cy="33" r="2.6" fill="#3b2a20"/><circle cx="40" cy="33" r="2.6" fill="#3b2a20"/><circle cx="25" cy="32" r=".9" fill="#fff"/><circle cx="41" cy="32" r=".9" fill="#fff"/>' +
+    '<ellipse cx="32" cy="39.5" rx="2.6" ry="1.9" fill="#3b2a20"/><path d="M29 43.5q3 2.4 6 0" fill="none" stroke="#3b2a20" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="19" cy="40" rx="3.6" ry="2.2" fill="#ffb3c6" opacity=".7"/><ellipse cx="45" cy="40" rx="3.6" ry="2.2" fill="#ffb3c6" opacity=".7"/></svg>';
+  function firstOwned() {
+    var dex = state.owned || {}, ids = Object.keys(SECRETS).concat(Object.keys(DOLLS));
+    for (var i = 0; i < ids.length; i++) if (dex[ids[i]]) return ids[i];
+    return null;
+  }
   function avatarImg(cls) {
-    var a = avatarId();
+    var a = avatarId() || firstOwned();
     if (a) return '<img class="' + cls + '" src="images/cutouts-realistic/' + a + '.webp" alt="">';
-    var n = (state.nick || '').trim();
-    return '<span class="' + cls + ' pf-initial">' + esc(n ? n.slice(0, 1).toUpperCase() : '☺') + '</span>';
+    return '<span class="' + cls + ' pf-def">' + AVA_DEFAULT + '</span>';
   }
   function renderHeadAvatar() {
     var b = $('#pf-head'); if (!b) return;
@@ -845,7 +854,7 @@
     var dex = state.dex || state.owned || {}, ids = Object.keys(DOLLS).concat(Object.keys(SECRETS));
     var cur = avatarId();
     var html = '<h3 class="pf-pick-t">' + esc(t('pfAvatar')) + '</h3><p class="pf-muted">' + esc(t('pfAvatarHint')) + '</p><div class="pf-avas">' +
-      '<button type="button" class="pf-avc' + (cur ? '' : ' on') + '" data-ava=""><span class="pf-initial">' + esc((state.nick || '☺').slice(0, 1).toUpperCase()) + '</span></button>' +
+      '<button type="button" class="pf-avc' + (cur ? '' : ' on') + '" data-ava="" title="auto"><span class="pf-def">' + AVA_DEFAULT + '</span></button>' +
       ids.map(function (id) {
         var ok = !!dex[id];
         if (!ok && SECRETS[id]) return '<span class="pf-avc lock sec">?</span>';
@@ -931,7 +940,9 @@
     $('#nav-count').hidden = !n;
     $('#nav-count').textContent = n;
   }
-  function loadOwned() {
+  // 收藏载入后，头像（没选的时候用第一只）也要跟着更新
+  function loadOwned() { return loadOwned0().then(function (r) { renderHeadAvatar(); return r; }); }
+  function loadOwned0() {
     if (!state.user) return Promise.resolve();
     return state.api.collection().then(function (rows) {
       var owned = {}, codes = {}, dex = {};
@@ -2521,7 +2532,7 @@
       setTimeout(openBakeryHash, 0); window.addEventListener('hashchange', openBakeryHash);
       setTimeout(openGameHash, 0); window.addEventListener('hashchange', openGameHash);
       renderHomeApp(); loadNick(u);
-      renderHeadAvatar();
+      renderHeadAvatar(); if (u) loadOwned().catch(function () { /* ignore */ });
       if (location.hash === '#profile') openProfile();
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店
