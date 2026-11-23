@@ -12,9 +12,9 @@
     activateBonus: 20, checkin: 5, playLove: 2, playPerDay: 6,
     shred: { 1: 50, 2: 180, 3: 600 },
     coupon: { cost: 600, amount: 3 },
-    // 每天能聊几句（和 upgrade-05-chat.sql 里的 chat_limit 一样）。隐藏款 2★ 以上「不限量」（其实每天 200 句封顶）
+    // 每天能聊几句（和 upgrade-12-chat-guard.sql 里的 chat_limit 一样）。隐藏款 2★：每天 100 句，用更好的模型
     chatLimit: function (doll, stars) {
-      if (/^secret/.test(doll)) return stars >= 2 ? 200 : 15;
+      if (/^secret/.test(doll)) return stars >= 2 ? 100 : 15;
       return stars >= 3 ? 30 : stars >= 2 ? 15 : 0;
     },
     chatUnlimited: function (doll, stars) { return /^secret/.test(doll) && stars >= 2; },

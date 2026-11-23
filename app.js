@@ -1847,8 +1847,8 @@
     var T = window.GAME_RULES.chatTopup, topBar = null;
     function setLeft(r) {
       if (!r || r.left == null) return;
-      leftEl.textContent = r.unlimited ? t('chatUnlimited') : t('chatLeft', { n: r.left });
-      var out = !r.unlimited && r.left <= 0;
+      leftEl.textContent = t('chatLeft', { n: r.left });      // 一律显示真实剩余句数，不写「不限量」
+      var out = r.left <= 0;
       input.disabled = out; input.placeholder = out ? t('chatLimit') : t('chatPh');
       if (out) showTopup(); else if (topBar) { topBar.remove(); topBar = null; }
     }
