@@ -1445,3 +1445,11 @@ button.bk-ov { cursor: pointer; }
 .hga-x { position: absolute; right: 12px; top: 10px; border: 0; background: #fff; width: 34px; height: 34px; border-radius: 50%; font-size: 22px; cursor: pointer; }
 .bk-bell { border: 0; border-radius: 999px; background: var(--yellow); box-shadow: 0 2px 0 var(--yellow-dark); padding: 6px 12px; font: inherit; font-weight: 900; font-size: 13px; cursor: pointer; white-space: nowrap; animation: bkNudge 1.6s ease-in-out infinite; }
 @media (max-width: 380px) { .bk-bell span { display: none; } }
+
+/* 昵称 */
+.auth-hint { margin: -4px 2px 8px; font-size: 12px; color: var(--ink-soft); text-align: left; }
+.col-nick p { margin: 4px 0; }
+.col-nick .nick-none { font-size: 14px; color: var(--ink-soft); }
+.nick-form { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; max-width: 440px; margin: 6px 0; }
+.nick-msg { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--ink-soft); }
+.nick-msg.err { color: #c2413a; font-weight: 800; }

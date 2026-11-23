@@ -31,6 +31,16 @@
     ]
   };
   function rpcData(r) { if (r.error) throw r.error; return r.data; }
+  // 昵称规则（和 upgrade-15-nickname.sql 的 nickname_check 一样）
+  function nicknameCheck(p) {
+    var v = String(p || '').toLowerCase();
+    if (!v.trim().length || v.length > 16) return 'bad_length';
+    if (/(https?|www\.|\.(com|ca|net|org|cn|io)\b|@)/.test(v) || /[0-9]{5,}/.test(v)) return 'bad_name';
+    if (/(budoudou|布兜兜|admin|管理员|官方|客服|staff|support|moderat|officiel|official)/.test(v)) return 'reserved';
+    if (/(fuck|shit|bitch|cunt|dick|porn|sexy|nazi|hitler|nigg|fag|pute|putain|salope|connard|encul|merde|chienne|bordel|操你|傻逼|妈的|鸡巴|婊|屌|日你|滚蛋|去死)/.test(v)) return 'bad_name';
+    return 'ok';
+  }
+  window.BDD_NICK_CHECK = nicknameCheck;
 
   // 激活码统一格式：去掉空格和横线，转大写
   function normCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
@@ -47,10 +57,12 @@
         client.auth.onAuthStateChange(function (ev, session) { cb(session ? session.user : null, ev); });
       },
       // redirectTo：确认邮件里的链接点开后回到哪里（带上待激活的卡号，换手机/浏览器打开也能激活）
-      signUp: function (email, password, redirectTo) {
+      signUp: function (email, password, redirectTo, nickname) {
+        var opts = { emailRedirectTo: redirectTo };
+        if (nickname) opts.data = { nickname: nickname };          // 注册时取的名字：登录后由 claim_nickname 用上
         return client.auth.signUp({
           email: email, password: password,
-          options: { emailRedirectTo: redirectTo }
+          options: opts
         }).then(function (r) {
           if (r.error) throw r.error;
           return { needConfirm: !r.data.session };
@@ -107,6 +119,8 @@
       setNickname: function (name) {
         return client.rpc('set_nickname', { p_name: name }).then(function (r) { if (r.error) throw r.error; return r.data; });
       },
+      claimNickname: function (name) { return client.rpc('claim_nickname', { p_name: name }).then(rpcData); },
+      myNickname: function () { return client.rpc('my_nickname').then(function (r) { return r.error ? null : r.data; }); },
       eventClaim: function (ev) {
         return client.rpc('event_claim', { p_event: ev }).then(function (r) { if (r.error) throw r.error; return r.data; });
       },
@@ -358,12 +372,12 @@
       getUser: function () { return Promise.resolve(user(load())); },
       onAuthChange: function (cb) { listeners.push(cb); },
       // 演示模式也走「先确认邮箱」的流程，只是不会真的发邮件
-      signUp: function (email, password) {
+      signUp: function (email, password, redirectTo, nickname) {
         var db = load();
         email = String(email).trim().toLowerCase();
         if (db.users[email]) return fail('user_exists');
         if (String(password).length < 6) return fail('weak_password');
-        db.users[email] = { pw: password, confirmed: false };
+        db.users[email] = { pw: password, confirmed: false, nick: nickname || null };
         save(db);
         return Promise.resolve({ needConfirm: true });
       },
@@ -441,8 +455,24 @@
       setNickname: function (name) {
         var db = load(); if (!db.session) return fail('not_signed_in');
         name = String(name || '').replace(/\s+/g, ' ').trim();
-        if (name.length < 1 || name.length > 16) return Promise.resolve({ status: 'bad_name' });
+        var chk = nicknameCheck(name); if (chk !== 'ok') return Promise.resolve({ status: chk });
+        var taken = Object.keys(db.wallets || {}).some(function (k) { var w = db.wallets[k]; return k !== db.session && w.nickname && w.nickname.toLowerCase() === name.toLowerCase(); })
+          || ['lulu', '小满', 'félix', 'noor', 'sam', 'théo', 'ana', 'max'].indexOf(name.toLowerCase()) > -1;
+        if (taken) return Promise.resolve({ status: 'taken' });
         wallet(db).nickname = name; save(db); return Promise.resolve({ status: 'ok', nickname: name });
+      },
+      claimNickname: function (name) {
+        var db = load(); if (!db.session) return fail('not_signed_in');
+        var w = wallet(db); if (w.nickname) return Promise.resolve({ status: 'ok', nickname: w.nickname });
+        name = name || (db.users[db.session] || {}).nick; if (!name) return Promise.resolve({ status: 'none' });
+        var self = this, i = 1;
+        function tryOne() { var n = i === 1 ? name : name.slice(0, 14) + ' ' + i; return self.setNickname(n).then(function (r) { if (r.status === 'taken' && ++i <= 9) return tryOne(); return r; }); }
+        return tryOne();
+      },
+      myNickname: function () {
+        var db = load(); if (!db.session) return Promise.resolve(null);
+        var h = 0, e = db.session; for (var i = 0; i < e.length; i++) h = (h * 31 + e.charCodeAt(i)) | 0;
+        return Promise.resolve({ nickname: wallet(db).nickname || null, fallback: 'Budoudou #' + ('000' + Math.abs(h).toString(16).toUpperCase()).slice(-4) });
       },
       eventClaim: function (ev) {
         var db = load(), me = db.session; if (!me) return fail('not_signed_in');

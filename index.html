@@ -224,6 +224,8 @@
         <h3 class="card-title" data-i18n="authTitle"></h3>
         <p class="auth-pending" id="auth-pending" data-i18n="authPending" hidden></p>
         <form id="auth-form" autocomplete="on">
+          <input class="field" type="text" id="auth-nick" maxlength="16" autocomplete="nickname" hidden />
+          <p class="auth-hint" id="auth-nick-hint" hidden></p>
           <input class="field" type="email" id="auth-email" required autocomplete="email" />
           <input class="field" type="password" id="auth-password" required minlength="6" autocomplete="current-password" />
           <p class="auth-msg" id="auth-msg" hidden></p>
@@ -289,6 +291,7 @@
         <div class="col-top">
         <div class="card col-summary">
           <div class="col-progress"><b id="col-progress"></b><div class="dim-bar"><div class="dim-fill" id="col-progress-bar" style="left:0;width:0"></div></div></div>
+          <div class="col-nick" id="col-nick"></div>
           <p class="col-user"><span id="col-user"></span> · <button class="link-btn" id="btn-signout" data-i18n="signOut"></button> · <button class="link-btn link-danger" id="btn-delacct" data-i18n="delAcct"></button></p>
         </div>
         <div class="card">

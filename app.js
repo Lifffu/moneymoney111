@@ -80,6 +80,7 @@
     if (state.page === 'legal' && state.legal) openLegal(state.legal, true);
     renderTapTexts();
     if (state.user && state.api && state.api.setLang) state.api.setLang(lang);
+    if (typeof renderNick === 'function') renderNick();
   }
 
   // 刷新所有固定文字
@@ -605,6 +606,8 @@
     $('#auth-submit').textContent = up ? t('signUp') : t('signIn');
     $('#auth-toggle').textContent = up ? t('toSignIn') : t('toSignUp');
     $('#auth-forgot').hidden = up;
+    $('#auth-nick').hidden = !up; $('#auth-nick').required = up; $('#auth-nick').placeholder = t('nickPh');
+    $('#auth-nick-hint').hidden = !up; $('#auth-nick-hint').textContent = t('nickHint');
     $('#forgot-email').placeholder = t('email');
     $('#reset-pw').placeholder = t('newPw');
     $('#reset-pw2').placeholder = t('newPw2');
@@ -642,7 +645,14 @@
     var btn = $('#auth-submit');
     btn.disabled = true;
     authMsg('');
-    var p = state.authMode === 'signup' ? state.api.signUp(email, pw, confirmRedirect()) : state.api.signIn(email, pw);
+    var nick = '';
+    if (state.authMode === 'signup') {
+      nick = $('#auth-nick').value.replace(/\s+/g, ' ').trim();
+      var chk = window.BDD_NICK_CHECK ? window.BDD_NICK_CHECK(nick) : 'ok';
+      if (chk !== 'ok') { authMsg(t('nickErr_' + chk)); btn.disabled = false; $('#auth-nick').focus(); return; }
+      try { localStorage.setItem(NICK_PENDING, nick); } catch (err) { /* ignore */ }
+    }
+    var p = state.authMode === 'signup' ? state.api.signUp(email, pw, confirmRedirect(), nick) : state.api.signIn(email, pw);
     p.then(function (r) {
       if (r && r.needConfirm) showConfirm(email, true);
     }, function (err) {
@@ -685,6 +695,50 @@
       if (state.resendLeft <= 0) clearInterval(resendTimer);
     }, 1000);
   }
+  /* ---------- 昵称：注册时取的名字登录后自动用上；图鉴页可以改名 ---------- */
+  var NICK_PENDING = 'bdd_pending_nick';
+  function loadNick(u) {
+    state.nick = null; state.nickFallback = null; renderNick();
+    if (!u || !state.api || !state.api.myNickname) return;
+    var want = (u.user_metadata && u.user_metadata.nickname) || null;
+    try { want = want || localStorage.getItem(NICK_PENDING); } catch (e) { /* ignore */ }
+    var first = want && state.api.claimNickname ? state.api.claimNickname(want).then(function () { try { localStorage.removeItem(NICK_PENDING); } catch (e) { /* ignore */ } }, function () { /* 没跑 upgrade-15：先不管 */ }) : Promise.resolve();
+    first.then(function () { return state.api.myNickname(); }).then(function (r) {
+      if (!r || state.user !== u) return;
+      state.nick = r.nickname || null; state.nickFallback = r.fallback || null; renderNick();
+    });
+  }
+  function renderNick(editing) {
+    var box = $('#col-nick'); if (!box) return;
+    if (!state.user || (!state.nick && !state.nickFallback)) { box.innerHTML = ''; return; }
+    if (editing) {
+      box.innerHTML = '<form class="nick-form" id="nick-form"><input class="field" maxlength="16" value="' + esc(state.nick || '') + '" placeholder="' + esc(t('nickPh')) + '" autocomplete="nickname">' +
+        '<button class="btn btn-primary mini" type="submit">' + esc(t('nickSave')) + '</button><button class="link-btn" type="button" data-nick="cancel">' + esc(t('nickCancel')) + '</button>' +
+        '<p class="nick-msg" id="nick-msg">' + esc(t('nickHint')) + '</p></form>';
+      var inp = box.querySelector('input'); inp.focus(); inp.select();
+      return;
+    }
+    box.innerHTML = state.nick
+      ? '<p>' + esc(t('nickMine')) + '<b>' + esc(state.nick) + '</b> <button class="link-btn" type="button" data-nick="edit">' + esc(t('nickEdit')) + '</button></p>'
+      : '<p class="nick-none">' + esc(t('nickNone', { fb: state.nickFallback })) + ' <button class="btn btn-buy mini" type="button" data-nick="edit">' + esc(t('nickSet')) + '</button></p>';
+  }
+  function onNickClick(e) {
+    var b = e.target.closest('[data-nick]'); if (!b) return;
+    renderNick(b.getAttribute('data-nick') === 'edit');
+  }
+  function onNickSubmit(e) {
+    if (e.target.id !== 'nick-form') return;
+    e.preventDefault();
+    var f = e.target, v = f.querySelector('input').value.replace(/\s+/g, ' ').trim(), msg = f.querySelector('#nick-msg');
+    var chk = window.BDD_NICK_CHECK ? window.BDD_NICK_CHECK(v) : 'ok';
+    if (chk !== 'ok') { msg.textContent = t('nickErr_' + chk); msg.className = 'nick-msg err'; return; }
+    f.querySelector('button[type=submit]').disabled = true;
+    state.api.setNickname(v).then(function (r) {
+      if (r && r.status === 'ok') { state.nick = r.nickname; renderNick(); toast(t('nickDone', { n: r.nickname })); return; }
+      msg.textContent = t('nickErr_' + ((r && r.status) || 'bad_name')); msg.className = 'nick-msg err';
+      f.querySelector('button[type=submit]').disabled = false;
+    }, function () { msg.textContent = t('netError'); msg.className = 'nick-msg err'; f.querySelector('button[type=submit]').disabled = false; });
+  }
   function setUser(u, ev) {
     var was = state.user;
     state.user = u;
@@ -692,6 +746,7 @@
     if (!u) { state.owned = {}; state.dex = {}; state.cards = []; state.game = null; updateNavCount(); }
     if (state.page === 'collection') refreshCollection();
     renderHomeApp();
+    if ((u && u.email) !== (was && was.email)) loadNick(u);
     // 刚登录且有待激活的卡：自动激活
     if (u && !was && getPending()) activateCode(getPending());
     if (u && !was && state.api.setLang) state.api.setLang(state.lang);
@@ -2172,6 +2227,8 @@
       $('#fb-thanks').hidden = false;
     });
     $('#auth-form').addEventListener('submit', submitAuth);
+    $('#col-nick').addEventListener('click', onNickClick);
+    $('#col-nick').addEventListener('submit', onNickSubmit);
     // 忘记密码
     function fmsg(id, text, ok) { var m = $(id); m.hidden = !text; m.textContent = text || ''; m.classList.toggle('ok', !!ok); }
     $('#auth-forgot').addEventListener('click', function () {
@@ -2289,7 +2346,7 @@
       var openBakeryHash = function () { var bk = /^#bakery(?:=([A-Za-z0-9]{4,12}))?$/.exec(location.hash); if (bk && window.Bakery) window.Bakery.open(bk[1] ? { friend: bk[1] } : null); };
       setTimeout(openBakeryHash, 0); window.addEventListener('hashchange', openBakeryHash);
       setTimeout(openGameHash, 0); window.addEventListener('hashchange', openGameHash);
-      renderHomeApp();
+      renderHomeApp(); loadNick(u);
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店
       if (paidSession || location.hash === '#shop') whenStore(function (S) { if (paidSession) S.handlePaid(paidSession); else S.open(); });

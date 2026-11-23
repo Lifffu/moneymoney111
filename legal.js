@@ -13,7 +13,7 @@
     email: 'contact@budoudou.ca',
     site: 'budoudou.ca'
   };
-  var UPDATED = { fr: '20 novembre 2026', en: 'November 20, 2026', zh: '2026 年 11 月 20 日' };
+  var UPDATED = { fr: '23 novembre 2026', en: 'November 23, 2026', zh: '2026 年 11 月 23 日' };
   var S = SELLER, mail = '<a href="mailto:' + S.email + '">' + S.email + '</a>';
 
   var privacy = {
@@ -26,17 +26,21 @@
       '<li><b>Conversations IA et lettres :</b> les messages que tu écris à tes Budoudou, leurs réponses, un court résumé « mémoire » et les lettres mensuelles.</li>' +
       '<li><b>Commandes :</b> nom, courriel, téléphone, adresse de livraison, produits achetés et la note facultative (ton résultat au test).</li>' +
       '<li><b>Paiement :</b> traité par Stripe. Nous ne voyons jamais ton numéro de carte; nous recevons seulement la confirmation du paiement.</li>' +
-      '<li><b>Notifications :</b> si tu les actives, un identifiant technique d’abonnement pour ton appareil.</li>' +
+      '<li><b>Profil de joueur :</b> ton pseudo (choisi à l’inscription, modifiable), tes scores aux mini-jeux, ta pâtisserie (desserts au four, visites, coups de main et gourmandises), ton code ami et ta liste d’ami·e·s.</li>' +
+      '<li><b>Notifications :</b> si tu les actives, un identifiant technique d’abonnement pour ton appareil et ta langue. Elles servent à te dire qu’un Budoudou pense à toi, qu’une lettre est arrivée, qu’un dessert est prêt ou que quelqu’un est passé goûter. Tu peux les couper à tout moment dans les réglages de ton téléphone ou navigateur.</li>' +
+      '<li><b>Journal anti-abus :</b> l’heure de chaque message envoyé aux Budoudou, pour limiter les abus; effacé après 3 jours.</li>' +
       '<li><b>Test de personnalité :</b> tes réponses restent dans ton navigateur. Si tu cliques « c’est moi / pas vraiment », nous recevons ce vote de façon anonyme.</li>' +
       '</ul><p>Nous n’utilisons pas de témoins (cookies) publicitaires ni d’outils de pistage. Le site garde quelques réglages dans ton navigateur (langue, panier, dernier résultat).</p>' +
       '<h2>Pourquoi</h2><ul><li>Faire fonctionner ton compte, ta collection et les fonctions de jeu.</li><li>Générer les réponses de tes Budoudou (conversations IA).</li><li>Traiter, expédier et assurer le service après-vente de tes commandes.</li><li>Respecter nos obligations légales et fiscales.</li></ul>' +
       '<p>Nous ne vendons pas tes renseignements et ne les utilisons pas pour de la publicité.</p>' +
+      '<h2>Ce que les autres joueurs voient</h2><p>Ton pseudo, ton meilleur score de la semaine (classement) et ta pâtisserie : les desserts au four, le Budoudou qui garde la boutique et, dans son journal, qui est passé goûter ou aider. Les autres ne voient jamais ton courriel, tes conversations, tes commandes ni ta collection. Il n’y a pas de messagerie entre joueurs. Choisis un pseudo qui ne révèle pas ton nom complet ni ton adresse.</p>' +
       '<h2>Avec qui nous les partageons</h2><p>Seulement avec les fournisseurs nécessaires au service :</p><ul>' +
       '<li><b>Supabase</b> : base de données et comptes.</li><li><b>Cloudflare</b> : hébergement du site.</li><li><b>Stripe</b> : paiements.</li>' +
       '<li><b>Anthropic</b> : génère les réponses des conversations IA. Seuls les messages de la conversation et le court résumé « mémoire » lui sont envoyés, sans ton courriel. Selon ses conditions, ces données ne servent pas à entraîner ses modèles.</li>' +
-      '<li><b>Postes Canada</b> ou un autre transporteur : livraison (nom, adresse, téléphone).</li><li><b>Google Fonts</b> : polices de caractères (ton navigateur contacte Google).</li></ul>' +
-      '<p>Certains de ces fournisseurs conservent les données hors du Québec, notamment aux États-Unis. Nous les choisissons pour leurs protections de sécurité et ne leur transmettons que le nécessaire.</p>' +
-      '<h2>Combien de temps</h2><ul><li>Compte, collection, conversations et lettres : tant que ton compte existe.</li><li>Commandes : 6 ans, comme l’exigent les lois fiscales.</li></ul>' +
+      '<li><b>Postes Canada</b> ou un autre transporteur : livraison (nom, adresse, téléphone).</li><li><b>Google Fonts</b> : polices de caractères (ton navigateur contacte Google).</li>' +
+      '<li><b>Service de notification de ton appareil</b> (Apple, Google ou Mozilla) : achemine les notifications; leur contenu est chiffré.</li></ul>' +
+      '<p>Certains de ces fournisseurs conservent les données hors du Québec, notamment aux États-Unis. Avant de leur communiquer des renseignements, nous avons fait une évaluation des facteurs relatifs à la vie privée, comme l’exige la loi. Nous les choisissons pour leurs protections de sécurité et ne leur transmettons que le nécessaire.</p>' +
+      '<h2>Combien de temps</h2><ul><li>Compte, collection, pseudo, jeux, pâtisserie, conversations et lettres : tant que ton compte existe.</li><li>Abonnements aux notifications : jusqu’à ce que tu les désactives.</li><li>Journal anti-abus : 3 jours.</li><li>Commandes : 6 ans, comme l’exigent les lois fiscales.</li></ul>' +
       '<h2>Tes droits</h2><p>Tu peux demander l’accès à tes renseignements, leur correction, leur suppression ou une copie, et retirer ton consentement. <b>Tu peux supprimer ton compte toi-même</b> : « Ma collection » → « Supprimer mon compte ». Pour toute autre demande : ' + mail + '. Nous répondons dans les 30 jours.</p>' +
       '<p>Tu peux aussi porter plainte auprès de la Commission d’accès à l’information du Québec.</p>' +
       '<h2>Enfants</h2><p>Les moins de 14 ans ont besoin du consentement d’un parent pour créer un compte et utiliser les conversations IA.</p>' +
@@ -51,17 +55,21 @@
       '<li><b>AI chats and letters:</b> the messages you write to your Budoudous, their replies, a short “memory” summary and the monthly letters.</li>' +
       '<li><b>Orders:</b> name, email, phone, shipping address, items bought and the optional note (your quiz result).</li>' +
       '<li><b>Payment:</b> handled by Stripe. We never see your card number; we only receive confirmation of payment.</li>' +
-      '<li><b>Notifications:</b> if you turn them on, a technical subscription ID for your device.</li>' +
+      '<li><b>Player profile:</b> your nickname (chosen at sign-up, can be changed), your mini-game scores, your bakery (desserts in the oven, visits, helping hands and sneaky bites), your friend code and your friends list.</li>' +
+      '<li><b>Notifications:</b> if you turn them on, a technical subscription ID for your device and your language. They tell you a Budoudou is thinking of you, a letter arrived, a dessert is ready or someone came by for a bite. You can turn them off anytime in your phone or browser settings.</li>' +
+      '<li><b>Anti-abuse log:</b> the time of each message sent to your Budoudous, to limit abuse; deleted after 3 days.</li>' +
       '<li><b>Personality quiz:</b> your answers stay in your browser. If you vote “that’s me / not really”, we receive that vote anonymously.</li>' +
       '</ul><p>We don’t use advertising cookies or trackers. The site keeps a few settings in your browser (language, cart, last result).</p>' +
       '<h2>Why</h2><ul><li>To run your account, collection and game features.</li><li>To generate your Budoudous’ replies (AI chat).</li><li>To process, ship and support your orders.</li><li>To meet our legal and tax obligations.</li></ul>' +
       '<p>We don’t sell your information or use it for advertising.</p>' +
+      '<h2>What other players see</h2><p>Your nickname, your best score of the week (leaderboard) and your bakery: the desserts in the oven, the Budoudou guarding the shop and, in its log, who came by for a bite or to help. Others never see your email, chats, orders or collection. There is no messaging between players. Pick a nickname that doesn’t reveal your full name or address.</p>' +
       '<h2>Who we share it with</h2><p>Only the providers needed to run the service:</p><ul>' +
       '<li><b>Supabase</b>: database and accounts.</li><li><b>Cloudflare</b>: website hosting.</li><li><b>Stripe</b>: payments.</li>' +
       '<li><b>Anthropic</b>: generates AI chat replies. Only the conversation messages and the short “memory” summary are sent, not your email. Under its terms, this data isn’t used to train its models.</li>' +
-      '<li><b>Canada Post</b> or another carrier: delivery (name, address, phone).</li><li><b>Google Fonts</b>: fonts (your browser contacts Google).</li></ul>' +
-      '<p>Some of these providers store data outside Québec, including in the United States. We pick them for their security safeguards and only share what’s needed.</p>' +
-      '<h2>How long</h2><ul><li>Account, collection, chats and letters: as long as your account exists.</li><li>Orders: 6 years, as tax laws require.</li></ul>' +
+      '<li><b>Canada Post</b> or another carrier: delivery (name, address, phone).</li><li><b>Google Fonts</b>: fonts (your browser contacts Google).</li>' +
+      '<li><b>Your device’s notification service</b> (Apple, Google or Mozilla): delivers notifications; their content is encrypted.</li></ul>' +
+      '<p>Some of these providers store data outside Québec, including in the United States. Before sharing information with them, we carried out a privacy impact assessment, as the law requires. We pick them for their security safeguards and only share what’s needed.</p>' +
+      '<h2>How long</h2><ul><li>Account, collection, nickname, games, bakery, chats and letters: as long as your account exists.</li><li>Notification subscriptions: until you turn them off.</li><li>Anti-abuse log: 3 days.</li><li>Orders: 6 years, as tax laws require.</li></ul>' +
       '<h2>Your rights</h2><p>You can ask to access, correct, delete or get a copy of your information, and withdraw your consent. <b>You can delete your account yourself</b>: “My collection” → “Delete account”. For anything else: ' + mail + '. We reply within 30 days.</p>' +
       '<p>You can also file a complaint with the Commission d’accès à l’information du Québec.</p>' +
       '<h2>Children</h2><p>Children under 14 need a parent’s consent to create an account and use AI chat.</p>' +
@@ -76,17 +84,21 @@
       '<li><b>AI 聊天和来信：</b>你写给布兜兜的话、它们的回复、一段简短的“记忆”摘要，以及每月来信。</li>' +
       '<li><b>订单：</b>姓名、邮箱、电话、收货地址、买了什么，以及你选填的备注（测试结果）。</li>' +
       '<li><b>付款：</b>由 Stripe 处理。我们看不到你的卡号，只会收到“已付款”的确认。</li>' +
-      '<li><b>通知：</b>如果你打开通知，会保存你这台设备的订阅编号。</li>' +
+      '<li><b>玩家资料：</b>你的昵称（注册时取，可以改）、小游戏分数、你的甜品铺（在烤的甜点、串门、帮忙和偷吃记录）、好友码和好友列表。</li>' +
+      '<li><b>通知：</b>如果你打开通知，会保存你这台设备的订阅编号和你用的语言。通知用来告诉你：布兜兜想你了、来信了、甜点烤好了、有人来偷吃了。随时可以在手机或浏览器设置里关掉。</li>' +
+      '<li><b>防滥用记录：</b>你给布兜兜发每句话的时间，用来防止有人刷聊天；3 天后自动删除。</li>' +
       '<li><b>性格测试：</b>你的答案只存在你自己的浏览器里。如果你点了“准 / 不太准”，我们只匿名收到这一票。</li>' +
       '</ul><p>我们不用广告 Cookie，也不用追踪工具。网站只在你的浏览器里记几样设置（语言、购物车、上次的测试结果）。</p>' +
       '<h2>为什么收集</h2><ul><li>让你的账号、图鉴和游戏功能正常运行。</li><li>生成布兜兜的回复（AI 聊天）。</li><li>处理、寄送你的订单，提供售后。</li><li>履行法律和税务上的义务。</li></ul>' +
       '<p>我们不卖你的信息，也不拿它做广告。</p>' +
+      '<h2>其他玩家能看到什么</h2><p>你的昵称、你本周的最高分（排行榜），还有你的甜品铺：在烤的甜点、看店的布兜兜，以及店里的记录（谁来偷吃、谁来帮忙）。其他人看不到你的邮箱、聊天、订单和图鉴。玩家之间不能互发消息。昵称请不要用全名或住址。</p>' +
       '<h2>和谁分享</h2><p>只和提供服务必需的服务商：</p><ul>' +
       '<li><b>Supabase</b>：数据库和账号。</li><li><b>Cloudflare</b>：网站托管。</li><li><b>Stripe</b>：付款。</li>' +
       '<li><b>Anthropic</b>：生成 AI 聊天的回复。只会发送聊天内容和简短的“记忆”摘要，不会发送你的邮箱。按照它的条款，这些数据不会用来训练模型。</li>' +
-      '<li><b>加拿大邮政</b>或其他快递：寄货（姓名、地址、电话）。</li><li><b>Google Fonts</b>：网页字体（你的浏览器会连接 Google）。</li></ul>' +
-      '<p>部分服务商会把数据存在魁北克以外，包括美国。我们按安全保障来挑选服务商，只给它们必需的信息。</p>' +
-      '<h2>保存多久</h2><ul><li>账号、图鉴、聊天和来信：账号还在就一直保存。</li><li>订单：按税法要求保存 6 年。</li></ul>' +
+      '<li><b>加拿大邮政</b>或其他快递：寄货（姓名、地址、电话）。</li><li><b>Google Fonts</b>：网页字体（你的浏览器会连接 Google）。</li>' +
+      '<li><b>你设备的通知服务</b>（Apple、Google 或 Mozilla）：负责把通知送到你手机上，通知内容是加密的。</li></ul>' +
+      '<p>部分服务商会把数据存在魁北克以外，包括美国。按照法律要求，我们在把信息交给它们之前做过隐私影响评估。我们按安全保障来挑选服务商，只给它们必需的信息。</p>' +
+      '<h2>保存多久</h2><ul><li>账号、图鉴、昵称、游戏、甜品铺、聊天和来信：账号还在就一直保存。</li><li>通知订阅：直到你关掉通知。</li><li>防滥用记录：3 天。</li><li>订单：按税法要求保存 6 年。</li></ul>' +
       '<h2>你的权利</h2><p>你可以要求查看、更正、删除或导出你的信息，也可以撤回同意。<b>你可以自己删除账号</b>：“我的图鉴”→“删除账号”。其他要求请写信到 ' + mail + '，我们会在 30 天内回复。</p>' +
       '<p>你也可以向魁北克信息查阅委员会（Commission d’accès à l’information du Québec）投诉。</p>' +
       '<h2>儿童</h2><p>14 岁以下需要家长同意才能注册账号和使用 AI 聊天。</p>' +
