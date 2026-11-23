@@ -710,7 +710,26 @@
   var AVATAR_KEY = 'bdd_avatar';
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
-  function avatarId() { var a = lsGet(AVATAR_KEY); return a && (DOLLS[a] || SECRETS[a]) ? a : null; }
+  // 头像：服务器上的设置优先（换手机也在）；'upload' = 自己的照片，'doll:x' = 选的布兜兜，没设 = 自动
+  function avatarId() {
+    var a = state.avatar && state.avatar.indexOf('doll:') === 0 ? state.avatar.slice(5) : (state.avatar ? null : lsGet(AVATAR_KEY));
+    return a && (DOLLS[a] || SECRETS[a]) ? a : null;
+  }
+  function loadAvatarPhoto() {
+    if (state.avatar !== 'upload' || !state.api.downloadAvatar) return;
+    state.api.downloadAvatar().then(function (blob) {
+      if (!blob) return;
+      if (state.avatarUrl) URL.revokeObjectURL(state.avatarUrl);
+      state.avatarUrl = URL.createObjectURL(blob); renderHeadAvatar(); if (state.page === 'profile') renderProfile();
+    }, function () { /* ignore */ });
+  }
+  function saveAvatar(v) {
+    var prev = state.avatar; state.avatar = v;
+    if (v && v.indexOf('doll:') === 0) lsSet(AVATAR_KEY, v.slice(5)); else lsSet(AVATAR_KEY, null);
+    renderHeadAvatar(); if (state.page === 'profile') renderProfile();
+    if (!state.api.setAvatar) return Promise.resolve();
+    return state.api.setAvatar(v).then(function (r) { if (!r || r.status !== 'ok') { state.avatar = prev; renderHeadAvatar(); } }, function () { /* 没跑 upgrade-16：只记在这台设备 */ });
+  }
   // 默认头像：手画的布兜兜小脸（还没收集到任何一只的时候用）
   var AVA_DEFAULT = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="17" cy="17" r="9" fill="#f6d9b8" stroke="#7a4b2a" stroke-width="2.5"/><circle cx="47" cy="17" r="9" fill="#f6d9b8" stroke="#7a4b2a" stroke-width="2.5"/>' +
     '<circle cx="17" cy="17" r="4" fill="#ffc2d4"/><circle cx="47" cy="17" r="4" fill="#ffc2d4"/><ellipse cx="32" cy="36" rx="22" ry="20" fill="#f6d9b8" stroke="#7a4b2a" stroke-width="2.5"/>' +
@@ -722,6 +741,7 @@
     return null;
   }
   function avatarImg(cls) {
+    if (state.avatar === 'upload' && state.avatarUrl) return '<img class="' + cls + ' pf-photo" src="' + state.avatarUrl + '" alt="">';
     var a = avatarId() || firstOwned();
     if (a) return '<img class="' + cls + '" src="images/cutouts-realistic/' + a + '.webp" alt="">';
     return '<span class="' + cls + ' pf-def">' + AVA_DEFAULT + '</span>';
@@ -853,7 +873,11 @@
   function pickAvatar() {
     var dex = state.dex || state.owned || {}, ids = Object.keys(DOLLS).concat(Object.keys(SECRETS));
     var cur = avatarId();
-    var html = '<h3 class="pf-pick-t">' + esc(t('pfAvatar')) + '</h3><p class="pf-muted">' + esc(t('pfAvatarHint')) + '</p><div class="pf-avas">' +
+    var html = '<h3 class="pf-pick-t">' + esc(t('pfAvatar')) + '</h3>' +
+      '<label class="pf-up"><input type="file" accept="image/*" id="pf-file" hidden><span class="btn btn-buy">📷 ' + esc(t('pfUpload')) + '</span></label>' +
+      '<p class="pf-muted pf-upnote">🔒 ' + esc(t('pfUploadNote')) + '</p>' +
+      (state.avatar === 'upload' && state.avatarUrl ? '<div class="pf-avas"><button type="button" class="pf-avc on" data-ava="upload"><img class="pf-photo" src="' + state.avatarUrl + '" alt=""></button></div>' : '') +
+      '<p class="pf-muted">' + esc(t('pfAvatarHint')) + '</p><div class="pf-avas">' +
       '<button type="button" class="pf-avc' + (cur ? '' : ' on') + '" data-ava="" title="auto"><span class="pf-def">' + AVA_DEFAULT + '</span></button>' +
       ids.map(function (id) {
         var ok = !!dex[id];
@@ -864,21 +888,77 @@
     var ov = overlay('pf-ava-ov', html);
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-ava]'); if (!b) return;
-      lsSet(AVATAR_KEY, b.getAttribute('data-ava') || null);
-      ov.remove(); renderProfile(); renderHeadAvatar();
+      var v = b.getAttribute('data-ava');
+      ov.remove();
+      saveAvatar(v === 'upload' ? 'upload' : v ? 'doll:' + v : null);
     });
+    ov.querySelector('#pf-file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      ov.remove(); cropAvatar(f);
+    });
+  }
+  // 裁剪：拖动挪位置，滑块放大，存成 256×256 的 jpg（大约 20~40 KB）
+  function cropAvatar(file) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onerror = function () { URL.revokeObjectURL(url); toast(t('pfUploadBad')); };
+    im.onload = function () {
+      var V = 260, zoom = 1, ox = 0, oy = 0, base = V / Math.min(im.naturalWidth, im.naturalHeight);
+      var ov = overlay('pf-crop-ov', '<h3 class="pf-pick-t">' + esc(t('pfCropTitle')) + '</h3><p class="pf-muted">' + esc(t('pfCropHint')) + '</p>' +
+        '<div class="pf-crop"><canvas width="' + V * 2 + '" height="' + V * 2 + '"></canvas><i class="pf-ring"></i></div>' +
+        '<input class="pf-zoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="zoom">' +
+        '<p class="pf-crop-msg" aria-live="polite"></p><div class="pf-crop-btns"><button class="btn" type="button" data-ov-close>' + esc(t('nickCancel')) + '</button><button class="btn btn-buy" type="button" data-crop="save">' + esc(t('nickSave')) + '</button></div>');
+      var cv = ov.querySelector('canvas'), c = cv.getContext('2d');
+      function clampOff() {
+        var s = base * zoom, w = im.naturalWidth * s, h = im.naturalHeight * s;
+        ox = Math.min((w - V) / 2, Math.max(-(w - V) / 2, ox)); oy = Math.min((h - V) / 2, Math.max(-(h - V) / 2, oy));
+      }
+      function draw(ctx, size) {
+        var k = size / V, s = base * zoom * k, w = im.naturalWidth * s, h = im.naturalHeight * s;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(im, (size - w) / 2 + ox * k, (size - h) / 2 + oy * k, w, h);
+      }
+      function redraw() { clampOff(); draw(c, V * 2); }
+      redraw();
+      var drag = null;
+      cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, ox: ox, oy: oy }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', function (e) { if (!drag) return; var r = cv.getBoundingClientRect(), k = V / r.width; ox = drag.ox + (e.clientX - drag.x) * k; oy = drag.oy + (e.clientY - drag.y) * k; redraw(); });
+      cv.addEventListener('pointerup', function () { drag = null; });
+      ov.querySelector('.pf-zoom').addEventListener('input', function (e) { zoom = Number(e.target.value); redraw(); });
+      ov.onClose = function () { URL.revokeObjectURL(url); };
+      ov.querySelector('[data-crop=save]').addEventListener('click', function (e) {
+        var btn = e.target; btn.disabled = true;
+        var out = document.createElement('canvas'); out.width = out.height = 256; draw(out.getContext('2d'), 256);
+        out.toBlob(function (blob) {
+          if (!blob || !state.api.uploadAvatar) { btn.disabled = false; return; }
+          state.api.uploadAvatar(blob).then(function () {
+            if (state.avatarUrl) URL.revokeObjectURL(state.avatarUrl);
+            state.avatarUrl = URL.createObjectURL(blob);
+            ov.remove(); URL.revokeObjectURL(url);
+            saveAvatar('upload'); toast(t('pfUploadDone'));
+          }, function (err) {
+            btn.disabled = false;
+            var m = ov.querySelector('.pf-crop-msg'); m.textContent = t('pfUploadFail') + (err && err.message ? '（' + String(err.message).slice(0, 80) + '）' : '');
+          });
+        }, 'image/jpeg', .85);
+      });
+    };
+    im.src = url;
   }
   /* ---------- 昵称：注册时取的名字登录后自动用上；图鉴页可以改名 ---------- */
   var NICK_PENDING = 'bdd_pending_nick';
   function loadNick(u) {
-    state.nick = null; state.nickFallback = null; state.nickReady = false; renderNick();
+    state.nick = null; state.nickFallback = null; state.nickReady = false; state.avatar = null; if (state.avatarUrl) { URL.revokeObjectURL(state.avatarUrl); state.avatarUrl = null; } renderNick();
     if (!u || !state.api || !state.api.myNickname) return;
     var want = (u.user_metadata && u.user_metadata.nickname) || null;
     try { want = want || localStorage.getItem(NICK_PENDING); } catch (e) { /* ignore */ }
     var first = want && state.api.claimNickname ? state.api.claimNickname(want).then(function () { try { localStorage.removeItem(NICK_PENDING); } catch (e) { /* ignore */ } }, function () { /* 没跑 upgrade-15：先不管 */ }) : Promise.resolve();
     first.then(function () { return state.api.myNickname(); }).then(function (r) {
       if (state.user !== u) return;
-      state.nick = (r && r.nickname) || null; state.nickFallback = (r && r.fallback) || ''; state.nickReady = true; renderNick();
+      state.nick = (r && r.nickname) || null; state.nickFallback = (r && r.fallback) || ''; state.nickReady = true;
+      state.avatar = (r && r.avatar) || null;
+      // 以前只记在这台设备上的布兜兜头像：搬到服务器上
+      if (!state.avatar && lsGet(AVATAR_KEY) && r && 'avatar' in r) saveAvatar('doll:' + lsGet(AVATAR_KEY));
+      loadAvatarPhoto(); renderNick();
     }, function () { if (state.user === u) { state.nickReady = true; renderNick(); } });
   }
   function renderNick(editing, slot) {
@@ -2093,7 +2173,7 @@
     var yes = ov.querySelector('[data-del-yes]');
     yes.addEventListener('click', function () {
       yes.disabled = true;
-      state.api.deleteAccount().then(function () {
+      (state.api.removeAvatarFile ? state.api.removeAvatarFile().catch(function () { /* ignore */ }) : Promise.resolve()).then(function () { return state.api.deleteAccount(); }).then(function () {
         ov.close(); toast(t('delDone'));
         try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* ignore */ }
         location.hash = '#home';

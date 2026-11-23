@@ -120,6 +120,26 @@
         return client.rpc('set_nickname', { p_name: name }).then(function (r) { if (r.error) throw r.error; return r.data; });
       },
       claimNickname: function (name) { return client.rpc('claim_nickname', { p_name: name }).then(rpcData); },
+      // ---------- 头像：自己的照片存在私有的 avatars 桶里，只有本人能看 ----------
+      setAvatar: function (v) { return client.rpc('set_avatar', { p_avatar: v }).then(rpcData); },
+      uploadAvatar: function (blob) {
+        return client.auth.getUser().then(function (r) {
+          var uid = r.data && r.data.user && r.data.user.id; if (!uid) throw new Error('not_signed_in');
+          return client.storage.from('avatars').upload(uid + '/avatar.jpg', blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '60' });
+        }).then(function (r) { if (r.error) throw r.error; return true; });
+      },
+      downloadAvatar: function () {
+        return client.auth.getUser().then(function (r) {
+          var uid = r.data && r.data.user && r.data.user.id; if (!uid) return null;
+          return client.storage.from('avatars').download(uid + '/avatar.jpg').then(function (x) { return x.error ? null : x.data; });
+        });
+      },
+      removeAvatarFile: function () {
+        return client.auth.getUser().then(function (r) {
+          var uid = r.data && r.data.user && r.data.user.id; if (!uid) return;
+          return client.storage.from('avatars').remove([uid + '/avatar.jpg']);
+        });
+      },
       myNickname: function () { return client.rpc('my_nickname').then(function (r) { if (r.error) throw r.error; return r.data; }); },
       eventClaim: function (ev) {
         return client.rpc('event_claim', { p_event: ev }).then(function (r) { if (r.error) throw r.error; return r.data; });
@@ -469,10 +489,30 @@
         function tryOne() { var n = i === 1 ? name : name.slice(0, 14) + ' ' + i; return self.setNickname(n).then(function (r) { if (r.status === 'taken' && ++i <= 9) return tryOne(); return r; }); }
         return tryOne();
       },
+      setAvatar: function (v) {
+        var db = load(); if (!db.session) return fail('not_signed_in');
+        if (v && v !== 'upload') {
+          var id = String(v).replace(/^doll:/, ''), mine = Object.keys(db.cards || {}).some(function (k) { return db.cards[k].by === db.session && db.cards[k].doll === id; });
+          if (!mine) return Promise.resolve({ status: 'not_owned' });
+        }
+        wallet(db).avatar = v || null; save(db); return Promise.resolve({ status: 'ok', avatar: v || null });
+      },
+      uploadAvatar: function (blob) {
+        return new Promise(function (res, rej) {
+          var fr = new FileReader();
+          fr.onload = function () { var db = load(); if (!db.session) return rej(new Error('not_signed_in')); wallet(db).avatar_img = fr.result; save(db); res(true); };
+          fr.onerror = rej; fr.readAsDataURL(blob);
+        });
+      },
+      downloadAvatar: function () {
+        var db = load(), w = db.session && wallet(db);
+        return w && w.avatar_img ? fetch(w.avatar_img).then(function (r) { return r.blob(); }) : Promise.resolve(null);
+      },
+      removeAvatarFile: function () { var db = load(); if (db.session) { delete wallet(db).avatar_img; save(db); } return Promise.resolve(); },
       myNickname: function () {
         var db = load(); if (!db.session) return Promise.resolve(null);
         var h = 0, e = db.session; for (var i = 0; i < e.length; i++) h = (h * 31 + e.charCodeAt(i)) | 0;
-        return Promise.resolve({ nickname: wallet(db).nickname || null, fallback: 'Budoudou #' + ('000' + Math.abs(h).toString(16).toUpperCase()).slice(-4) });
+        return Promise.resolve({ nickname: wallet(db).nickname || null, avatar: wallet(db).avatar || null, fallback: 'Budoudou #' + ('000' + Math.abs(h).toString(16).toUpperCase()).slice(-4) });
       },
       eventClaim: function (ev) {
         var db = load(), me = db.session; if (!me) return fail('not_signed_in');

@@ -26,14 +26,14 @@
       '<li><b>Conversations IA et lettres :</b> les messages que tu écris à tes Budoudou, leurs réponses, un court résumé « mémoire » et les lettres mensuelles.</li>' +
       '<li><b>Commandes :</b> nom, courriel, téléphone, adresse de livraison, produits achetés et la note facultative (ton résultat au test).</li>' +
       '<li><b>Paiement :</b> traité par Stripe. Nous ne voyons jamais ton numéro de carte; nous recevons seulement la confirmation du paiement.</li>' +
-      '<li><b>Profil de joueur :</b> ton pseudo (choisi à l’inscription, modifiable), tes scores aux mini-jeux, ta pâtisserie (desserts au four, visites, coups de main et gourmandises), ton code ami et ta liste d’ami·e·s.</li>' +
+      '<li><b>Profil de joueur :</b> ton pseudo (choisi à l’inscription, modifiable), ton avatar (un Budoudou ou une photo que tu téléverses; la photo est privée, toi seul·e la vois), tes scores aux mini-jeux, ta pâtisserie (desserts au four, visites, coups de main et gourmandises), ton code ami et ta liste d’ami·e·s.</li>' +
       '<li><b>Notifications :</b> si tu les actives, un identifiant technique d’abonnement pour ton appareil et ta langue. Elles servent à te dire qu’un Budoudou pense à toi, qu’une lettre est arrivée, qu’un dessert est prêt ou que quelqu’un est passé goûter. Tu peux les couper à tout moment dans les réglages de ton téléphone ou navigateur.</li>' +
       '<li><b>Journal anti-abus :</b> l’heure de chaque message envoyé aux Budoudou, pour limiter les abus; effacé après 3 jours.</li>' +
       '<li><b>Test de personnalité :</b> tes réponses restent dans ton navigateur. Si tu cliques « c’est moi / pas vraiment », nous recevons ce vote de façon anonyme.</li>' +
       '</ul><p>Nous n’utilisons pas de témoins (cookies) publicitaires ni d’outils de pistage. Le site garde quelques réglages dans ton navigateur (langue, panier, dernier résultat).</p>' +
       '<h2>Pourquoi</h2><ul><li>Faire fonctionner ton compte, ta collection et les fonctions de jeu.</li><li>Générer les réponses de tes Budoudou (conversations IA).</li><li>Traiter, expédier et assurer le service après-vente de tes commandes.</li><li>Respecter nos obligations légales et fiscales.</li></ul>' +
       '<p>Nous ne vendons pas tes renseignements et ne les utilisons pas pour de la publicité.</p>' +
-      '<h2>Ce que les autres joueurs voient</h2><p>Ton pseudo, ton meilleur score de la semaine (classement) et ta pâtisserie : les desserts au four, le Budoudou qui garde la boutique et, dans son journal, qui est passé goûter ou aider. Les autres ne voient jamais ton courriel, tes conversations, tes commandes ni ta collection. Il n’y a pas de messagerie entre joueurs. Choisis un pseudo qui ne révèle pas ton nom complet ni ton adresse.</p>' +
+      '<h2>Ce que les autres joueurs voient</h2><p>Ton pseudo, ton meilleur score de la semaine (classement) et ta pâtisserie : les desserts au four, le Budoudou qui garde la boutique et, dans son journal, qui est passé goûter ou aider. Les autres ne voient jamais ton courriel, ta photo d’avatar, tes conversations, tes commandes ni ta collection. Il n’y a pas de messagerie entre joueurs. Choisis un pseudo qui ne révèle pas ton nom complet ni ton adresse.</p>' +
       '<h2>Avec qui nous les partageons</h2><p>Seulement avec les fournisseurs nécessaires au service :</p><ul>' +
       '<li><b>Supabase</b> : base de données et comptes.</li><li><b>Cloudflare</b> : hébergement du site.</li><li><b>Stripe</b> : paiements.</li>' +
       '<li><b>Anthropic</b> : génère les réponses des conversations IA. Seuls les messages de la conversation et le court résumé « mémoire » lui sont envoyés, sans ton courriel. Selon ses conditions, ces données ne servent pas à entraîner ses modèles.</li>' +
@@ -55,14 +55,14 @@
       '<li><b>AI chats and letters:</b> the messages you write to your Budoudous, their replies, a short “memory” summary and the monthly letters.</li>' +
       '<li><b>Orders:</b> name, email, phone, shipping address, items bought and the optional note (your quiz result).</li>' +
       '<li><b>Payment:</b> handled by Stripe. We never see your card number; we only receive confirmation of payment.</li>' +
-      '<li><b>Player profile:</b> your nickname (chosen at sign-up, can be changed), your mini-game scores, your bakery (desserts in the oven, visits, helping hands and sneaky bites), your friend code and your friends list.</li>' +
+      '<li><b>Player profile:</b> your nickname (chosen at sign-up, can be changed), your avatar (a Budoudou or a photo you upload; the photo is private, only you can see it), your mini-game scores, your bakery (desserts in the oven, visits, helping hands and sneaky bites), your friend code and your friends list.</li>' +
       '<li><b>Notifications:</b> if you turn them on, a technical subscription ID for your device and your language. They tell you a Budoudou is thinking of you, a letter arrived, a dessert is ready or someone came by for a bite. You can turn them off anytime in your phone or browser settings.</li>' +
       '<li><b>Anti-abuse log:</b> the time of each message sent to your Budoudous, to limit abuse; deleted after 3 days.</li>' +
       '<li><b>Personality quiz:</b> your answers stay in your browser. If you vote “that’s me / not really”, we receive that vote anonymously.</li>' +
       '</ul><p>We don’t use advertising cookies or trackers. The site keeps a few settings in your browser (language, cart, last result).</p>' +
       '<h2>Why</h2><ul><li>To run your account, collection and game features.</li><li>To generate your Budoudous’ replies (AI chat).</li><li>To process, ship and support your orders.</li><li>To meet our legal and tax obligations.</li></ul>' +
       '<p>We don’t sell your information or use it for advertising.</p>' +
-      '<h2>What other players see</h2><p>Your nickname, your best score of the week (leaderboard) and your bakery: the desserts in the oven, the Budoudou guarding the shop and, in its log, who came by for a bite or to help. Others never see your email, chats, orders or collection. There is no messaging between players. Pick a nickname that doesn’t reveal your full name or address.</p>' +
+      '<h2>What other players see</h2><p>Your nickname, your best score of the week (leaderboard) and your bakery: the desserts in the oven, the Budoudou guarding the shop and, in its log, who came by for a bite or to help. Others never see your email, avatar photo, chats, orders or collection. There is no messaging between players. Pick a nickname that doesn’t reveal your full name or address.</p>' +
       '<h2>Who we share it with</h2><p>Only the providers needed to run the service:</p><ul>' +
       '<li><b>Supabase</b>: database and accounts.</li><li><b>Cloudflare</b>: website hosting.</li><li><b>Stripe</b>: payments.</li>' +
       '<li><b>Anthropic</b>: generates AI chat replies. Only the conversation messages and the short “memory” summary are sent, not your email. Under its terms, this data isn’t used to train its models.</li>' +
@@ -84,14 +84,14 @@
       '<li><b>AI 聊天和来信：</b>你写给布兜兜的话、它们的回复、一段简短的“记忆”摘要，以及每月来信。</li>' +
       '<li><b>订单：</b>姓名、邮箱、电话、收货地址、买了什么，以及你选填的备注（测试结果）。</li>' +
       '<li><b>付款：</b>由 Stripe 处理。我们看不到你的卡号，只会收到“已付款”的确认。</li>' +
-      '<li><b>玩家资料：</b>你的昵称（注册时取，可以改）、小游戏分数、你的甜品铺（在烤的甜点、串门、帮忙和偷吃记录）、好友码和好友列表。</li>' +
+      '<li><b>玩家资料：</b>你的昵称（注册时取，可以改）、头像（一只布兜兜，或你上传的照片；照片是私有的，只有你自己看得到）、小游戏分数、你的甜品铺（在烤的甜点、串门、帮忙和偷吃记录）、好友码和好友列表。</li>' +
       '<li><b>通知：</b>如果你打开通知，会保存你这台设备的订阅编号和你用的语言。通知用来告诉你：布兜兜想你了、来信了、甜点烤好了、有人来偷吃了。随时可以在手机或浏览器设置里关掉。</li>' +
       '<li><b>防滥用记录：</b>你给布兜兜发每句话的时间，用来防止有人刷聊天；3 天后自动删除。</li>' +
       '<li><b>性格测试：</b>你的答案只存在你自己的浏览器里。如果你点了“准 / 不太准”，我们只匿名收到这一票。</li>' +
       '</ul><p>我们不用广告 Cookie，也不用追踪工具。网站只在你的浏览器里记几样设置（语言、购物车、上次的测试结果）。</p>' +
       '<h2>为什么收集</h2><ul><li>让你的账号、图鉴和游戏功能正常运行。</li><li>生成布兜兜的回复（AI 聊天）。</li><li>处理、寄送你的订单，提供售后。</li><li>履行法律和税务上的义务。</li></ul>' +
       '<p>我们不卖你的信息，也不拿它做广告。</p>' +
-      '<h2>其他玩家能看到什么</h2><p>你的昵称、你本周的最高分（排行榜），还有你的甜品铺：在烤的甜点、看店的布兜兜，以及店里的记录（谁来偷吃、谁来帮忙）。其他人看不到你的邮箱、聊天、订单和图鉴。玩家之间不能互发消息。昵称请不要用全名或住址。</p>' +
+      '<h2>其他玩家能看到什么</h2><p>你的昵称、你本周的最高分（排行榜），还有你的甜品铺：在烤的甜点、看店的布兜兜，以及店里的记录（谁来偷吃、谁来帮忙）。其他人看不到你的邮箱、头像照片、聊天、订单和图鉴。玩家之间不能互发消息。昵称请不要用全名或住址。</p>' +
       '<h2>和谁分享</h2><p>只和提供服务必需的服务商：</p><ul>' +
       '<li><b>Supabase</b>：数据库和账号。</li><li><b>Cloudflare</b>：网站托管。</li><li><b>Stripe</b>：付款。</li>' +
       '<li><b>Anthropic</b>：生成 AI 聊天的回复。只会发送聊天内容和简短的“记忆”摘要，不会发送你的邮箱。按照它的条款，这些数据不会用来训练模型。</li>' +
