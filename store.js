@@ -169,15 +169,14 @@
     if (state.api && state.api.shopOrder) state.api.shopOrder(session).then(function (o) { if (o) { S.paid = o; renderBanner(); } }, function () { /* ignore */ });
   }
 
-  /* ---------- 我的订单（图鉴页） ---------- */
-  function loadOrders() {
-    var box = $('#my-orders'); if (!box) return;
-    if (!state.user || !state.api || !state.api.myOrders) { box.hidden = true; return; }
+  /* ---------- 我的订单（「我的」页面里） ---------- */
+  function loadOrders(sel) {
+    var box = $(sel || '#pf-orders'); if (!box) return;
+    if (!state.user || !state.api || !state.api.myOrders) { box.innerHTML = ''; return; }
     state.api.myOrders().then(function (list) {
       S.orders = list || [];
-      if (!S.orders.length) { box.hidden = true; return; }
-      box.hidden = false;
-      box.innerHTML = '<h3 class="card-title">' + esc(t('stOrders')) + '</h3><ul class="st-orders">' + S.orders.map(function (o) {
+      if (!S.orders.length) { box.innerHTML = '<p class="pf-muted">' + esc(t('stOrdersEmpty')) + '</p><button class="btn btn-buy mini" type="button" data-st-shop>' + esc(t('navBuy')) + '</button>'; return; }
+      box.innerHTML = '<ul class="st-orders">' + S.orders.map(function (o) {
         var items = (o.items || []).map(function (i) { return i.qty + ' × ' + i.name; }).join(', ');
         var when = o.paid_at || o.created_at; try { when = new Date(when).toLocaleDateString(); } catch (e) { /* ignore */ }
         return '<li><b>' + esc(o.order_no) + '</b> <span class="st-status st-' + esc(o.status) + '">' + esc(t('stStatus_' + o.status) || o.status) + '</span>' +
@@ -185,7 +184,7 @@
           (o.tracking ? '<small>' + esc(t('stTrack')) + ' : <a href="https://www.canadapost-postescanada.ca/track-reperage/fr#/search?searchFor=' + encodeURIComponent(o.tracking) + '" rel="noopener">' + esc(o.tracking) + '</a></small>' : '') +
           '</li>';
       }).join('') + '</ul>';
-    }, function () { box.hidden = true; });
+    }, function () { box.innerHTML = ''; });
   }
 
   document.addEventListener('click', function (e) {
@@ -193,6 +192,7 @@
     var q = e.target.closest('[data-st-q]'); if (q) { setQty(q.getAttribute('data-st-q'), Number(q.getAttribute('data-d'))); return; }
     if (e.target.closest('[data-st-pay]')) { checkout(); return; }
     if (e.target.closest('#cart-btn')) { open({ cart: true }); }
+    if (e.target.closest('[data-st-shop]')) { open(); }
   });
   document.addEventListener('change', function (e) {
     if (e.target && e.target.name === 'st-ship') { try { localStorage.setItem(SHIP_KEY, e.target.value); } catch (err) { /* ignore */ } renderCart(); }

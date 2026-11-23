@@ -800,10 +800,10 @@
         '<button type="button" data-pf="go-play"><span>🌳</span>' + esc(t('navPlay')) + '</button>' +
       '</div>' +
       appearanceHTML() +
+      '<section class="pf-sec card"><h3>📦 ' + esc(t('pfOrders')) + '</h3><div id="pf-orders"><p class="pf-muted">…</p></div></section>' +
       '<section class="pf-sec card"><h3>🔔 ' + esc(t('pfNotif')) + '</h3><div id="pf-notif"><p class="pf-muted">…</p></div></section>' +
       '<section class="pf-sec card"><h3>👤 ' + esc(t('pfAccount')) + '</h3><div class="pf-rows">' +
         '<button type="button" class="pf-row" data-pf="password"><span>🔑 ' + esc(t('pfPassword')) + '</span><i>›</i></button>' +
-        '<button type="button" class="pf-row" data-pf="orders"><span>📦 ' + esc(t('pfOrders')) + '</span><i>›</i></button>' +
         '<button type="button" class="pf-row" data-pf="privacy"><span>🔒 ' + esc(t('lgPrivacy')) + '</span><i>›</i></button>' +
         '<button type="button" class="pf-row" data-pf="terms"><span>📄 ' + esc(t('lgTerms')) + '</span><i>›</i></button>' +
         '<a class="pf-row" href="mailto:' + esc(CFG.email || 'contact@budoudou.ca') + '"><span>✉️ ' + esc(t('pfContact')) + '</span><i>›</i></a>' +
@@ -813,6 +813,7 @@
     body.innerHTML = html;
     renderNick();
     renderPfNotif();
+    whenStore(function (S) { S.loadOrders('#pf-orders'); });
     if (state.api.bakeryState) state.api.bakeryState().then(function (s) {
       var el = $('#pf-code'); if (!el || !s || s.status !== 'ok') return;
       el.innerHTML = esc(t('pfFriendCode')) + ' <b>' + esc(s.code) + '</b> <button class="link-btn" type="button" data-pf="copycode" data-code="' + esc(s.code) + '">' + esc(t('pfCopy')) + '</button>';
@@ -859,7 +860,6 @@
       b.disabled = true;
       state.api.resetPassword(state.user.email, siteBase()).then(function () { toast(t('pfPwSent', { email: state.user.email })); }, function (err) { toast(errText(err)); }).then(function () { b.disabled = false; });
     }
-    else if (k === 'orders') { openCollection(); setTimeout(function () { var o = $('#my-orders'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }
     else if (k === 'privacy' || k === 'terms') openLegal(k);
     else if (k === 'signout') { state.api.signOut(); }
     else if (k === 'delete') openDeleteAccount();
@@ -1048,7 +1048,6 @@
     mountAuth('collection');
     show('collection');
     refreshCollection();
-    if (window.Store) window.Store.loadOrders();
   }
   function refreshCollection() {
     $('#demo-banner').hidden = !state.api.demo;
