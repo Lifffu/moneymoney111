@@ -2063,11 +2063,13 @@
         else if (to === 'play') { openPlay(); }
         else if (to === 'buy') { openBuy('box'); }
         else if (to === 'games') { if (window.Games) window.Games.open('merge'); return; }
+        else if (to === 'bakery') { if (window.Bakery) window.Bakery.open(); return; }
         setActiveNav(to);
       });
     });
     // 一点就开玩：顶栏的游戏手柄、首页的游戏卡片
     document.addEventListener('click', function (e) { if (e.target.closest('[data-play-merge]') && window.Games) { closeMenu(); window.Games.open('merge'); } });
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-open-bakery]') && window.Bakery) { closeMenu(); window.Bakery.open(); } });
     $('#tap-close').addEventListener('click', hideTap);
     bindTapDoll();
     $('#sheet-box').addEventListener('click', onSheetClick);
@@ -2219,6 +2221,9 @@
       if (u && location.hash === '#play') openPlay();
       // 朋友分享的挑战链接：直接打开那个小游戏（没登录也能玩，结果页会提示登录记分）
       var openGameHash = function () { var gm = /^#game=(merge|stack|catch)$/.exec(location.hash); if (gm && window.Games) window.Games.open(gm[1]); };
+      // 朋友发来的甜品铺邀请：#bakery=好友码（登录了就直接加好友）
+      var openBakeryHash = function () { var bk = /^#bakery(?:=([A-Za-z0-9]{4,12}))?$/.exec(location.hash); if (bk && window.Bakery) window.Bakery.open(bk[1] ? { friend: bk[1] } : null); };
+      setTimeout(openBakeryHash, 0); window.addEventListener('hashchange', openBakeryHash);
       setTimeout(openGameHash, 0); window.addEventListener('hashchange', openGameHash);
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店

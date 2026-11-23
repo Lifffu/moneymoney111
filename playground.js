@@ -1470,6 +1470,7 @@
   function renderActs() {
     var host = $('#play-acts'); if (!host) return;
     var html = '<button class="play-act hot" type="button" data-act="merge">' + ACT_ICON.games + B.esc(t('gmMerge')) + '</button>' +
+      '<button class="play-act" type="button" data-act="bakery">🧁 ' + B.esc(t('actBakery')) + '</button>' +
       '<button class="play-act" type="button" data-act="games">' + B.esc(t('actMore')) + '</button>';
     if (typeof theaterButton === 'function') html += theaterButton();
     if (typeof eventChip === 'function') html += eventChip();
@@ -1480,6 +1481,7 @@
         var b = e.target.closest('[data-act]'); if (!b) return;
         var k = b.getAttribute('data-act');
         if (k === 'merge' && window.Games) window.Games.open('merge');
+        if (k === 'bakery' && window.Bakery) window.Bakery.open();
         if (k === 'games' && window.Games) window.Games.open();
         if (k === 'theater' && typeof openTheaters === 'function') openTheaters();
         if (k === 'event' && typeof eventTap === 'function') eventTap();

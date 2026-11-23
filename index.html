@@ -47,6 +47,7 @@
       <button class="nav-link nav-collection" id="btn-nav-collection" data-nav="collection"><span data-i18n="navCollection"></span><b class="nav-count" id="nav-count" hidden></b></button>
       <button class="nav-link" data-nav="play" data-i18n="navPlay"></button>
       <button class="nav-link nav-games" data-nav="games"><span data-i18n="navGames"></span></button>
+      <button class="nav-link" data-nav="bakery"><span data-i18n="navBakery"></span></button>
         <button class="nav-link nav-buy" data-nav="buy" data-i18n="navBuy"></button>
       <div class="lang-bar" role="group" aria-label="Language">
         <button class="lang-btn" data-lang="fr">FR</button>
@@ -87,6 +88,11 @@
           <span class="hg-art" aria-hidden="true"><img src="images/cutouts-realistic/duck.webp" alt="" class="hg-b b0"><img src="images/cutouts-realistic/piggy.webp" alt="" class="hg-b b1"><img src="images/cutouts-realistic/fox.webp" alt="" class="hg-b b2"><img src="images/cutouts-realistic/panda.webp" alt="" class="hg-b b3"><img src="images/cutouts-realistic/secret_sheep.webp" alt="" class="hg-b b4"><i class="hg-plus">+</i></span>
           <span class="hg-t"><small data-i18n="hgKicker"></small><b data-i18n="gmMerge"></b><span data-i18n="hgDesc"></span></span>
           <span class="btn btn-buy hg-go" data-i18n="hgGo"></span>
+        </button>
+        <button class="hg-card hg-bk" type="button" data-open-bakery>
+          <span class="hg-art" aria-hidden="true" id="hg-bk-art"></span>
+          <span class="hg-t"><small data-i18n="hbKicker"></small><b data-i18n="navBakery"></b><span data-i18n="hbDesc"></span></span>
+          <span class="btn btn-primary hg-go" data-i18n="hbGo"></span>
         </button>
       </section>
 
@@ -467,5 +473,6 @@
   <script src="play3d.js"></script>
   <script src="playground.js"></script>
   <script src="games.js"></script>
+  <script src="bakery.js"></script>
 </body>
 </html>

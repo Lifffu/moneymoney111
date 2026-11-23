@@ -113,6 +113,16 @@
       eventStatus: function () {
         return client.rpc('event_status').then(function (r) { return r.error ? null : r.data; });
       },
+      // ---------- 布兜兜甜品铺 ----------
+      bakeryState: function () { return client.rpc('bakery_state').then(rpcData); },
+      bakeryBake: function (slot, recipe) { return client.rpc('bakery_bake', { p_slot: slot, p_recipe: recipe }).then(rpcData); },
+      bakeryCollect: function (slot) { return client.rpc('bakery_collect', { p_slot: slot }).then(rpcData); },
+      bakeryNeighbors: function () { return client.rpc('bakery_neighbors').then(rpcData); },
+      bakeryVisit: function (id) { return client.rpc('bakery_visit', { p_target: String(id) }).then(rpcData); },
+      bakerySteal: function (id, slot) { return client.rpc('bakery_steal', { p_target: String(id), p_slot: slot }).then(rpcData); },
+      bakeryHelp: function (id, slot) { return client.rpc('bakery_help', { p_target: String(id), p_slot: slot }).then(rpcData); },
+      bakeryAddFriend: function (code) { return client.rpc('bakery_add_friend', { p_code: code }).then(rpcData); },
+      bakeryRemoveFriend: function (id) { return client.rpc('bakery_remove_friend', { p_target: String(id) }).then(rpcData); },
       // 忘记密码：发重设邮件；点邮件里的链接回到网站后，会收到 PASSWORD_RECOVERY 事件
       resetPassword: function (email, redirectTo) {
         return client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo }).then(function (r) { if (r.error) throw r.error; });
@@ -256,6 +266,55 @@
       rows.forEach(function (r, i) { r.rank = i + 1; });
       return rows;
     }
+    // ---------- 演示：甜品铺（规则和 upgrade-13-bakery.sql 一样；网址加 ?bakefast=1 时一分钟当一秒，方便测试） ----------
+    var BK_SPEED = /[?&]bakefast=1/.test(location.search) ? 60 : 1;
+    var BK_NPC = { 'npc:lulu': ['Lulu', 'piggy', 15], 'npc:xiaoman': ['小满', 'fox', 20], 'npc:theo': ['Théo', 'teddy', 30] };
+    var BK_BOTS = { 'bot:noor': ['Noor', 'panda', 2, 15], 'bot:sam': ['Sam', 'duck', 1, 8], 'bot:ana': ['Ana', 'secret_sheep', 1, 25] };
+    var BK_POOL = ['tart', 'macaron', 'pancake', 'brownie', 'lemon', 'moka', 'eclair', 'roll', 'mochi', 'muffin', 'flan', 'latte'];
+    function bkHash(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); }
+    function bkRecipe(id) { var R = window.BAKERY_RECIPES || {}; return R[id] || null; }
+    function bkStealMax(p) { return Math.max(1, Math.floor(p * .3)); }
+    function bk(db) {
+      var me = db.session; db.bakery = db.bakery || {};
+      var b = db.bakery[me] = db.bakery[me] || { slots: {}, log: [], days: {}, friends: [], touch: {}, code: ('D' + bkHash(me || 'x').toString(36)).slice(0, 6).toUpperCase() };
+      var d = b.days[today()] = b.days[today()] || { pts: 0, steals: 0, helps: 0, npc: [] };
+      return { b: b, d: d };
+    }
+    function bkOwned(db) {
+      var me = db.session, o = {};
+      Object.keys(db.cards || {}).forEach(function (k) { var c = db.cards[k]; if (c.by === me && (!c.state || c.state === 'active')) o[c.doll] = Math.max(o[c.doll] || 0, c.stars || 1); });
+      return o;
+    }
+    function bkGuardOf(o) {
+      var best = { doll: null, name: null, chance: 0 };
+      Object.keys(o).forEach(function (d) { var st = Math.min(3, o[d]), ch = /^secret/.test(d) ? 15 + 10 * st : st === 3 ? 20 : st === 2 ? 15 : 8; if (ch > best.chance) best = { doll: d, name: null, chance: ch }; });
+      return best;
+    }
+    function bkOvens(o) { var ids = Object.keys(o); return 2 + (ids.length >= 5 ? 1 : 0) + (ids.some(function (d) { return /^secret/.test(d); }) ? 1 : 0); }
+    function bkEarn(db, n) { var x = bk(db); var got = Math.max(0, Math.min(n, 60 - x.d.pts)); x.d.pts += got; wallet(db).points += got; return got; }
+    // 假邻居：每天按日期摆几盘，有的烤好了、有的还在烤
+    function bkBot(db, id) {
+      var info = BK_BOTS[id]; if (!info) return null;
+      db.bakeryBots = db.bakeryBots || {};
+      var key = id + '|' + today(), bot = db.bakeryBots[key];
+      if (!bot) {
+        var day0 = new Date(); day0.setHours(0, 0, 0, 0);
+        bot = db.bakeryBots[key] = { slots: [0, 1, 2].map(function (s) {
+          var r = BK_POOL[bkHash(key + s) % BK_POOL.length], rc = bkRecipe(r) || { pieces: 8, value: 10, minutes: 60 };
+          var ready = s === 2 ? Date.now() + (20 + bkHash(key) % 40) * 60000 / BK_SPEED : Date.now() - 60000;
+          return { slot: s, recipe: r, ready_at: new Date(ready).toISOString(), started_at: new Date(ready - rc.minutes * 60000).toISOString(), pieces: rc.pieces, value: rc.value, stolen: 0, helps: 0 };
+        }) };
+      }
+      return bot;
+    }
+    function bkSlotsOut(slots, mine, b) {
+      var now = Date.now();
+      return slots.map(function (s) {
+        var t = (mine && b.touch[mine + '|' + s.slot + '|' + s.started_at]) || {};
+        return { slot: s.slot, recipe: s.recipe, started_at: s.started_at, ready_at: s.ready_at, ready: Date.parse(s.ready_at) <= now, pieces: s.pieces, value: s.value,
+                 stolen: s.stolen, steal_max: bkStealMax(s.pieces), helps: s.helps, stole: !!t.steal, helped: !!t.help };
+      });
+    }
     function wallet(db) {
       db.wallets = db.wallets || {};
       return db.wallets[db.session] = db.wallets[db.session] || { points: 0, last_checkin: null, last_coupon_month: null, bgs: [] };
@@ -391,6 +450,117 @@
         if (gd.event) return Promise.resolve({ status: 'already' });
         gd.event = ev; var w = wallet(db); w.points += 10; save(db);
         return Promise.resolve({ status: 'ok', gained: 10, points: w.points });
+      },
+      bakeryState: function () {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db), o = bkOwned(db), b = x.b, now = Date.now();
+        // 演示：烤好放了一会儿没收的，偶尔会被假邻居偷吃一块（让你看到「被偷」是什么样）
+        Object.keys(b.slots).forEach(function (k) {
+          var s = b.slots[k]; if (Date.parse(s.ready_at) > now - 90000 / BK_SPEED || s.stolen >= bkStealMax(s.pieces) || s.botTried) return;
+          s.botTried = true;
+          var who = ['Noor', 'Sam', 'Ana'][bkHash(s.started_at) % 3], g = bkGuardOf(o);
+          if (Math.random() * 100 < g.chance) { b.log.unshift({ id: now, kind: 'caught', recipe: s.recipe, at: new Date().toISOString(), who: who }); bkEarn(db, 2); }
+          else { s.stolen++; b.log.unshift({ id: now, kind: 'steal', recipe: s.recipe, at: new Date().toISOString(), who: who }); }
+        });
+        b.log = b.log.slice(0, 15); save(db);
+        return ok({ status: 'ok', now: new Date().toISOString(), name: wallet(db).nickname || 'Moi', code: b.code, ovens: bkOvens(o), guard: bkGuardOf(o), owned: Object.keys(o),
+          slots: Object.keys(b.slots).map(function (k) { return b.slots[k]; }).sort(function (p, q) { return p.slot - q.slot; }),
+          day: { pts: x.d.pts, cap: 60, steals: x.d.steals, steal_max: 12, helps: x.d.helps, help_max: 10 }, log: b.log });
+      },
+      bakeryBake: function (slot, recipe) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db), o = bkOwned(db), r = bkRecipe(recipe);
+        if (!(slot >= 0 && slot < bkOvens(o))) return ok({ status: 'no_oven' });
+        if (!r) return ok({ status: 'bad_recipe' });
+        if (r.doll && !o[r.doll]) return ok({ status: 'locked' });
+        if (x.b.slots[slot]) return ok({ status: 'busy' });
+        var now = Date.now(), ready = new Date(now + r.minutes * 60000 / BK_SPEED).toISOString();
+        x.b.slots[slot] = { slot: slot, recipe: recipe, started_at: new Date(now).toISOString(), ready_at: ready, pieces: r.pieces, value: r.value, stolen: 0, helps: 0 };
+        save(db); return ok({ status: 'ok', ready_at: ready });
+      },
+      bakeryCollect: function (slot) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db), s = x.b.slots[slot];
+        if (!s) return ok({ status: 'empty' });
+        if (Date.parse(s.ready_at) > Date.now()) return ok({ status: 'not_ready', ready_at: s.ready_at });
+        var full = Math.round(s.value * (s.pieces - s.stolen) / s.pieces), got = bkEarn(db, full);
+        delete x.b.slots[slot]; save(db);
+        return ok({ status: 'ok', gained: got, full: full, stolen: s.stolen, recipe: s.recipe, points: wallet(db).points });
+      },
+      bakeryNeighbors: function () {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db), now = Date.now();
+        var list = Object.keys(BK_BOTS).map(function (id) {
+          var bot = bkBot(db, id), out = bkSlotsOut(bot.slots, id, x.b);
+          return { id: id, name: BK_BOTS[id][0], kind: x.b.friends.indexOf(id) > -1 ? 'friend' : 'random',
+                   ready: out.filter(function (s) { return s.ready && !s.stole && s.stolen < s.steal_max; }).length,
+                   baking: out.filter(function (s) { return !s.ready && !s.helped && s.helps < 3; }).length };
+        }).sort(function (p, q) { return (p.kind === 'friend' ? 0 : 1) - (q.kind === 'friend' ? 0 : 1); });
+        save(db);
+        return ok({ status: 'ok', list: list, npcs: Object.keys(BK_NPC), npc_done: x.d.npc });
+      },
+      bakeryVisit: function (id) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db);
+        if (BK_NPC[id]) {
+          var n = BK_NPC[id];
+          return ok({ status: 'ok', id: id, name: n[0], npc: true, guard: { doll: n[1], chance: n[2] }, done: x.d.npc.indexOf(id) > -1,
+            slots: [0, 1, 2].map(function (s) { return { slot: s, recipe: BK_POOL[bkHash(id + today() + s) % BK_POOL.length], ready: true, stolen: 0, steal_max: 1 }; }) });
+        }
+        var bot = bkBot(db, id); if (!bot) return ok({ status: 'bad_target' });
+        var info = BK_BOTS[id]; save(db);
+        return ok({ status: 'ok', id: id, name: info[0], guard: { doll: info[1], name: null, chance: info[3] }, friend: x.b.friends.indexOf(id) > -1, now: new Date().toISOString(), slots: bkSlotsOut(bot.slots, id, x.b) });
+      },
+      bakerySteal: function (id, slot) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db);
+        if (x.d.steals >= 12) return ok({ status: 'tired' });
+        if (BK_NPC[id]) {
+          if (x.d.npc.indexOf(id) > -1) return ok({ status: 'already' });
+          var n = BK_NPC[id], rec = BK_POOL[bkHash(id + today() + (slot || 0)) % BK_POOL.length];
+          x.d.steals++; x.d.npc.push(id);
+          if (Math.random() * 100 < n[2]) { save(db); return ok({ status: 'caught', guard: { doll: n[1], chance: n[2] }, recipe: rec }); }
+          var g2 = bkEarn(db, 2); save(db); return ok({ status: 'ok', gained: g2, recipe: rec });
+        }
+        var bot = bkBot(db, id); if (!bot) return ok({ status: 'bad_target' });
+        var s = bot.slots[slot];
+        if (!s || Date.parse(s.ready_at) > Date.now()) return ok({ status: 'not_ready' });
+        if (s.stolen >= bkStealMax(s.pieces)) return ok({ status: 'empty' });
+        var tk = id + '|' + s.slot + '|' + s.started_at, t = x.b.touch[tk] = x.b.touch[tk] || {};
+        if (t.steal) return ok({ status: 'already' });
+        t.steal = true; x.d.steals++;
+        var info = BK_BOTS[id];
+        if (Math.random() * 100 < info[3]) { save(db); return ok({ status: 'caught', guard: { doll: info[1], chance: info[3] }, recipe: s.recipe }); }
+        s.stolen++; var got = bkEarn(db, Math.ceil(s.value / s.pieces)); save(db);
+        return ok({ status: 'ok', gained: got, recipe: s.recipe });
+      },
+      bakeryHelp: function (id, slot) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db), bot = bkBot(db, id); if (!bot) return ok({ status: 'bad_target' });
+        if (x.d.helps >= 10) return ok({ status: 'tired' });
+        var s = bot.slots[slot], now = Date.now();
+        if (!s || Date.parse(s.ready_at) <= now) return ok({ status: 'not_baking' });
+        if (s.helps >= 3) return ok({ status: 'full' });
+        var tk = id + '|' + s.slot + '|' + s.started_at, t = x.b.touch[tk] = x.b.touch[tk] || {};
+        if (t.help) return ok({ status: 'already' });
+        t.help = true; s.helps++; x.d.helps++;
+        s.ready_at = new Date(now + (Date.parse(s.ready_at) - now) * .85).toISOString();
+        var got = bkEarn(db, 2); save(db);
+        return ok({ status: 'ok', gained: got, ready_at: s.ready_at });
+      },
+      bakeryAddFriend: function (code) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db), c = String(code || '').trim().toUpperCase();
+        // 演示：输入 NOOR / SAM / ANA 就能加这几个假邻居为好友
+        var id = { NOOR: 'bot:noor', SAM: 'bot:sam', ANA: 'bot:ana' }[c];
+        if (c === x.b.code) return ok({ status: 'self' });
+        if (!id) return ok({ status: 'not_found' });
+        if (x.b.friends.indexOf(id) < 0) x.b.friends.push(id);
+        save(db); return ok({ status: 'ok', id: id, name: BK_BOTS[id][0] });
+      },
+      bakeryRemoveFriend: function (id) {
+        var db = load(); if (!db.session) return ok({ status: 'not_signed_in' });
+        var x = bk(db); x.b.friends = x.b.friends.filter(function (f) { return f !== id; }); save(db); return ok({ status: 'ok' });
       },
       eventStatus: function () {
         var db = load(), me = db.session, gd = (db.gdays || {})[me + '|' + today()];
