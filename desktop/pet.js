@@ -115,7 +115,12 @@
     }
   });
   window.addEventListener('mouseleave', function () { if (!drag) setSolid(false); });
-  petEl.addEventListener('contextmenu', function (e) { e.preventDefault(); api.menu(); });
+  // 右键：contextmenu 和右键松开两条路都能叫出菜单（有的系统上 contextmenu 不来）
+  var lastMenu = 0;
+  function openMenu() { var n = now(); if (n - lastMenu < 400) return; lastMenu = n; api.menu(); }
+  window.addEventListener('contextmenu', function (e) { e.preventDefault(); if (overPet(e.clientX, e.clientY)) openMenu(); });
+  window.addEventListener('pointerup', function (e) { if (e.button === 2 && overPet(e.clientX, e.clientY)) openMenu(); });
+  window.addEventListener('pointerdown', function (e) { if (e.button === 2 && overPet(e.clientX, e.clientY)) setSolid(true); }, true);
   bubble.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-a]'); if (!b || !asking) return;
     answer(+b.getAttribute('data-a'));

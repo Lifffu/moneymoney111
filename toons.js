@@ -26,7 +26,7 @@
     duck:         { fur: '#ffd95c', limb: '#f39a2c', ear: 'none', face: 'none', nose: 'beak', tuft: true, dress: ['stars', '#ffffff', '#ffc64d', '#ff8fab'] },
     bunny:        { fur: '#f7cbc5', limb: '#f7cbc5', ear: 'long', earIn: '#fff3e6', earPat: true, face: 'none', nose: 'dot', dress: ['floral', '#fffaf4', '#f2a0ae', '#b6d39c'] },
     monkey:       { fur: '#c4925f', limb: '#c4925f', ear: 'side', earIn: '#fbe6d6', face: 'heart', faceC: '#fbe6d6', nose: 'dot', tail: 'curly', tailC: '#a87445', dress: ['stars', '#ffffff', '#ffc64d', '#ff8fab'] },
-    secret_sheep: { fur: '#fbfaf6', limb: '#f1e9dc', ear: 'sheep', earIn: '#f6d2c6', face: 'muzzle', faceC: '#fde9df', nose: 'dot', horns: true, fluffy: true, dress: ['patch', '#fbf7ee', '#cfe1f7', '#f9e4b6'] },
+    secret_sheep: { fur: '#fffdf8', limb: '#f6ece0', ear: 'sheep', earIn: '#ffd3c4', face: 'sheepface', faceC: '#ffe9de', nose: 'dot', fluffy: true, dress: ['patch', '#fbf7ee', '#cfe1f7', '#f9e4b6'] },
     secret_cat:   { fur: '#ffffff', limb: '#ffffff', ear: 'pointy', earIn: '#ffc9d3', face: 'calico', nose: 'dot', eye: '#3fb5c9', tail: 'thin', tailC: '#6b4630', dress: ['stars', '#ffffff', '#ffc64d', '#8fb8ff'] },
     secret_bunny: { fur: '#fffdfb', limb: '#fffdfb', ear: 'long', earIn: '#fff6d8', earPat: true, face: 'none', nose: 'dot', tag: true, dress: ['floral', '#fbfff2', '#f7d46a', '#a9d69a'] }
   };
@@ -62,11 +62,15 @@
   function head(t) {
     var o = '';
     if (t.fluffy) {   // 羊：一圈棉花一样的头
-      var bumps = ''; for (var i = 0; i < 14; i++) { var a = i / 14 * Math.PI * 2; bumps += '<circle cx="' + (60 + Math.cos(a) * 28).toFixed(1) + '" cy="' + (44 + Math.sin(a) * 27).toFixed(1) + '" r="9" fill="' + t.fur + '" ' + S + '/>'; }
-      o += bumps + '<circle cx="60" cy="44" r="28" fill="' + t.fur + '"/>';
+      var ring = '', fill = '';
+      for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2 - Math.PI / 2, x = (60 + Math.cos(a) * 25).toFixed(1), y = (45 + Math.sin(a) * 24).toFixed(1);
+        ring += '<circle cx="' + x + '" cy="' + y + '" r="12.5" fill="' + INK + '"/>'; fill += '<circle cx="' + x + '" cy="' + y + '" r="10.3" fill="' + t.fur + '"/>'; }
+      o += ring + '<circle cx="60" cy="45" r="28" fill="' + INK + '"/>' + fill + '<circle cx="60" cy="45" r="26" fill="' + t.fur + '"/>';
+      o += '<circle cx="49" cy="27" r="4" fill="#ffffff" opacity=".9"/><circle cx="70" cy="24" r="3" fill="#ffffff" opacity=".8"/>';
     } else o += '<ellipse cx="60" cy="44" rx="31" ry="29" fill="' + t.fur + '" ' + S + '/>';
     if (t.horns) o += '<path d="M40 22 q-10-8-4-16 q6-2 8 6" fill="#c9a27a" ' + S + '/><path d="M80 22 q10-8 4-16 q-6-2-8 6" fill="#c9a27a" ' + S + '/>';
     if (t.face === 'muzzle') o += '<ellipse cx="60" cy="56" rx="15" ry="11" fill="' + t.faceC + '"/>';
+    else if (t.face === 'sheepface') o += '<ellipse cx="60" cy="51" rx="21" ry="18" fill="' + t.faceC + '"/>';
     else if (t.face === 'lower') o += '<path d="M31 50 Q36 40 48 46 Q60 52 72 46 Q84 40 89 50 Q86 72 60 73 Q34 72 31 50 Z" fill="' + t.faceC + '"/>';
     else if (t.face === 'patch') o += '<ellipse cx="47" cy="47" rx="8.5" ry="10.5" transform="rotate(28 47 47)" fill="' + t.faceC + '"/><ellipse cx="73" cy="47" rx="8.5" ry="10.5" transform="rotate(-28 73 47)" fill="' + t.faceC + '"/>';
     else if (t.face === 'mask') o += '<ellipse cx="60" cy="49" rx="21" ry="17" fill="' + t.faceC + '"/>';
@@ -74,22 +78,23 @@
     else if (t.face === 'calico') o += '<path d="M30 40 Q30 18 52 16 Q44 30 46 44 Q36 46 30 40 Z" fill="#7a4b2f"/><path d="M72 15 Q90 18 90 38 Q80 30 70 30 Z" fill="#f6d27a"/>';
     // 眼睛（睁 / 闭 / 笑 / 晕）
     var ec = t.eye || null, eyes = '<g class="tn-open">';
-    [[48, 47], [72, 47]].forEach(function (p) {
-      if (ec) eyes += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="5.6" ry="6.4" fill="' + INK + '"/><ellipse cx="' + p[0] + '" cy="' + (p[1] + .6) + '" rx="4.2" ry="5" fill="' + ec + '"/><ellipse cx="' + p[0] + '" cy="' + (p[1] + .8) + '" rx="2.2" ry="3" fill="' + INK + '"/>';
-      else eyes += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="4" ry="4.8" fill="' + (t.face === 'patch' || t.face === 'mask' && !ec ? '#ffffff' : INK) + '"/>';
-      eyes += '<circle cx="' + (p[0] + 1.6) + '" cy="' + (p[1] - 1.8) + '" r="1.5" fill="#fff"/>';
+    [[47, 50], [73, 50]].forEach(function (p) {
+      if (ec) eyes += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="6.2" ry="7" fill="' + INK + '"/><ellipse cx="' + p[0] + '" cy="' + (p[1] + .7) + '" rx="4.6" ry="5.5" fill="' + ec + '"/><ellipse cx="' + p[0] + '" cy="' + (p[1] + 1) + '" rx="2.4" ry="3.3" fill="' + INK + '"/>';
+      else eyes += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="5" ry="5.9" fill="' + (t.face === 'patch' ? '#ffffff' : INK) + '"/>';
+      var hc = t.face === 'patch' ? INK : '#fff';
+      eyes += '<circle cx="' + (p[0] + 1.7) + '" cy="' + (p[1] - 2.1) + '" r="2" fill="' + hc + '"/><circle cx="' + (p[0] - 1.6) + '" cy="' + (p[1] + 2.2) + '" r=".95" fill="' + hc + '" opacity=".85"/>';
     });
     eyes += '</g>';
     var lc = t.face === 'patch' ? '#ffffff' : INK;
-    eyes += '<g class="tn-closed"><path d="M43 48 q5 4 10 0 M67 48 q5 4 10 0" stroke="' + lc + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
-    eyes += '<g class="tn-happy"><path d="M43 49 q5 -6 10 0 M67 49 q5 -6 10 0" stroke="' + lc + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
-    eyes += '<g class="tn-dizzy"><path d="M44 44l8 7M52 44l-8 7M68 44l8 7M76 44l-8 7" stroke="' + lc + '" stroke-width="2.2" stroke-linecap="round"/></g>';
+    eyes += '<g class="tn-closed"><path d="M42 51 q5 4 10 0 M68 51 q5 4 10 0" stroke="' + lc + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
+    eyes += '<g class="tn-happy"><path d="M42 52 q5 -6 10 0 M68 52 q5 -6 10 0" stroke="' + lc + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
+    eyes += '<g class="tn-dizzy"><path d="M43 47l8 7M51 47l-8 7M69 47l8 7M77 47l-8 7" stroke="' + lc + '" stroke-width="2.2" stroke-linecap="round"/></g>';
     o += '<g class="tn-eyes">' + eyes + '</g>';
-    o += '<ellipse cx="39" cy="58" rx="5.5" ry="3.4" fill="#ff8fab" opacity=".45"/><ellipse cx="81" cy="58" rx="5.5" ry="3.4" fill="#ff8fab" opacity=".45"/>';
+    o += '<ellipse cx="37" cy="60" rx="6.5" ry="3.8" fill="#ff8fab" opacity=".5"/><ellipse cx="83" cy="60" rx="6.5" ry="3.8" fill="#ff8fab" opacity=".5"/>';
     // 鼻子 / 嘴
     if (t.nose === 'big') o += '<ellipse cx="60" cy="58" rx="9" ry="7" fill="' + INK + '"/><ellipse cx="57" cy="55.5" rx="2.6" ry="1.6" fill="#fff" opacity=".7"/>';
     else if (t.nose === 'bear') o += '<ellipse cx="60" cy="56" rx="3.6" ry="2.7" fill="' + INK + '"/><path d="M60 58.5v3 M56.5 62 q3.5 2.5 7 0" stroke="' + INK + '" stroke-width="1.7" fill="none" stroke-linecap="round"/>';
-    else if (t.nose === 'dot') o += '<path d="M57.5 55 h5 l-2.5 3 z" fill="#f07a8e" stroke="' + INK + '" stroke-width="1" stroke-linejoin="round"/><path d="M57 60 q3 2.2 6 0" stroke="' + INK + '" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+    else if (t.nose === 'dot') o += '<path d="M57.8 57 h4.4 l-2.2 2.6 z" fill="#f07a8e" stroke="' + INK + '" stroke-width="1" stroke-linejoin="round"/><path d="M56 61.5 q2 2 4 0 q2 2 4 0" stroke="' + INK + '" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
     else if (t.nose === 'snout') o += '<ellipse cx="60" cy="58" rx="10" ry="7" fill="#f8a0ad" ' + S + '/><ellipse cx="56.5" cy="58" rx="1.8" ry="2.6" fill="' + INK + '"/><ellipse cx="63.5" cy="58" rx="1.8" ry="2.6" fill="' + INK + '"/>';
     else if (t.nose === 'beak') o += '<path d="M51 56 Q60 51 69 56 Q60 64 51 56 Z" fill="#ff9f2e" ' + S + '/>';
     else if (t.nose === 'trunk') o += '<path d="M55 52 Q54 66 58 74 Q61 78 64 75 Q60 66 65 52 Z" fill="' + t.fur + '" ' + S + '/><path d="M57 63h5M58 68h4" stroke="' + INK + '" stroke-width="1.1" opacity=".5"/>';

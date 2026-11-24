@@ -37,7 +37,8 @@
     h += '<div class="sec">' + sw('chatty', st.chatty) + sw('mischief', st.mischief) + sw('mute', st.mute) + '<div class="sw' + (st.autostart ? ' on' : '') + '" data-sw="autostart"><span>' + esc(t('autostart')) + '</span><i class="t"></i></div></div>';
     h += '<div class="foot"><span></span><button class="quit" data-a="quit">' + esc(t('quit')) + '</button></div>';
     panel.innerHTML = h;
-    requestAnimationFrame(function () { M.size(Math.ceil(document.body.scrollWidth), Math.ceil(document.body.scrollHeight)); });
+    // 不能用 requestAnimationFrame：窗口还藏着的时候 Windows 不跑它，菜单就永远出不来
+    M.size(Math.ceil(document.body.scrollWidth) || 320, Math.ceil(document.body.scrollHeight) || 660);
   }
   M.on(function (s) { var first = !st; st = s; render(); if (first) { panel.style.animation = 'none'; void panel.offsetWidth; panel.style.animation = ''; } });
   document.addEventListener('click', function (e) {

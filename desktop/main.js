@@ -142,20 +142,26 @@ function openMenu(pt) {
   menuAt = pt || screen.getCursorScreenPoint();
   // 万一面板没出来（显卡 / 系统原因），1.5 秒后弹一个系统菜单兜底，保证右键永远有反应
   clearTimeout(menuWait);
-  menuWait = setTimeout(() => { if (!menuWin || menuWin.isDestroyed() || !menuWin.isVisible()) { log('menu fallback'); fallbackMenu(); } }, 1500);
   ensureMenu();
   menuWin.webContents.send('menu:state', menuState());
+  // 先按上次的大小直接弹出来（不等页面回报大小），页面算好以后再微调
+  if (menuSize) placeMenu(menuSize[0], menuSize[1]);
+  menuWait = setTimeout(() => {
+    if (!menuWin || menuWin.isDestroyed()) { log('menu fallback (no window)'); fallbackMenu(); return; }
+    if (!menuWin.isVisible()) { log('menu forced show'); placeMenu(320, 660); }
+  }, 700);
 }
+let menuSize = null;
 function ensureMenu() {
   if (!menuWin || menuWin.isDestroyed()) {
     menuWin = new BrowserWindow({
       width: 300, height: 520, show: false, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
       skipTaskbar: true, alwaysOnTop: true, hasShadow: false, backgroundColor: '#00000000',
-      webPreferences: { preload: path.join(__dirname, 'menu-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+      webPreferences: { preload: path.join(__dirname, 'menu-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
     });
     menuWin.setAlwaysOnTop(true, 'pop-up-menu');
     // 刚弹出来的一瞬间系统可能把焦点还给桌宠：0.4 秒内的失焦不算
-    menuWin.on('blur', () => { if (menuWin && !menuWin.isDestroyed() && Date.now() - menuShownAt > 400) menuWin.hide(); });
+    menuWin.on('blur', () => { if (menuWin && !menuWin.isDestroyed() && Date.now() - menuShownAt > 400) { menuAt = null; menuWin.hide(); } });
     menuWin.on('closed', () => { menuWin = null; });
     menuWin.webContents.on('render-process-gone', (_e, d) => { log('menu gone ' + JSON.stringify(d)); menuWin = null; });
     menuWin.loadURL('app://pet/menu.html');
@@ -170,7 +176,7 @@ function fallbackMenu() {
     { label: L[2], submenu: REGULAR.map(radio).concat(SECRETS.filter(owns).map(radio)) },
     { label: L[3], submenu: [['zh', '中文'], ['en', 'English'], ['fr', 'Français']].map(([k, n]) => ({ label: n, type: 'radio', checked: S.lang === k, click: () => setLang(k) })) },
     { type: 'separator' }, { label: hidden || gone ? L[5] : L[4], click: () => { if (gone) startVisit(REGULAR[0]); else toggleHidden(); } }, { label: L[6], click: () => app.quit() },
-  ]).popup();
+  ]).popup(win && !win.isDestroyed() ? { window: win } : {});
 }
 function placeMenu(w, h) {
   if (!menuWin || menuWin.isDestroyed() || !menuAt) return;
@@ -183,10 +189,10 @@ function placeMenu(w, h) {
   menuWin.setBounds({ x: int(x), y: int(y), width: w, height: h });
   if (!menuWin.isVisible()) { menuShownAt = Date.now(); clearTimeout(menuWait); menuWin.show(); menuWin.focus(); menuWin.moveTop(); }
 }
-ipcMain.on('menu:size', (e, w, h) => { if (menuWin && e.sender === menuWin.webContents) placeMenu(w, h); });
+ipcMain.on('menu:size', (e, w, h) => { if (menuWin && e.sender === menuWin.webContents) { menuSize = [w, h]; if (menuAt) placeMenu(w, h); } });
 ipcMain.on('menu:act', (e, cmd, arg) => {
   if (!menuWin || e.sender !== menuWin.webContents) return;
-  const close = () => menuWin.hide();
+  const close = () => { menuAt = null; menuWin.hide(); };
   if (cmd === 'open') { close(); openClient(); }
   else if (cmd === 'feed') { close(); send('pet:feed'); }
   else if (cmd === 'doll') { close(); setDoll(String(arg)); }
