@@ -717,7 +717,8 @@
    *  没登录时，登录 / 注册表单直接搬到这一页
    * ============================================================ */
   var THEMES = [
-    { id: '', c: ['#ffd84d', '#ff7aa2', '#73c2ff'] },          // 糖果（默认）
+    { id: 'liquid', c: ['#1a2470', '#6f8bff', '#c58bff'] },     // 流光玻璃（默认）
+    { id: '', c: ['#ffd84d', '#ff7aa2', '#73c2ff'] },          // 糖果
     { id: 'strawberry', c: ['#ffb3c8', '#ff6f9a', '#ffd6e2'] },
     { id: 'matcha', c: ['#b8e0a0', '#f0a7b5', '#9fd8c8'] },
     { id: 'blueberry', c: ['#a9c8ff', '#9d88f0', '#cfe0ff'] },
@@ -815,7 +816,8 @@
     if (id) document.documentElement.setAttribute('data-theme', id); else document.documentElement.removeAttribute('data-theme');
     var th = THEMES.filter(function (x) { return x.id === (id || ''); })[0];
     document.documentElement.classList.toggle('lux', !!(th && th.secret));
-    lsSet('bdd_theme', id || null);
+    document.documentElement.classList.toggle('lg', id === 'liquid');
+    lsSet('bdd_theme', id || 'candy');
     themeFx(id || '');
     if (byUser && th && th.secret) luxIntro(th);
   }
