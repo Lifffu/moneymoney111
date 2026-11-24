@@ -229,7 +229,13 @@
       var tw = document.createElement('div'); tw.className = 'pa-toon'; tw.innerHTML = window.BDD_TOON.svg(id);
       a.body.appendChild(tw); a.toonWrap = tw; a.toon = tw.firstChild; el.classList.add('toon');
       a.blinkT = rand(1, 4);
-    }   // 3D 拉伸版也不用了：照片拉成立体会变形、躺着像漂浮，看着吓人
+    } else if (window.BDD_LIMBS && window.BDD_LIMBS[id]) {
+      // 手脚拆开的插画版：身体 + 左右手 + 左右脚，各自绕肩膀 / 胯转
+      var LM = window.BDD_LIMBS[id], base = 'images/illus/rig/' + id + '-', rg = document.createElement('div'); rg.className = 'pa-rig';
+      var layer = function (k) { var im = document.createElement('img'); im.className = 'rg-' + k; im.alt = ''; im.draggable = false; im.src = base + k + '.webp'; if (LM[k]) im.style.transformOrigin = LM[k][0] + '% ' + LM[k][1] + '%'; rg.appendChild(im); return im; };
+      a.rig = { el: rg, fL: layer('fL'), fR: layer('fR'), body: layer('body'), aL: layer('aL'), aR: layer('aR') };
+      a.body.appendChild(rg); el.classList.add('rig'); a.blinkT = 0;
+    }   // 3D 拉伸版不用了：照片拉成立体会变形、躺着像漂浮，看着吓人
     if (sec) { a.spot = document.createElement('div'); a.spot.className = 'pg-spot sec-' + sec.tier; a.spot.innerHTML = '<i class="beam"></i><i class="pool"></i>'; actorsEl.appendChild(a.spot); }
     bindActor(a);
     return a;
@@ -572,7 +578,7 @@
     }
     if (Math.abs(a.fs) < .5 && !a._turning) { a._turning = true; a.sqV += 2.5; } else if (Math.abs(a.fs) >= .5) a._turning = false;
     a.body.style.transform = 'translateY(' + (-(a.z * s + bob)).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + fsx.toFixed(3) + ',1)';
-    if (a.toon) drawToon(a, sq, sqx, sqy, held, moving, now); else drawBody(a, sz, sq, sqx, sqy, held, now);
+    if (a.rig) drawRig(a, sz, sq, sqx, sqy, held, moving, now); else if (a.toon) drawToon(a, sq, sqx, sqy, held, moving, now); else drawBody(a, sz, sq, sqx, sqy, held, now);
     var f = held || sel === a ? '' : dof(a.d);
     if (a._f !== f) { a._f = f; a.body.style.filter = f; }
     var gap = Math.max(0, a.z - surf), sh = clamp(1 - gap / 300, .3, 1);
@@ -594,6 +600,35 @@
       a.spot.style.opacity = a.mode === 'intro' ? '0' : held ? '.5' : '1';
     }
     if (a.bubbleT > 0) placeBubble(a);
+  }
+
+  /* ---------- 插画版的手脚：走路摆手迈步、被拎起来乱蹬、开心挥手、睡觉收手 ---------- */
+  function drawRig(a, sz, sq, sqx, sqy, held, moving, now) {
+    var t = now / 1000, ph = a.phase, sw = Math.sin(ph), aL = 0, aR = 0, fL = 0, fR = 0, yL = 0, yR = 0, k = sz / 100;
+    var br = a.mode === 'sleep' ? .025 * Math.sin(now / 1400 + a.breath) : .012 * Math.sin(now / 950 + a.breath);
+    if (moving) { var amp = a.mode === 'walk' ? 1 : 1.4; aL = sw * 26 * amp; aR = sw * 26 * amp; yL = -Math.max(0, sw) * 7 * k * amp; yR = -Math.max(0, -sw) * 7 * k * amp; fL = -sw * 6; fR = -sw * 6; }
+    else if (held) { aL = 70 + Math.sin(t * 9) * 14; aR = -70 - Math.sin(t * 9) * 14; fL = Math.sin(t * 11) * 16; fR = -Math.sin(t * 11) * 16; yL = Math.sin(t * 11) * 2 * k; yR = -yL; }
+    else if (a.mode === 'fly') { aL = 55; aR = -55; fL = 12; fR = -12; }
+    else if (a.mode === 'sleep') { aL = -10; aR = 10; }
+    else if (a.mode === 'pet') { aL = 22 + Math.sin(t * 6) * 8; aR = -22 - Math.sin(t * 6) * 8; }
+    else if (a.mode === 'giggle') { aL = 35; aR = -95 + Math.sin(t * 14) * 28; }
+    else if (a.mode === 'eat') { aL = 28 + Math.sin(t * 12) * 6; aR = -28 - Math.sin(t * 12) * 6; }
+    else if (a.mode === 'talk') { aR = -25 - Math.abs(Math.sin(t * 5)) * 30; aL = 6; }
+    else if (a.mode === 'react') { aL = 55; aR = -55; yL = yR = -3 * k; }
+    else if (a.mode === 'hurt' || a.flopT > 0) { aL = 40; aR = -40; }
+    else if (a.act === 'stretch') { var s2 = Math.sin(Math.PI * clamp(1 - a.actT / 1.3, 0, 1)); aL = 95 * s2; aR = -95 * s2; }
+    else if (a.act === 'wiggle') { aL = Math.sin(t * 20) * 22; aR = Math.sin(t * 20) * 22; }
+    else if (a.act === 'hop' || a.crouchT > 0) { aL = 30; aR = -30; }
+    else { aL = Math.sin(t * 1.6 + a.breath) * 4; aR = -Math.sin(t * 1.6 + a.breath) * 4; }
+    if (!onGround(a) && !held && a.mode !== 'fly' && a.mode !== 'sleep') { aL = Math.max(aL, 40); aR = Math.min(aR, -40); fL = 10; fR = -10; }   // 跳起来：手张开、脚收一下
+    if (a.dizzy > 0 && !held) { aL = Math.sin(now / 90) * 35; aR = Math.sin(now / 90 + 1.5) * 35; }
+    if (a.grudge && a.mode === 'idle') { aL = -14; aR = 14; }
+    var r = a.rig;
+    r.aL.style.transform = 'rotate(' + aL.toFixed(1) + 'deg)';
+    r.aR.style.transform = 'rotate(' + aR.toFixed(1) + 'deg)';
+    r.fL.style.transform = 'translateY(' + yL.toFixed(1) + 'px) rotate(' + fL.toFixed(1) + 'deg)';
+    r.fR.style.transform = 'translateY(' + yR.toFixed(1) + 'px) rotate(' + fR.toFixed(1) + 'deg)';
+    r.el.style.transform = 'scale(' + (sqx * (1 + br * .6)).toFixed(3) + ',' + (sqy * (1 + br)).toFixed(3) + ')';
   }
 
   /* ---------- 卡通版：摆手、迈腿、眨眼、表情 ---------- */

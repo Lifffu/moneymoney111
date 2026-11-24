@@ -152,11 +152,12 @@
       var tn = now(), pts = d.pts.filter(function (p) { return tn - p.t < 90; });
       var tvx = 0, tvy = 0;
       if (pts.length >= 2) { var p0 = pts[0], p1 = pts[pts.length - 1], dt0 = Math.max(16, p1.t - p0.t) / 1000; tvx = (p1.x - p0.x) / dt0; tvy = (p1.y - p0.y) / dt0; }
-      var sp = Math.hypot(tvx, tvy); if (sp > 3600) { tvx *= 3600 / sp; tvy *= 3600 / sp; sp = 3600; }
+      tvx *= .4; tvy *= .4;   // 手甩的速度打个折：轻轻往上一划只飞一小段
+      var sp = Math.hypot(tvx, tvy); if (sp > 1500) { tvx *= 1500 / sp; tvy *= 1500 / sp; sp = 1500; }
       api.area(x + W / 2, y + H / 2).then(function (a) {
         area = a; vx = sp > 120 ? tvx : 0; vy = sp > 120 ? tvy : 0; airT = 0; spinA = 0;
         setMode('fall');
-        if (sp > 1400) say(g('wee'), 1400, true);
+        if (sp > 900) say(g('wee'), 1400, true);
       });
       return;
     }
@@ -322,8 +323,8 @@
       vy = Math.min(3400, vy + gravity * dt); y += vy * dt; moved = true;   // 重力：越掉越快（有个上限）
       if (mode === 'fall') {
         airT += dt;
-        x += vx * dt; vx *= Math.pow(.55, dt);                               // 横着飞，空气慢慢让它减速
-        spinA += vx * dt * .35 * (Math.abs(vx) > 1500 ? 1 : 0);              // 扔得很猛才转圈
+        x += vx * dt; vx *= Math.pow(.3, dt);                               // 横着飞，空气慢慢让它减速
+        spinA += vx * dt * .35 * (Math.abs(vx) > 1100 ? 1 : 0);              // 扔得很猛才转圈
         var lo = area.x - W * .25, hi = area.x + area.width - W * .75, top = area.y - H * .35;
         if (x < lo) { x = lo; vx = -vx * .55; sq = .35; }                    // 撞到屏幕边：弹回来
         if (x > hi) { x = hi; vx = -vx * .55; sq = .35; }
