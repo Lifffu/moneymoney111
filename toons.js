@@ -63,14 +63,15 @@
     var o = '';
     if (t.fluffy) {   // 羊：一圈棉花一样的头
       var ring = '', fill = '';
-      for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2 - Math.PI / 2, x = (60 + Math.cos(a) * 25).toFixed(1), y = (45 + Math.sin(a) * 24).toFixed(1);
-        ring += '<circle cx="' + x + '" cy="' + y + '" r="12.5" fill="' + INK + '"/>'; fill += '<circle cx="' + x + '" cy="' + y + '" r="10.3" fill="' + t.fur + '"/>'; }
-      o += ring + '<circle cx="60" cy="45" r="28" fill="' + INK + '"/>' + fill + '<circle cx="60" cy="45" r="26" fill="' + t.fur + '"/>';
+      for (var i = 0; i < 13; i++) { var a = i / 13 * Math.PI * 2 - Math.PI / 2, x = (60 + Math.cos(a) * 27).toFixed(1), y = (46 + Math.sin(a) * 25).toFixed(1);
+        ring += '<circle cx="' + x + '" cy="' + y + '" r="9.8" fill="' + INK + '"/>'; fill += '<circle cx="' + x + '" cy="' + y + '" r="7.6" fill="' + t.fur + '"/>'; }
+      ring += '<circle cx="54" cy="16" r="7.2" fill="' + INK + '"/><circle cx="64" cy="14" r="8" fill="' + INK + '"/>'; fill += '<circle cx="54" cy="16" r="5" fill="' + t.fur + '"/><circle cx="64" cy="14" r="5.8" fill="' + t.fur + '"/>';
+      o += ring + '<circle cx="60" cy="46" r="29" fill="' + INK + '"/>' + fill + '<circle cx="60" cy="46" r="27" fill="' + t.fur + '"/>';
       o += '<circle cx="49" cy="27" r="4" fill="#ffffff" opacity=".9"/><circle cx="70" cy="24" r="3" fill="#ffffff" opacity=".8"/>';
     } else o += '<ellipse cx="60" cy="44" rx="31" ry="29" fill="' + t.fur + '" ' + S + '/>';
     if (t.horns) o += '<path d="M40 22 q-10-8-4-16 q6-2 8 6" fill="#c9a27a" ' + S + '/><path d="M80 22 q10-8 4-16 q-6-2-8 6" fill="#c9a27a" ' + S + '/>';
     if (t.face === 'muzzle') o += '<ellipse cx="60" cy="56" rx="15" ry="11" fill="' + t.faceC + '"/>';
-    else if (t.face === 'sheepface') o += '<ellipse cx="60" cy="51" rx="21" ry="18" fill="' + t.faceC + '"/>';
+    else if (t.face === 'sheepface') o += '<path d="M60 32 C 74 32 82 40 82 52 C 82 64 72 70 60 70 C 48 70 38 64 38 52 C 38 40 46 32 60 32 Z" fill="' + t.faceC + '"/>';
     else if (t.face === 'lower') o += '<path d="M31 50 Q36 40 48 46 Q60 52 72 46 Q84 40 89 50 Q86 72 60 73 Q34 72 31 50 Z" fill="' + t.faceC + '"/>';
     else if (t.face === 'patch') o += '<ellipse cx="47" cy="47" rx="8.5" ry="10.5" transform="rotate(28 47 47)" fill="' + t.faceC + '"/><ellipse cx="73" cy="47" rx="8.5" ry="10.5" transform="rotate(-28 73 47)" fill="' + t.faceC + '"/>';
     else if (t.face === 'mask') o += '<ellipse cx="60" cy="49" rx="21" ry="17" fill="' + t.faceC + '"/>';
@@ -80,9 +81,9 @@
     var ec = t.eye || null, eyes = '<g class="tn-open">';
     [[47, 50], [73, 50]].forEach(function (p) {
       if (ec) eyes += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="6.2" ry="7" fill="' + INK + '"/><ellipse cx="' + p[0] + '" cy="' + (p[1] + .7) + '" rx="4.6" ry="5.5" fill="' + ec + '"/><ellipse cx="' + p[0] + '" cy="' + (p[1] + 1) + '" rx="2.4" ry="3.3" fill="' + INK + '"/>';
-      else eyes += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="5" ry="5.9" fill="' + (t.face === 'patch' ? '#ffffff' : INK) + '"/>';
+      else eyes += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="5.5" ry="6.4" fill="' + (t.face === 'patch' ? '#ffffff' : INK) + '"/>';
       var hc = t.face === 'patch' ? INK : '#fff';
-      eyes += '<circle cx="' + (p[0] + 1.7) + '" cy="' + (p[1] - 2.1) + '" r="2" fill="' + hc + '"/><circle cx="' + (p[0] - 1.6) + '" cy="' + (p[1] + 2.2) + '" r=".95" fill="' + hc + '" opacity=".85"/>';
+      eyes += '<circle cx="' + (p[0] + 1.8) + '" cy="' + (p[1] - 2.3) + '" r="2.3" fill="' + hc + '"/><circle cx="' + (p[0] - 1.6) + '" cy="' + (p[1] + 2.2) + '" r=".95" fill="' + hc + '" opacity=".85"/>';
     });
     eyes += '</g>';
     var lc = t.face === 'patch' ? '#ffffff' : INK;
@@ -118,7 +119,7 @@
     var t = T[id] || T.teddy; t.k = id;
     var limb = t.limb, pad = shade(limb === '#ffffff' || limb === '#fffdfb' ? '#ffd9e0' : limb, .35);
     var defs = '<defs>' + pattern('tnp-' + id, t.dress) + (t.earPat ? pattern('tnear-' + id, ['floral', t.earIn, t.dress[2], t.dress[3]]) : '') + '</defs>';
-    var o = '<svg class="tn" viewBox="0 -30 120 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + defs;
+    var o = '<svg class="tn" viewBox="0 -46 120 176" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + defs;
     o += '<g class="tn-all">';
     o += '<g class="tn-tail">' + tail(t) + '</g>';
     // 脚
@@ -131,7 +132,7 @@
     o += '<g class="tn-armL"><rect x="31" y="66" width="14" height="30" rx="7" fill="' + limb + '" ' + S + '/><ellipse cx="38" cy="91" rx="4" ry="3" fill="' + pad + '"/></g>';
     o += '<g class="tn-armR"><rect x="75" y="66" width="14" height="30" rx="7" fill="' + limb + '" ' + S + '/><ellipse cx="82" cy="91" rx="4" ry="3" fill="' + pad + '"/></g>';
     // 头
-    o += '<g class="tn-head">' + ears(t) + head(t) + '</g>';
+    o += '<g class="tn-head"><g transform="translate(60 74) scale(1.14) translate(-60 -74)">' + ears(t) + head(t) + '</g></g>';
     o += '</g></svg>';
     cache[id] = o;
     return o;
