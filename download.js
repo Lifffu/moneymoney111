@@ -1,5 +1,5 @@
 /* ============================================================
- *  下载页：iPhone / 安卓 / Windows 桌宠 / Mac 桌宠
+ *  下载页：iPhone / 安卓 / Windows 电脑版 / Mac 电脑版（桌宠 + 客户端窗口）
  *  下载地址在 config.js 的 downloads 里改；空着的显示「即将上线」
  *  安装包太大（100 MB 以上），不能放在 Cloudflare Pages（单个文件最多 25 MB），放在 R2：download.budoudou.ca
  * ============================================================ */
@@ -13,11 +13,11 @@
     title: S('Télécharger Budoudou', 'Download Budoudou', '下载布兜兜'),
     sub: S('Ton Budoudou partout : sur ton téléphone, et même sur ton ordi.', 'Your Budoudou everywhere: on your phone, and even on your computer.', '把布兜兜带在身边：手机上有，电脑桌面上也有。'),
     rec: S('Pour cet appareil', 'For this device', '适合这台设备'),
-    petTitle: S('Budoudou de bureau', 'Desktop Budoudou', '桌面布兜兜'),
-    petText: S('Un Budoudou qui vit sur ta barre des tâches : il se promène, te parle, fait la sieste quand tu t’absentes et te dit bonjour à ton retour. Glisse-le, touche-le, donne-lui un biscuit.',
-      'A Budoudou that lives on your taskbar: it wanders around, talks to you, naps when you’re away and says hi when you’re back. Drag it, poke it, give it a cookie.',
-      '一只布兜兜住在你的任务栏上：走来走去、跟你说话，你离开电脑它就睡觉，回来了它会跟你打招呼。可以拖它、戳它、喂它饼干。'),
-    petPriv: S('Fonctionne hors ligne. Ne collecte aucune donnée.', 'Works offline. Collects no data.', '不用联网，不收集任何信息。'),
+    petTitle: S('Budoudou pour ordinateur', 'Budoudou for your computer', '布兜兜电脑版'),
+    petText: S('Un Budoudou qui vit sur ton bureau, chacun avec son caractère : il se promène, vient te poser des questions, boude si tu le piques trop (une caresse ou un biscuit et c’est oublié), et les plus farceurs te volent la souris une seconde. Clic droit → « Ouvrir Budoudou » : tout le site (compte, collection, jeux, boutique) dans une fenêtre en verre dépoli.',
+      'A Budoudou that lives on your desktop, each with its own personality: it wanders around, comes to ask you things, sulks if you poke it too much (a pat or a cookie fixes it), and the cheeky ones steal your cursor for a second. Right-click → “Open Budoudou”: the whole site (account, collection, games, shop) in a frosted-glass window.',
+      '一只住在你桌面上的布兜兜，每只脾气都不一样：走来走去、主动来找你聊天，戳太多会生气躲开（摸摸它或者喂块饼干就好了），调皮的还会把你的鼠标叼走一下。右键 →「打开布兜兜」：网站所有功能（登录、图鉴、游戏、商店）都在一个磨砂玻璃窗口里。'),
+    petPriv: S('Le Budoudou de bureau fonctionne hors ligne et ne collecte aucune donnée. La fenêtre Budoudou, c’est le site (même politique de confidentialité).', 'The desktop Budoudou works offline and collects no data. The Budoudou window is the website (same privacy policy).', '桌面上的布兜兜不用联网、不收集任何信息；「打开布兜兜」的窗口就是网站本身（隐私政策同网站）。'),
     win: S('Windows', 'Windows', 'Windows'), winReq: S('Windows 10 ou 11', 'Windows 10 or 11', 'Windows 10 / 11'),
     mac: S('Mac', 'Mac', 'Mac'), macArm: S('Puce Apple (M1, M2…)', 'Apple chip (M1, M2…)', 'Apple 芯片（M1、M2……）'), macIntel: S('Intel', 'Intel', 'Intel'),
     which: S('Quel Mac ai-je ? Menu  → À propos de ce Mac. « Puce Apple M… » = puce Apple; « Processeur Intel » = Intel.', 'Which Mac do I have?  menu → About This Mac. “Chip Apple M…” = Apple chip; “Processor Intel” = Intel.', '不知道是哪种 Mac？点左上角  → 关于本机：写「芯片 Apple M…」就是 Apple 芯片，写「处理器 Intel」就是 Intel。'),

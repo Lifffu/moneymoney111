@@ -1,6 +1,20 @@
-# 布兜兜桌宠（Windows / Mac）
+# 布兜兜电脑版（Windows / Mac）
 
-一只布兜兜站在任务栏上：走路、说话（用网站上同一套台词）、睡觉、被拖、被戳、吃饼干。不联网、不收集信息。
+两部分：
+1. **桌宠**：一只布兜兜住在桌面上。每只脾气不同（`../pet-traits.js`，和网站乐园共用）：走路方式、活泼程度、能忍几下戳、会不会叼鼠标、黏不黏人、招牌小动作、会主动聊的话题。
+   - 主动聊天：隔 12~25 分钟问你一个小问题，点按钮回答（托盘里可以关）
+   - 戳太多会生气，鼠标靠近就躲开（不会跑太快）；来回摸摸它或者双击喂饼干就和好
+   - 调皮的（猴子、哈士奇、小狗……）鼠标在它身上停一秒，可能把鼠标叼走一两秒；你用力一甩鼠标就抢回来
+     - Windows 用系统自带的 PowerShell + user32.dll 挪鼠标（隐藏窗口），Mac 用 osascript + CoreGraphics；都不行就只叼一个「假鼠标」
+     - 前台是全屏游戏 / 视频 / 演示、或者电脑 2 分钟没人动：不聊天、不叼鼠标（托盘里「调皮模式」可以关）
+   - 不联网、不收集信息
+2. **客户端窗口**（托盘 / 右键 →「打开布兜兜」，第一次打开会自动出现）：磨砂玻璃外壳里就是 budoudou.ca，所有功能都能用。
+   - Windows 11 用亚克力效果，Mac 用 vibrancy；Windows 10 没有透明效果，用浅色背景
+   - 网站检测到 `window.budoudouDesktop` 会加上 `html.bdd-app`（样式在 theme.css 最后），换页和弹窗有动画
+   - 在网站拆到隐藏款 → 桌宠的「换一只」里自动解锁；图鉴里多一个「放到桌面上」按钮
+   - 结账（Stripe）在窗口里打开，别的外部链接用系统浏览器打开；断网显示 offline.html
+
+本地调试：`BDD_SITE=http://localhost:8765 npm start`（客户端窗口指向本地网站），`app://pet/pet.html?fast=1`（聊天、叼鼠标不用等）。
 
 ## 打包（在 Linux 上）
 
@@ -8,8 +22,8 @@
 cd desktop
 npm install
 sudo apt install nsis          # Windows 安装包用
-npm run dist:win               # → dist/Budoudou-Pet-Setup-1.0.0.exe
-npm run dist:mac               # → dist/Budoudou-Pet-mac-apple-silicon-1.0.0.zip / ...-intel-1.0.0.zip
+npm run dist:win               # → dist/Budoudou-Pet-Setup-1.1.0.exe
+npm run dist:mac               # → dist/Budoudou-Pet-mac-apple-silicon-1.1.0.zip / ...-intel-1.1.0.zip
 ```
 
 - Windows：electron-builder 先打出程序，resedit 换图标，Linux 版 NSIS 做安装包（不需要 Wine）。装在用户目录，不需要管理员权限，带卸载。
