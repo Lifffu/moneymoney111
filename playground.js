@@ -212,7 +212,8 @@
     if (podAt(a.x, a.d)) a.d = .92;
     var el = document.createElement('div');
     el.className = 'pa' + (card.stars > 1 ? ' st-' + card.stars : '');
-    var sec = B.SECRETS[id], src = 'images/cutouts-realistic/' + id + '.webp', fb = 'this.onerror=null;this.src=\'' + d.img + '\'';
+    // 乐园用修过图的「插画版」（images/illus，像包装上那样柔和），没有就退回抠图
+    var sec = B.SECRETS[id], src = 'images/illus/' + id + '.webp', fb = 'this.onerror=null;this.src=\'images/cutouts-realistic/' + id + '.webp\'';
     if (sec) el.className += ' is-secret sec-' + sec.tier;
     el.innerHTML = '<div class="pa-refl"><img src="' + src + '" alt="" draggable="false" onerror="' + fb + '"></div><div class="pa-shadow"></div><div class="pa-ring"></div>' +
       '<div class="pa-body">' + (sec ? '<div class="pa-aura"><i></i><i></i><i></i><i></i><i></i></div>' : '') + '<canvas class="pa-cv"></canvas><img class="pa-src" src="' + src + '" alt="" draggable="false" onerror="' + fb + '"><div class="pa-dizzy"><i></i><i></i><i></i></div></div>' +
@@ -224,11 +225,11 @@
     // 软体：上半身的「惯性偏移」（弹簧），转身动画，呼吸
     a.lean = 0; a.leanV = 0; a.fs = a.face; a.pX = null; a.pvx = 0; a.dustT = 0; a.breath = rand(0, 6); a.yaw3 = a.face * .38;
     // 卡通版（有手有脚）：乐园里用它代替照片
-    if (window.BDD_TOON && window.BDD_TOON.has(id)) {
+    if (window.BDD_TOON && window.BDD_TOON.has(id) && /[?&]toon=1/.test(location.search)) {   // 矢量卡通版：现在不用了（?toon=1 还能看）
       var tw = document.createElement('div'); tw.className = 'pa-toon'; tw.innerHTML = window.BDD_TOON.svg(id);
       a.body.appendChild(tw); a.toonWrap = tw; a.toon = tw.firstChild; el.classList.add('toon');
       a.blinkT = rand(1, 4);
-    } else if (window.Play3D) window.Play3D.prepare(id, a.src);          // 3D 模型（后台生成，好了就自动换上）
+    }   // 3D 拉伸版也不用了：照片拉成立体会变形、躺着像漂浮，看着吓人
     if (sec) { a.spot = document.createElement('div'); a.spot.className = 'pg-spot sec-' + sec.tier; a.spot.innerHTML = '<i class="beam"></i><i class="pool"></i>'; actorsEl.appendChild(a.spot); }
     bindActor(a);
     return a;
@@ -397,7 +398,7 @@
     // 身子的倾斜：飞的时候朝前歪，趴倒的时候躺平，其余时间慢慢回正
     if (a.flopT > 0) { a.flopT -= dt; if (a.flopT <= 0) { a.angT = 0; a.sqV -= 3; } }
     if (a.mode === 'fly') a.angT = clamp(a.vx * 34, -32, 32) * a.face * a.face;
-    else if (a.mode === 'sleep' && onGround(a) && !a.nap && !a.toon) a.angT = 72 * (a.sleepSide || (a.sleepSide = Math.random() < .5 ? -1 : 1));
+    else if (a.mode === 'sleep' && onGround(a)) a.angT = 9 * (a.sleepSide || (a.sleepSide = Math.random() < .5 ? -1 : 1));   // 睡觉：坐着歪头打盹，不躺平
     else if (a.flopT <= 0) { a.angT = 0; a.sleepSide = 0; }
     if (a.mode !== 'held') { a.angV += (-70 * (a.ang - a.angT) - 10 * a.angV) * dt; a.ang += a.angV * dt; }
     // 软软的上半身：目标偏移 + 弹簧（会晃、会过冲，像真的毛绒）
@@ -558,7 +559,7 @@
     // 走路踩地：小灰尘
     if (moving && (a.dustT -= .016) <= 0 && Math.abs(Math.sin(a.phase)) < .25 && a.move !== 'float') { a.dustT = .28; dust(a, 1, false); }
     // 转身：最窄只收到一半宽，过了中间直接换边（快速一扭，不会变成一条竖线）
-    var is3d = !a.toon && !!(window.Play3D && window.Play3D.ready(a.id));
+    var is3d = false;
     if (is3d !== !!a._is3d) { a._is3d = is3d; a.el.classList.toggle('is3d', is3d); }
     var fsx = is3d ? 1 : Math.abs(a.fs) < .5 ? (a.face < 0 ? -.5 : .5) : a.fs;
     if (is3d) {

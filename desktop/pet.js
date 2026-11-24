@@ -8,6 +8,7 @@
   var bubble = document.getElementById('bubble'), fx = document.getElementById('fx'), petEl = document.getElementById('pet');
 
   var st = null, area = null, W = innerWidth, H = innerHeight, petH = 190, petW = 170, tr = TR.of('dog');
+  var vx = 0, airT = 0, spinA = 0;
   var x = 0, y = 0, vy = 0, dir = 1, mode = 'idle', t = 1.5, lean = 0, sq = 0, spin = 0, away = false, solid = false, busy = false;
   var speed = 0, target = null, runKind = '', gravity = 1500, modeT0 = 0;
   var clicks = [], drag = null, lastSay = 0, bubbleT = 0, asking = null, chase = 0;
@@ -21,11 +22,11 @@
 
   var GREET = {
     zh: { morning: ['早安！今天也一起加油', '早呀，吃早饭了吗？'], noon: ['中午好，记得吃饭哦', '午饭吃什么呀？'], evening: ['晚上好～今天辛苦啦', '天黑了，我陪着你'], night: ['这么晚还没睡？', '要早点休息哦'],
-          back: ['你回来啦！', '我一直在等你哦', '欢迎回来～'], yum: ['好吃！', '还有吗？', '谢谢你的饼干！'], dizzy: ['晕了晕了……', '别转啦～'], drop: ['哎呀！', '摔了一下……'], wake: ['嗯？……我醒了', '刚才在做梦'], hi: ['在这儿呢！', '叫我吗？'], unlock: ['解锁了新朋友：'], kept: ['太好了！我可以一直留下来了！'] },
+          back: ['你回来啦！', '我一直在等你哦', '欢迎回来～'], yum: ['好吃！', '还有吗？', '谢谢你的饼干！'], dizzy: ['晕了晕了……', '别转啦～'], drop: ['哎呀！', '摔了一下……'], wake: ['嗯？……我醒了', '刚才在做梦'], hi: ['在这儿呢！', '叫我吗？'], wee: ['哇——飞起来啦！', '呜哇——！', '好高好高！'], unlock: ['解锁了新朋友：'], kept: ['太好了！我可以一直留下来了！'] },
     en: { morning: ['Good morning! Let’s have a good day', 'Morning! Had breakfast?'], noon: ['Hi! Don’t forget lunch', 'What’s for lunch?'], evening: ['Good evening, long day?', 'It’s dark out, I’m here'], night: ['Still up this late?', 'Get some rest, okay?'],
-          back: ['You’re back!', 'I was waiting for you', 'Welcome back!'], yum: ['Yum!', 'Any more?', 'Thanks for the cookie!'], dizzy: ['So dizzy…', 'Stop spinning me~'], drop: ['Oof!', 'Ouch…'], wake: ['Hm? …I’m awake', 'I was dreaming'], hi: ['I’m right here!', 'You called?'], unlock: ['New friend unlocked: '], kept: ['Yay! I get to stay for good!'] },
+          back: ['You’re back!', 'I was waiting for you', 'Welcome back!'], yum: ['Yum!', 'Any more?', 'Thanks for the cookie!'], dizzy: ['So dizzy…', 'Stop spinning me~'], drop: ['Oof!', 'Ouch…'], wake: ['Hm? …I’m awake', 'I was dreaming'], hi: ['I’m right here!', 'You called?'], wee: ['Wheee—!', 'I’m flying!', 'So high!'], unlock: ['New friend unlocked: '], kept: ['Yay! I get to stay for good!'] },
     fr: { morning: ['Bon matin ! Belle journée à nous', 'Coucou ! T’as déjeuné ?'], noon: ['Bon midi ! N’oublie pas de manger', 'On mange quoi ?'], evening: ['Bonsoir ! Grosse journée ?', 'Il fait noir, je suis là'], night: ['Encore debout ?', 'Va te reposer, d’accord ?'],
-          back: ['Te revoilà !', 'Je t’attendais', 'Bon retour !'], yum: ['Miam !', 'Il en reste ?', 'Merci pour le biscuit !'], dizzy: ['J’ai le tournis…', 'Arrête de me faire tourner~'], drop: ['Aïe !', 'Ouille…'], wake: ['Hein ? …Je suis réveillé·e', 'Je rêvais'], hi: ['Je suis là !', 'Tu m’appelles ?'], unlock: ['Nouvel ami débloqué : '], kept: ['Youpi ! Je peux rester pour de bon !'] }
+          back: ['Te revoilà !', 'Je t’attendais', 'Bon retour !'], yum: ['Miam !', 'Il en reste ?', 'Merci pour le biscuit !'], dizzy: ['J’ai le tournis…', 'Arrête de me faire tourner~'], drop: ['Aïe !', 'Ouille…'], wake: ['Hein ? …Je suis réveillé·e', 'Je rêvais'], hi: ['Je suis là !', 'Tu m’appelles ?'], wee: ['Youhouuu— !', 'Je vole !', 'Trop haut !'], unlock: ['Nouvel ami débloqué : '], kept: ['Youpi ! Je peux rester pour de bon !'] }
   };
   function now() { return performance.now(); }
   function lang() { return (st && st.lang) || 'fr'; }
@@ -127,7 +128,7 @@
   });
   window.addEventListener('pointerdown', function (e) {
     if (e.button !== 0 || !overPet(e.clientX, e.clientY)) return;
-    drag = { sx: e.screenX, sy: e.screenY, ox: e.screenX - x, oy: e.screenY - y, moved: false, lx: e.screenX, vx: 0 };
+    drag = { sx: e.screenX, sy: e.screenY, ox: e.screenX - x, oy: e.screenY - y, moved: false, lx: e.screenX, vx: 0, pts: [] };
     setSolid(true);
     try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   });
@@ -138,6 +139,7 @@
     }
     if (!drag.moved) return;
     drag.vx = e.screenX - drag.lx; drag.lx = e.screenX;
+    drag.pts.push({ x: e.screenX, y: e.screenY, t: now() }); if (drag.pts.length > 12) drag.pts.shift();
     x = e.screenX - drag.ox; y = e.screenY - drag.oy;
     lean += (-drag.vx * .9 - lean) * .3;
     api.move(x, y);
@@ -146,7 +148,16 @@
     if (!drag) return;
     var d = drag; drag = null;
     if (d.moved) {   // 放手：可能换了一块屏幕，重新拿这块屏幕的范围，然后掉下去
-      api.area(x + W / 2, y + H / 2).then(function (a) { area = a; setMode('fall'); vy = 0; });
+      // 松手：带着甩出去的速度继续飞（往上扔会继续往上飞，然后被重力拉下来，越掉越快）
+      var tn = now(), pts = d.pts.filter(function (p) { return tn - p.t < 90; });
+      var tvx = 0, tvy = 0;
+      if (pts.length >= 2) { var p0 = pts[0], p1 = pts[pts.length - 1], dt0 = Math.max(16, p1.t - p0.t) / 1000; tvx = (p1.x - p0.x) / dt0; tvy = (p1.y - p0.y) / dt0; }
+      var sp = Math.hypot(tvx, tvy); if (sp > 3600) { tvx *= 3600 / sp; tvy *= 3600 / sp; sp = 3600; }
+      api.area(x + W / 2, y + H / 2).then(function (a) {
+        area = a; vx = sp > 120 ? tvx : 0; vy = sp > 120 ? tvy : 0; airT = 0; spinA = 0;
+        setMode('fall');
+        if (sp > 1400) say(g('wee'), 1400, true);
+      });
       return;
     }
     poke();
@@ -308,10 +319,27 @@
     hoverT = over ? (hoverT || n) : 0;
     // 掉下来 / 跳起来
     if (mode === 'fall' || y < fy - .5 || vy < 0) {
-      vy += gravity * dt; y += vy * dt; moved = true;
+      vy = Math.min(3400, vy + gravity * dt); y += vy * dt; moved = true;   // 重力：越掉越快（有个上限）
+      if (mode === 'fall') {
+        airT += dt;
+        x += vx * dt; vx *= Math.pow(.55, dt);                               // 横着飞，空气慢慢让它减速
+        spinA += vx * dt * .35 * (Math.abs(vx) > 1500 ? 1 : 0);              // 扔得很猛才转圈
+        var lo = area.x - W * .25, hi = area.x + area.width - W * .75, top = area.y - H * .35;
+        if (x < lo) { x = lo; vx = -vx * .55; sq = .35; }                    // 撞到屏幕边：弹回来
+        if (x > hi) { x = hi; vx = -vx * .55; sq = .35; }
+        if (y < top) { y = top; vy = -vy * .35; sq = .3; }                   // 撞到屏幕顶
+      }
       if (y >= fy) {
-        var hard = vy > 700; y = fy; vy = 0; sq = Math.min(.6, sq + (hard ? .55 : .25));
-        if (mode === 'fall') { setMode('idle', rand(.8, 1.6)); if (hard) say(g('drop'), 1800); }
+        var impact = vy; y = fy; sq = Math.min(.7, sq + (impact > 1600 ? .7 : impact > 700 ? .5 : .25));
+        if (mode === 'fall' && impact > 520 && Math.abs(vy) > 80) { vy = -impact * .3; vx *= .6; if (impact > 1600) { say(g('drop'), 1800); } }   // 弹一下
+        else {
+          vy = 0;
+          if (mode === 'fall') {
+            spinA = 0; vx = 0;
+            if (airT > 1.6 || impact > 2600) { setMode('dizzy', 2.2); spin = 0; say(g('dizzy'), 2000); }
+            else { setMode('idle', rand(.8, 1.6)); if (impact > 700) say(g('drop'), 1800); }
+          }
+        }
       }
     }
     if (y > fy) { y = fy; moved = true; }
@@ -398,6 +426,7 @@
     else if (mode === 'sit') { sy = .94; sx = 1.04; rot = Math.sin(sec * 1.2) * 2; }
     else if (mode === 'dizzy') { rot = Math.sin(spin) * 14; }
     else if (mode === 'drag') { rot = lean; ty = 0; }
+    else if (mode === 'fall') { rot = Math.max(-28, Math.min(28, vx * .02)) + spinA; sy = vy < 0 ? 1.06 : 1 - Math.min(.08, vy / 30000); }
     else if (mode === 'eat') { sy = 1 + Math.sin(sec * 16) * .04; }
     else if (mode === 'pout') { rot = Math.sin(sec * 34) * 2.5; sy = .96; sx = 1.03; }
     else if (mode === 'standup') { var k = Math.min(1, el * 6); sy = 1 + .14 * k; sx = 1 - .06 * k; }

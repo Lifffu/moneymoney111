@@ -22,8 +22,8 @@
 cd desktop
 npm install
 sudo apt install nsis          # Windows 安装包用
-npm run dist:win               # → dist/Budoudou-Pet-Setup-1.2.2.exe
-npm run dist:mac               # → dist/Budoudou-Pet-mac-apple-silicon-1.2.2.zip / ...-intel-1.2.2.zip
+npm run dist:win               # → dist/Budoudou-Pet-Setup-1.2.3.exe
+npm run dist:mac               # → dist/Budoudou-Pet-mac-apple-silicon-1.2.3.zip / ...-intel-1.2.3.zip
 ```
 
 - Windows：electron-builder 先打出程序，resedit 换图标，Linux 版 NSIS 做安装包（不需要 Wine）。装在用户目录，不需要管理员权限，带卸载。
