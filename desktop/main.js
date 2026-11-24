@@ -106,7 +106,7 @@ function setSize(k) {
   S.size = k; saveSettings();
   if (!win) return;
   const [w, h] = SIZES[k], b = win.getBounds(), wa = workAreaFor({ x: b.x, y: b.y });
-  win.setBounds({ x: Math.min(b.x, wa.x + wa.width - w), y: wa.y + wa.height - h, width: w, height: h });
+  win.setBounds({ x: int(Math.min(b.x, wa.x + wa.width - w)), y: int(wa.y + wa.height - h), width: w, height: h });
   refresh();
 }
 function toggleHidden() {
@@ -117,10 +117,12 @@ function toggleHidden() {
 
 // ---------- 窗口和网页之间的消息 ----------
 ipcMain.handle('pet:get', () => petState());
-ipcMain.on('pet:move', (_e, x, y) => { if (win) win.setPosition(Math.round(x), Math.round(y)); });
+// 注意：Math.round(-0.3) 是 -0，Electron 不认 -0 当整数会直接报错，所以用 int() 统一成真正的整数
+const int = (v) => (Number.isFinite(+v) ? Math.round(+v) | 0 : 0);
+ipcMain.on('pet:move', (_e, x, y) => { if (win && !win.isDestroyed() && Number.isFinite(+x) && Number.isFinite(+y)) { try { win.setPosition(int(x), int(y)); } catch { /* ignore */ } } });
 ipcMain.on('pet:solid', (_e, solid) => { if (win) win.setIgnoreMouseEvents(!solid, { forward: true }); });
 ipcMain.on('pet:menu', () => { if (win) buildMenu().popup({ window: win }); });
-ipcMain.handle('pet:area', (_e, x, y) => workAreaFor({ x: Math.round(x), y: Math.round(y) }));
+ipcMain.handle('pet:area', (_e, x, y) => workAreaFor({ x: int(x), y: int(y) }));
 
 app.whenReady().then(() => {
   protocol.handle('app', (req) => {
