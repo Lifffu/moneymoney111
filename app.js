@@ -739,6 +739,7 @@
   };
   function themeFx(id) {
     var old = document.getElementById('theme-fx'); if (old) old.parentNode.removeChild(old);
+    var oldM = document.getElementById('lux-mascot'); if (oldM) oldM.parentNode.removeChild(oldM);
     var cfg = THEME_FX[id]; if (!cfg) return;
     var box = document.createElement('div'); box.id = 'theme-fx'; box.className = 't-' + id; box.setAttribute('aria-hidden', 'true');
     function r(lo, hi) { return lo + Math.random() * (hi - lo); }
@@ -748,7 +749,16 @@
       el.style.cssText = 'left:' + r(2, 96).toFixed(1) + '%;width:' + sz.toFixed(0) + 'px;height:' + sz.toFixed(0) + 'px;animation-duration:' + r(cfg.dur[0], cfg.dur[1]).toFixed(1) + 's;animation-delay:-' + r(0, cfg.dur[1]).toFixed(1) + 's;--sway:' + r(-60, 60).toFixed(0) + 'px;--rot:' + r(-360, 360).toFixed(0) + 'deg';
       box.appendChild(el);
     }
+    var sec = THEMES.filter(function (x) { return x.id === id && x.secret; })[0];
+    if (sec) {   // 隐藏款主题：再加一层闪闪的金粉，角落里站着它本人
+      for (var k = 0; k < 18; k++) { var tw = document.createElement('b'); tw.className = 'tw'; tw.style.cssText = 'left:' + r(1, 99).toFixed(1) + '%;top:' + r(2, 98).toFixed(1) + '%;animation-delay:-' + r(0, 4).toFixed(2) + 's;animation-duration:' + r(2.6, 4.6).toFixed(2) + 's;--s:' + r(.5, 1.2).toFixed(2); box.appendChild(tw); }
+      var m = document.createElement('div'); m.id = 'lux-mascot'; m.className = 'lm-' + id;
+      m.innerHTML = '<span class="lm-halo"></span><img src="images/cutouts-realistic/' + sec.secret + '.webp" alt=""><span class="lm-plate">' + esc(t('pfTheme_' + id)) + '</span>';
+      document.body.appendChild(m);
+    }
     document.body.appendChild(box);
+    var lm = document.getElementById('lux-mascot');
+    if (lm) lm.addEventListener('click', function () { lm.classList.remove('hop'); void lm.offsetWidth; lm.classList.add('hop'); });
   }
   function themeOk(th) { if (!th.secret) return true; var dex = state.dex || state.owned || {}; return !!dex[th.secret]; }
   // 拆过隐藏款才能用它的主题：登录后检查一次，用着但没资格就换回默认
@@ -801,10 +811,25 @@
     b.hidden = !state.user;
     if (state.user) b.innerHTML = avatarImg('pf-head-img');
   }
-  function applyTheme(id) {
+  function applyTheme(id, byUser) {
     if (id) document.documentElement.setAttribute('data-theme', id); else document.documentElement.removeAttribute('data-theme');
+    var th = THEMES.filter(function (x) { return x.id === (id || ''); })[0];
+    document.documentElement.classList.toggle('lux', !!(th && th.secret));
     lsSet('bdd_theme', id || null);
     themeFx(id || '');
+    if (byUser && th && th.secret) luxIntro(th);
+  }
+  // 换上隐藏款主题的那一刻：像拆开礼盒一样，金粉 + 它本人出场 + 主题名
+  function luxIntro(th) {
+    if (document.documentElement.classList.contains('calm')) return;
+    var old = $('#lux-intro'); if (old) old.remove();
+    var o = document.createElement('div'); o.id = 'lux-intro'; o.className = 'li-' + th.id; o.setAttribute('aria-hidden', 'true');
+    var dust = ''; for (var i = 0; i < 36; i++) dust += '<i style="--a:' + (i * 10) + 'deg;--d:' + (120 + Math.random() * 220).toFixed(0) + 'px;--s:' + (.5 + Math.random()).toFixed(2) + ';animation-delay:' + (Math.random() * .25).toFixed(2) + 's"></i>';
+    o.innerHTML = '<div class="li-ring"></div><div class="li-dust">' + dust + '</div><img src="images/cutouts-realistic/' + th.secret + '.webp" alt=""><b>' + esc(t('pfTheme_' + th.id)) + '</b><small>' + esc(t('luxUnlocked')) + '</small>';
+    document.body.appendChild(o);
+    setTimeout(function () { o.classList.add('out'); }, 2300);
+    setTimeout(function () { o.remove(); }, 2900);
+    o.addEventListener('click', function () { o.remove(); });
   }
   function mountAuth(where) {
     var slot = $(where === 'profile' ? '#pf-auth-slot' : '#col-auth-slot'); if (!slot) return;
@@ -906,7 +931,7 @@
   function onProfileClick(e) {
     var b = e.target.closest('[data-pf]'); if (!b || !$('#page-profile').contains(b)) return;
     var k = b.getAttribute('data-pf');
-    if (k === 'theme') { applyTheme(b.getAttribute('data-theme')); $$('.pf-theme').forEach(function (x) { x.classList.toggle('on', x === b); }); }
+    if (k === 'theme') { applyTheme(b.getAttribute('data-theme'), true); $$('.pf-theme').forEach(function (x) { x.classList.toggle('on', x === b); }); }
     else if (k === 'themelock') toast(t('pfThemeLockToast'));
     else if (k === 'lang') { setLang(b.getAttribute('data-lang2')); renderProfile(); }
     else if (k === 'avatar') pickAvatar();
@@ -2678,6 +2703,7 @@
       renderHomeApp(); loadNick(u);
       renderHeadAvatar(); if (u) loadOwned().catch(function () { /* ignore */ });
       themeFx(document.documentElement.getAttribute('data-theme') || '');
+      (function () { var cur = document.documentElement.getAttribute('data-theme') || ''; document.documentElement.classList.toggle('lux', THEMES.some(function (x) { return x.id === cur && x.secret; })); })();
       if (location.hash === '#profile') openProfile();
       if (u && location.hash === '#letters') { openCollection(); loadGame().then(openLetters); }
       // store.js 在 app.js 后面加载：等它准备好再打开网店
