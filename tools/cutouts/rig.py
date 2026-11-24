@@ -28,6 +28,11 @@ for d, parts in R.items():
     if only and d not in only: continue
     a = np.array(Image.open(os.path.join(SRC, d + '.webp')).convert('RGBA'))
     rgb = np.ascontiguousarray(a[..., :3]); al = a[..., 3].astype(np.float32) / 255
+    # 透明的地方原来是黑色：先换成离它最近的毛的颜色，不然补身体 / 半透明边缘会带出黑点
+    from scipy import ndimage as ndi
+    solid = al > .6
+    idx = ndi.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    rgb = np.ascontiguousarray(rgb[idx[0], idx[1]])
     H, W = al.shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     masks = {}
     for k, (cx, cy, rx, ry, px, py) in parts.items():

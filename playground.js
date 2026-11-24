@@ -606,22 +606,22 @@
   function drawRig(a, sz, sq, sqx, sqy, held, moving, now) {
     var t = now / 1000, ph = a.phase, sw = Math.sin(ph), aL = 0, aR = 0, fL = 0, fR = 0, yL = 0, yR = 0, k = sz / 100;
     var br = a.mode === 'sleep' ? .025 * Math.sin(now / 1400 + a.breath) : .012 * Math.sin(now / 950 + a.breath);
-    if (moving) { var amp = a.mode === 'walk' ? 1 : 1.4; aL = sw * 26 * amp; aR = sw * 26 * amp; yL = -Math.max(0, sw) * 7 * k * amp; yR = -Math.max(0, -sw) * 7 * k * amp; fL = -sw * 6; fR = -sw * 6; }
-    else if (held) { aL = 70 + Math.sin(t * 9) * 14; aR = -70 - Math.sin(t * 9) * 14; fL = Math.sin(t * 11) * 16; fR = -Math.sin(t * 11) * 16; yL = Math.sin(t * 11) * 2 * k; yR = -yL; }
-    else if (a.mode === 'fly') { aL = 55; aR = -55; fL = 12; fR = -12; }
+    if (moving) { var amp = a.mode === 'walk' ? 1 : 1.3; aL = 10 + sw * 48 * amp; aR = -10 + sw * 48 * amp; yL = -Math.max(0, sw) * 10 * k * amp; yR = -Math.max(0, -sw) * 10 * k * amp; fL = -sw * 10; fR = -sw * 10; }
+    else if (held) { aL = 95 + Math.sin(t * 9) * 25; aR = -95 - Math.sin(t * 9) * 25; fL = Math.sin(t * 11) * 16; fR = -Math.sin(t * 11) * 16; yL = Math.sin(t * 11) * 2 * k; yR = -yL; }
+    else if (a.mode === 'fly') { aL = 85; aR = -85; fL = 16; fR = -16; }
     else if (a.mode === 'sleep') { aL = -10; aR = 10; }
-    else if (a.mode === 'pet') { aL = 22 + Math.sin(t * 6) * 8; aR = -22 - Math.sin(t * 6) * 8; }
-    else if (a.mode === 'giggle') { aL = 35; aR = -95 + Math.sin(t * 14) * 28; }
-    else if (a.mode === 'eat') { aL = 28 + Math.sin(t * 12) * 6; aR = -28 - Math.sin(t * 12) * 6; }
-    else if (a.mode === 'talk') { aR = -25 - Math.abs(Math.sin(t * 5)) * 30; aL = 6; }
-    else if (a.mode === 'react') { aL = 55; aR = -55; yL = yR = -3 * k; }
-    else if (a.mode === 'hurt' || a.flopT > 0) { aL = 40; aR = -40; }
-    else if (a.act === 'stretch') { var s2 = Math.sin(Math.PI * clamp(1 - a.actT / 1.3, 0, 1)); aL = 95 * s2; aR = -95 * s2; }
-    else if (a.act === 'wiggle') { aL = Math.sin(t * 20) * 22; aR = Math.sin(t * 20) * 22; }
-    else if (a.act === 'hop' || a.crouchT > 0) { aL = 30; aR = -30; }
-    else { aL = Math.sin(t * 1.6 + a.breath) * 4; aR = -Math.sin(t * 1.6 + a.breath) * 4; }
-    if (!onGround(a) && !held && a.mode !== 'fly' && a.mode !== 'sleep') { aL = Math.max(aL, 40); aR = Math.min(aR, -40); fL = 10; fR = -10; }   // 跳起来：手张开、脚收一下
-    if (a.dizzy > 0 && !held) { aL = Math.sin(now / 90) * 35; aR = Math.sin(now / 90 + 1.5) * 35; }
+    else if (a.mode === 'pet') { aL = 40 + Math.sin(t * 6) * 15; aR = -40 - Math.sin(t * 6) * 15; }
+    else if (a.mode === 'giggle') { aL = 50 + Math.sin(t * 14 + 1) * 20; aR = -120 + Math.sin(t * 14) * 40; }
+    else if (a.mode === 'eat') { aL = 45 + Math.sin(t * 12) * 12; aR = -45 - Math.sin(t * 12) * 12; }
+    else if (a.mode === 'talk') { aR = -35 - Math.abs(Math.sin(t * 5)) * 55; aL = 12 + Math.sin(t * 3) * 8; }
+    else if (a.mode === 'react') { aL = 90; aR = -90; yL = yR = -4 * k; }
+    else if (a.mode === 'hurt' || a.flopT > 0) { aL = 60; aR = -60; }
+    else if (a.act === 'stretch') { var s2 = Math.sin(Math.PI * clamp(1 - a.actT / 1.3, 0, 1)); aL = 130 * s2; aR = -130 * s2; }
+    else if (a.act === 'wiggle') { aL = Math.sin(t * 20) * 40; aR = Math.sin(t * 20) * 40; }
+    else if (a.act === 'hop' || a.crouchT > 0) { aL = 55; aR = -55; }
+    else { aL = 4 + Math.sin(t * 1.8 + a.breath) * 12; aR = -4 - Math.sin(t * 1.8 + a.breath + .6) * 12; }
+    if (!onGround(a) && !held && a.mode !== 'fly' && a.mode !== 'sleep') { aL = Math.max(aL, 70); aR = Math.min(aR, -70); fL = 14; fR = -14; }   // 跳起来：手张开、脚收一下
+    if (a.dizzy > 0 && !held) { aL = Math.sin(now / 90) * 55; aR = Math.sin(now / 90 + 1.5) * 55; }
     if (a.grudge && a.mode === 'idle') { aL = -14; aR = 14; }
     var r = a.rig;
     r.aL.style.transform = 'rotate(' + aL.toFixed(1) + 'deg)';
