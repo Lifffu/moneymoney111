@@ -1,8 +1,8 @@
 {
   "name": "budoudou-pet",
   "productName": "Budoudou",
-  "version": "1.0.0",
-  "description": "Budoudou desktop pet",
+  "version": "1.1.0",
+  "description": "Budoudou desktop pet and app",
   "author": "Peluches Budoudou <contact@budoudou.ca>",
   "homepage": "https://budoudou.ca",
   "license": "UNLICENSED",
@@ -28,6 +28,9 @@
       "pet.js",
       "pet.css",
       "lines.json",
+      "client-preload.js",
+      "offline.html",
+      "pet-traits.js",
       "assets/**",
       "package.json"
     ],

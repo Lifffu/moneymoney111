@@ -18,7 +18,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="theme.css" />
-  <script>try{var _t=localStorage.getItem('bdd_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);if(localStorage.getItem('bdd_calm')==='1')document.documentElement.classList.add('calm');}catch(e){}</script>
+  <script>try{var _t=localStorage.getItem('bdd_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);if(localStorage.getItem('bdd_calm')==='1')document.documentElement.classList.add('calm');var D=window.budoudouDesktop;if(D){var c=document.documentElement.classList;c.add('bdd-app','bdd-'+(D.os||'win'));if(D.glass)c.add('bdd-glass');}}catch(e){}</script>
 </head>
 <body>
 
@@ -488,6 +488,7 @@
   <script src="store.js"></script>
   <script src="legal.js"></script>
   <script src="play3d.js"></script>
+  <script src="pet-traits.js"></script>
   <script src="playground.js"></script>
   <script src="games.js"></script>
   <script src="bakery.js"></script>

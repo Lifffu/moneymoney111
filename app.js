@@ -15,6 +15,12 @@
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
   var SECRETS = window.SECRETS || {};
+  // 桌面版（布兜兜客户端）：磨砂玻璃外壳 + 和桌宠互通
+  var DESK = window.budoudouDesktop || null;
+  if (DESK) {
+    var hc = document.documentElement.classList;
+    hc.add('bdd-app', 'bdd-' + (DESK.os || 'win')); if (DESK.glass) hc.add('bdd-glass');
+  }
   var PENDING_KEY = 'budoudou_pending_code';
   // 所有可收集的小崽（常规 + 隐藏）
   var ALL = {};
@@ -880,6 +886,7 @@
   function renderPfNotif() {
     var box = $('#pf-notif'); if (!box) return;
     if (window.BDD_NATIVE) { box.innerHTML = '<p class="pf-muted">' + esc(t('pfNotifApp')) + '</p>'; return; }
+    if (DESK) { box.innerHTML = '<p class="pf-muted">' + esc(t('pfNotifDesk')) + '</p>'; return; }
     pushState().then(function (ps) {
       if (!$('#pf-notif')) return;
       var st = ps === 'on' ? 'on' : ps === 'denied' ? 'denied' : !pushCapable() ? 'na' : 'off';
@@ -1082,6 +1089,7 @@
       state.dex = dex;
       state.ownedCodes = codes;
       updateNavCount();
+      if (DESK) try { DESK.setOwned(Object.keys(dex)); } catch (e) { /* ignore */ }   // 告诉桌宠：隐藏款解锁了
     }, function () { /* ignore */ });
   }
   function loadStats() {
@@ -1722,6 +1730,7 @@
     if (game) html += '<button class="act' + (canChat(id, st) ? '' : ' locked') + '" data-act="chat"><svg class="ico" aria-hidden="true"><use href="#' + (canChat(id, st) ? 'i-cloud' : 'i-lock') + '"/></svg><span>' + esc(t('actChat')) + '</span></button>';
     if (sec) html += '<button class="act act-gold" data-act="cert"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>' + esc(t('actCert')) + '</span></button>';
     html += '<button class="act" data-act="preview"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>' + esc(t('actPreview')) + '</span></button>';
+    if (DESK) html += '<button class="act" data-act="desk"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>' + esc(t('actDesk')) + '</span></button>';
     if (game && !sec) html += '<button class="act act-danger" data-act="shred"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span>' + esc(t('actShred')) + '</span></button>';
     html += '</div><div class="sheet-picker" id="sheet-picker"></div>';
     if (game) {
@@ -1809,6 +1818,7 @@
       if (a === 'play') { $('#modal-sheet').hidden = true; openPlay(); return; }
       if (a === 'chat' && canChat(cur.doll_id, cur.stars || 1)) { openChat(cur); return; }
       if (a === 'cert') { openCert(cur); return; }
+      if (a === 'desk' && DESK) { DESK.petOnDesktop(cur.doll_id); toast(t('deskSent')); return; }
       if (s.picker === a) { s.picker = null; $('#sheet-picker').innerHTML = ''; el.classList.remove('on'); return; }
       renderPicker(a); return;
     }
@@ -2126,7 +2136,7 @@
   function renderHomeApp() {
     var box = $('#home-app'); if (!box) return;
     var hide = 0; try { hide = Number(localStorage.getItem(HOME_APP_HIDE)) || 0; } catch (e) { /* ignore */ }
-    if (window.BDD_NATIVE || Date.now() < hide) { box.hidden = true; return; }
+    if (window.BDD_NATIVE || DESK || Date.now() < hide) { box.hidden = true; return; }
     pushState().then(function (ps) {
       var html = appGuideHTML(ps);
       if (!html) { box.hidden = true; return; }
@@ -2145,7 +2155,7 @@
       o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
     });
   }
-  function appNeedsSetup() { return pushState().then(function (ps) { return !window.BDD_NATIVE && ps !== 'on' && ps !== 'denied' && !!appGuideHTML(ps); }); }
+  function appNeedsSetup() { return pushState().then(function (ps) { return !window.BDD_NATIVE && !DESK && ps !== 'on' && ps !== 'denied' && !!appGuideHTML(ps); }); }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-hga]'); if (!b) return;
     var a = b.getAttribute('data-hga'), card = b.closest('.hga');

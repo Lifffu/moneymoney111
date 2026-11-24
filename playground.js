@@ -13,6 +13,7 @@
   var actors = [], balls = [], foods = [], bubbles = [], kite = null, pods = [], decor = [];
   var running = false, patronTold = false, lastT = 0, raf = 0, sel = null, night = false, theme = 'studio', visitor = false, pointerX = null;
   var parX = 0, parY = 0, tgtX = 0, tgtY = 0;
+  var pointerY = null, stealing = null, lastStealT = 0, askA = null, nextAsk = 0;
   // 访客：只有一只来串门，待一会儿就回家；空台子上是还没拥有的剪影
   var visit = null, ghosts = [], VISIT_SECONDS = 45;
   var G = 1700;
@@ -246,6 +247,8 @@
   function say(a, text, ms, force) {
     if (!text) return;
     if (theater && !force) return;          // 小剧场演出的时候，别的闲话都先憋着
+    if (askA === a && !force) return;       // 正在问你问题：别把按钮盖掉
+    if (askA === a) { askA = null; a.bub.classList.remove('ask'); }
     a.bub.textContent = text;
     a.bubbleT = (ms || 2600) / 1000;
     placeBubble(a);
@@ -343,6 +346,7 @@
     balls.forEach(function (b) { updateBall(b, dt); });
     updateBubbles(dt); updateKite(dt); updateVisit(dt);
     if ((step.pt = (step.pt || 0) + dt) > 1.5) { step.pt = 0; patrolFood(); evTick(); }
+    moodTick(now, dt);
     if (!night && Math.random() < dt * .3) {
       var idle = actors.filter(function (a) { return a.mode === 'idle'; });
       for (var i = 0; i < idle.length; i++) for (var j = i + 1; j < idle.length; j++) if (dist(idle[i], idle[j]) < .13 && Math.abs(idle[i].z - idle[j].z) < 10) { chat(idle[i], idle[j]); i = idle.length; break; }
@@ -369,7 +373,8 @@
       }
       return;
     }
-    if (a.bubbleT > 0) { a.bubbleT -= dt; if (a.bubbleT <= 0) a.bub.classList.remove('on'); }
+    if (a.bubbleT > 0) { a.bubbleT -= dt; if (a.bubbleT <= 0) { a.bub.classList.remove('on'); if (askA === a) { askA = null; a.bub.classList.remove('ask'); if (a.mode === 'idle') a.t = rand(.5, 1.5); } } }
+    if (a.grudge) grudgeTick(a);
     if (a.actT > 0) { a.actT -= dt; if (a.actT <= 0) a.act = null; }
     if (a.dizzy > 0) { a.dizzy -= dt; }
     a.el.classList.toggle('dizzy', a.dizzy > 0);
@@ -659,6 +664,8 @@
   /* ---------- 手指：点 / 连点 / 按住 / 拖 / 甩 / 扔 ---------- */
   function bindActor(a) {
     var st = null;
+    a.el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') a.hoverT = performance.now(); });
+    a.el.addEventListener('pointerleave', function () { a.hoverT = 0; });
     a.el.addEventListener('pointerdown', function (e) {
       e.preventDefault(); e.stopPropagation();
       try { a.el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -733,15 +740,113 @@
         }
         return;
       }
-      if (s0.pet) { a.mode = 'idle'; a.t = rand(.6, 1.2); playLove(a); return; }
+      if (s0.pet) { a.mode = 'idle'; a.t = rand(.6, 1.2); playLove(a); if (a.grudge) forgive(a); return; }
       tapActor(a);
     }
     a.el.addEventListener('pointerup', end);
     a.el.addEventListener('pointercancel', end);
   }
+  /* ---------- 脾气（pet-traits.js，和桌宠共用）：戳多了生气躲开 / 调皮的叼走鼠标 / 主动找你聊天 ---------- */
+  function ptOf(a) { return a.pt || (a.pt = window.BDD_TRAITS ? window.BDD_TRAITS.of(a.id) : { patience: 6, cheeky: 0, clingy: .5 }); }
+  function ptSay(k) { return window.BDD_TRAITS ? window.BDD_TRAITS.say(k, B.state.lang || 'fr') : ''; }
+  function annoyed(a) {
+    var n = performance.now(), pt = ptOf(a);
+    a.annoy = Math.max(0, (a.annoy || 0) - (n - (a.annoyT || n)) / 6000) + 1; a.annoyT = n;
+    if (a.grudge > n) { say(a, ptSay('annoyed'), 1800, true); fleeFrom(a, pointerX, true); return true; }
+    if (a.annoy >= pt.patience + 2) {                       // 忍不住了：生气 30 秒，鼠标靠近就躲开；长按摸摸、喂吃的可以哄好
+      a.grudge = n + 30000; a.annoy = pt.patience * .5;
+      a.mode = 'react'; a.t = 1.2; a.target = null; a.act = 'shake'; a.actT = .7; a.sqV += 4;
+      a.el.classList.add('sulk'); say(a, ptSay('annoyed'), 2600, true);
+      return true;
+    }
+    return false;
+  }
+  function forgive(a) { a.grudge = 0; a.annoy = 0; a.el.classList.remove('sulk'); say(a, ptSay('forgive'), 2400, true); hearts(a, 4); }
+  function fleeFrom(a, px, force) {
+    var n = performance.now(); if (!force && a.fleeT && n - a.fleeT < 1500) return;
+    if (busy(a) || (theater && theater.cast.indexOf(a) > -1)) return;
+    a.fleeT = n;
+    var dir = px != null && px > sx(a.x, a.d) ? -1 : 1;
+    walkTo(a, { x: clamp(a.x + dir * rand(.18, .3), .05, .95), d: clamp(a.d + rand(-.12, .12), .05, .98) }, 1.6);   // 不会跑太快
+    a.face = dir;
+    if (Math.random() < .35) say(a, ptSay('flee'), 1600, true);
+  }
+  function grudgeTick(a) {
+    if (performance.now() > a.grudge) { a.grudge = 0; a.el.classList.remove('sulk'); return; }
+    if (pointerX == null || !(a.mode === 'idle' || a.mode === 'walk') || !onGround(a)) return;
+    var s0 = scaleAt(a.d), X = sx(a.x, a.d), Y = fy(a.d) - a.z * s0 - SIZE * s0 * .5;
+    if (Math.abs(pointerX - X) < SIZE * s0 * .9 && (pointerY == null || Math.abs(pointerY - Y) < SIZE * s0 * 1.1)) fleeFrom(a, pointerX);
+  }
+  var FINE = window.matchMedia ? window.matchMedia('(pointer: fine)').matches : false;
+  var PGFAST = /[?&]pgfast=1/.test(location.search);   // 测试用：主动聊天、叼鼠标不用等
+  function moodTick(now, dt) {
+    if (visitor || theater) return;
+    // 叼鼠标：只在电脑上（有鼠标），鼠标在它身上停 1 秒以上，冷却 2~3 分钟
+    if (!stealing && FINE) actors.forEach(function (a) {
+      var c = ptOf(a).cheeky;
+      if (!c || stealing || !a.hoverT || now - a.hoverT < 1000 || a.grudge || busy(a) || askA === a || a.mode === 'sleep') return;
+      if (now - lastStealT < (PGFAST ? 4000 : 120000 * (1.6 - c))) return;
+      if (Math.random() < c * dt * 1.5) startSteal(a);
+    });
+    if (stealing) {
+      var h = headXY(stealing.a);
+      stealing.el.style.transform = 'translate(' + (h.X + stealing.a.face * 6).toFixed(1) + 'px,' + (h.Y + SIZE * scaleAt(stealing.a.d) * .35).toFixed(1) + 'px) rotate(' + (-20 * stealing.a.face) + 'deg)';
+      if ((stealing.t -= dt) <= 0) endSteal('drop');
+    }
+    // 主动聊天：隔一两分钟，挑一只（越黏人越容易被挑中）问你一个问题
+    if (!nextAsk) nextAsk = now + (PGFAST ? 2500 : rand(40, 80) * 1000);
+    if (!askA && now > nextAsk && window.BDD_TRAITS && !document.hidden) {
+      nextAsk = now + rand(100, 200) * 1000;
+      var pool = actors.filter(function (a) { return a.mode === 'idle' && onGround(a) && !a.grudge; });
+      var tot = 0; pool.forEach(function (a) { tot += .2 + ptOf(a).clingy; });
+      var r = Math.random() * tot, pickA = null;
+      pool.forEach(function (a) { if (pickA) return; r -= .2 + ptOf(a).clingy; if (r <= 0) pickA = a; });
+      if (pickA) startAsk(pickA); else nextAsk = now + 6000;   // 现在都在忙：过一会儿再问
+    }
+  }
+  function startSteal(a) {
+    lastStealT = performance.now(); a.hoverT = 0;
+    var el = document.createElement('i'); el.className = 'pg-fakecur'; fxEl.appendChild(el);
+    stealing = { a: a, el: el, t: rand(1.5, 2), fight: 0 };
+    park.classList.add('pg-steal');
+    walkTo(a, { x: a.x < .5 ? rand(.62, .9) : rand(.1, .38), d: clamp(a.d + rand(-.15, .15), .1, .98) }, 2.2);
+    a.sqV += 4; say(a, ptSay('steal'), 1800, true);
+  }
+  function endSteal(how) {
+    var s0 = stealing; if (!s0) return; stealing = null;
+    park.classList.remove('pg-steal');
+    s0.el.classList.add('drop'); setTimeout(function () { s0.el.remove(); }, 600);
+    var a = s0.a;
+    if (how === 'caught') { say(a, ptSay('caught'), 2000, true); hop(a, 280); hearts(a, 5); playLove(a); }
+    else if (how === 'lost') { say(a, ptSay('lost'), 1800, true); a.act = 'shake'; a.actT = .6; }
+    else { say(a, ptSay('drop'), 1800, true); hop(a, 220); hearts(a, 3); }
+  }
+  function startAsk(a) {
+    var q = window.BDD_TRAITS.talk(a.id, B.state.lang || 'fr');
+    askA = a; a.ask = q; a.mode = 'idle'; a.t = 22; a.target = null; a.sqV += 3; hop(a, 200);
+    if (pointerX != null) a.face = pointerX > sx(a.x, a.d) ? 1 : -1;
+    a.bub.innerHTML = B.esc(q.q) + '<span class="pa-opts">' + q.a.map(function (x, i) { return '<button type="button" data-pa-a="' + i + '">' + B.esc(x.t) + '</button>'; }).join('') + '</span>';
+    a.bub.classList.add('ask'); a.bubbleT = 22;
+    a.bub.classList.remove('on'); void a.bub.offsetWidth; a.bub.classList.add('on');
+    placeBubble(a);
+  }
+  function answerAsk(i) {
+    var a = askA; if (!a || !a.ask) return;
+    var x = a.ask.a[i]; if (!x) return;
+    askA = null; a.bub.classList.remove('ask');
+    say(a, x.r, 3600, true); a.t = rand(1, 2);
+    if (x.m === 'happy') { hop(a, 280); hearts(a, 5); playLove(a); }
+    else if (x.m === 'calm') { a.act = 'stretch'; a.actT = 1.3; a.t = rand(3, 5); }
+    else if (x.m === 'sad') { a.face = -a.face; a.act = 'shake'; a.actT = .5; }
+    else if (x.m === 'sleep') { a.mode = 'sleep'; a.t = rand(8, 14); a.nap = true; }
+    else if (x.m === 'play') { walkTo(a, randomSpot(a, false), 2.2); }
+  }
   function tapActor(a) {
     select(a);
     if (evOnTap(a)) return;
+    if (stealing && stealing.a === a) { endSteal('caught'); return; }
+    if (askA === a) return;
+    if (annoyed(a)) return;
     var now = Date.now();
     a.taps = a.taps.filter(function (x) { return now - x < 1000; }).concat(now);
     if (a.mode === 'sleep') { a.mode = 'react'; a.t = 2.4; hop(a, 260); say(a, line(a, 'wake')); setTimeout(function () { if (night && a.quirk !== 'nightowl' && !busy(a)) goSleep(a); }, 6000); return; }
@@ -1142,11 +1247,17 @@
         else if (c.getAttribute('data-cta') === 'again') { $('#park-cta').hidden = true; populate(); layoutScene(); renderTray(); }
       });
       park.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pa') && !selEl.contains(e.target) && sel) { sel.el.classList.remove('sel'); sel = null; selEl.hidden = true; } });
+      park.addEventListener('pointermove', function (e) {
+        var q = parkXY(e);
+        if (stealing) { stealing.fight += Math.abs(q.X - (pointerX == null ? q.X : pointerX)) + Math.abs(q.Y - (pointerY == null ? q.Y : pointerY)); if (stealing.fight > 260) endSteal('lost'); }
+        pointerY = q.Y;
+      });
+      fxEl.addEventListener('click', function (e) { var b = e.target.closest('[data-pa-a]'); if (b) { e.stopPropagation(); answerAsk(+b.getAttribute('data-pa-a')); } });
       park.addEventListener('pointermove', function (e) { var q = parkXY(e); pointerX = q.X; tgtX = clamp(q.X / W * 2 - 1, -1, 1); tgtY = clamp(q.Y / H * 2 - 1, -1, 1); });
       park.addEventListener('pointerdown', function () { ac(); }, true);
       window.addEventListener('deviceorientation', function (e) { if (!running || e.gamma == null) return; tgtX = clamp(e.gamma / 25, -1, 1); tgtY = clamp((e.beta - 45) / 30, -1, 1); });
       $('#park-sound').addEventListener('click', function () { soundOn = !soundOn; try { localStorage.setItem('bdd_sound', soundOn ? '1' : '0'); } catch (e) { /* ignore */ } renderSound(); if (soundOn) SFX.poke(); });
-      park.addEventListener('pointerleave', function () { pointerX = null; });
+      park.addEventListener('pointerleave', function () { pointerX = null; pointerY = null; if (stealing) endSteal('drop'); });
     }
     var h = new Date().getHours();
     night = /[?&]night=1/.test(location.search) || (!/[?&]day=1/.test(location.search) && (h >= 21 || h < 6));
@@ -1492,6 +1603,6 @@
     var b = $('#park-sound'); if (!b) return;
     b.classList.toggle('off', !soundOn); b.setAttribute('aria-pressed', soundOn ? 'true' : 'false'); b.title = t(soundOn ? 'soundOn' : 'soundOff');
   }
-  function stop() { running = false; cancelAnimationFrame(raf); kiteEnd(); theater = null; teardownEvent(); closePanel(); }
+  function stop() { if (stealing) endSteal('drop'); askA = null; running = false; cancelAnimationFrame(raf); kiteEnd(); theater = null; teardownEvent(); closePanel(); }
   window.Playground = { start: start, stop: stop, sfx: function (n, k) { if (SFX[n]) SFX[n](k); }, refresh: function () { if (running) { renderTray(); updatePts(); } }, _actors: function () { return actors; }, _pods: function () { return pods; } };
 })();

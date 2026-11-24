@@ -11,7 +11,7 @@ const app = join(here, '..');
 const site = join(app, '..');
 const www = join(app, 'www');
 
-const FILES = ['index.html', 'config.js', 'native.js', 'i18n.js', 'data.js', 'persona.js', 'backend.js', 'app.js', 'store.js', 'legal.js', 'play3d.js', 'playground.js', 'games.js', 'bakery.js', 'download.js',
+const FILES = ['index.html', 'config.js', 'native.js', 'i18n.js', 'data.js', 'persona.js', 'backend.js', 'app.js', 'store.js', 'legal.js', 'play3d.js', 'pet-traits.js', 'playground.js', 'games.js', 'bakery.js', 'download.js',
   'style.css', 'theme.css', 'manifest.webmanifest'];
 
 rmSync(www, { recursive: true, force: true });

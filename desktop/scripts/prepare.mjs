@@ -17,4 +17,5 @@ for (const [id, p] of Object.entries(P)) {
   lines[id] = { secret: !!p.secret, name: p.name, lines: { zh: clean(p.lines?.zh), en: clean(p.lines?.en), fr: clean(p.lines?.fr) } };
 }
 fs.writeFileSync(path.join(out, 'lines.json'), JSON.stringify(lines));
+fs.copyFileSync(path.join(root, 'pet-traits.js'), path.join(out, 'pet-traits.js'));   // 布兜兜的脾气：和网站共用一份
 console.log('dolls', Object.keys(lines).length, 'images', fs.readdirSync(path.join(out, 'assets', 'dolls')).length);

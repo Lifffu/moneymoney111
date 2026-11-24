@@ -1640,3 +1640,56 @@ html.calm #theme-fx { display: none; }
 .dl-ver { text-align: center; font-size: 12px; color: var(--ink-soft); }
 @media (max-width: 600px) { .dl-pet { grid-template-columns: 1fr; } .dl-two { grid-template-columns: 1fr; } }
 .dl-two button.dl-btn { background: var(--blue-soft); box-shadow: 0 4px 0 rgba(31, 42, 72, .12); }
+
+/* ============================================================
+ *  桌面客户端（布兜兜 App，Windows / Mac）：磨砂玻璃外壳
+ *  html.bdd-app 只在桌面版里出现；bdd-glass = 系统支持窗口透明磨砂（Win11 / Mac）
+ * ============================================================ */
+html.bdd-app { --glass: rgba(255, 255, 255, .56); --glass-strong: rgba(255, 255, 255, .72); --glass-line: rgba(255, 255, 255, .75); --glass-shadow: 0 14px 44px -20px rgba(60, 40, 120, .38), inset 0 1px 0 rgba(255, 255, 255, .85); scroll-behavior: smooth; }
+html.bdd-app.bdd-glass, html.bdd-app.bdd-glass body { background: transparent !important; }
+html.bdd-app.bdd-glass body { background: linear-gradient(160deg, rgba(255, 244, 250, .52), rgba(234, 238, 255, .42)) fixed !important; }
+html.bdd-app:not(.bdd-glass) body { background: linear-gradient(160deg, #fff5fa, #eef0ff) fixed !important; }
+/* 标题栏：顶部导航本身就是可以拖动窗口的地方 */
+html.bdd-app .topbar { -webkit-app-region: drag; background: var(--glass); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 1px 0 var(--glass-line), 0 12px 30px -22px rgba(60, 40, 120, .4); }
+html.bdd-app .topbar button, html.bdd-app .topbar a, html.bdd-app .topbar input, html.bdd-app .topbar .lang-bar { -webkit-app-region: no-drag; }
+html.bdd-app.bdd-win .topbar { padding-right: 148px; }
+html.bdd-app.bdd-mac .topbar { padding-left: 84px; }
+html.bdd-app .topbar.menu-open .topnav { background: var(--glass-strong); backdrop-filter: blur(26px) saturate(1.5); }
+/* 卡片、弹窗、面板：半透明 + 模糊背后的东西 */
+html.bdd-app .card, html.bdd-app .modal-box, html.bdd-app .pf-sec, html.bdd-app .hga, html.bdd-app .dl-card, html.bdd-app .g-item, html.bdd-app .gm-card {
+  background: var(--glass-strong); border-color: var(--glass-line); box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(20px) saturate(1.45); -webkit-backdrop-filter: blur(20px) saturate(1.45);
+}
+html.bdd-app .modal-mask { background: rgba(40, 30, 80, .26); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); }
+html.bdd-app #toast { background: rgba(31, 42, 72, .78); backdrop-filter: blur(14px); }
+/* 动画：换页轻轻浮上来、弹窗弹出来、按钮悬停微微抬起 */
+html.bdd-app .page.active { animation: bddPageIn .46s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes bddPageIn { from { opacity: 0; transform: translateY(16px) scale(.993); filter: blur(5px); } }
+html.bdd-app .modal:not([hidden]) .modal-box { animation: bddPop .38s cubic-bezier(.2, 1.25, .4, 1) both; }
+html.bdd-app .modal:not([hidden]) .modal-mask { animation: bddFade .3s ease both; }
+@keyframes bddPop { from { opacity: 0; transform: translateY(18px) scale(.95); } }
+@keyframes bddFade { from { opacity: 0; } }
+html.bdd-app .btn, html.bdd-app .act, html.bdd-app .nav-link, html.bdd-app .card, html.bdd-app .g-item { transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, background-color .22s; }
+html.bdd-app .btn:hover, html.bdd-app .act:hover { transform: translateY(-2px); }
+html.bdd-app .g-item:hover, html.bdd-app .dl-card:hover { transform: translateY(-3px); }
+html.bdd-app .nav-link:hover { background: rgba(255, 255, 255, .55); }
+/* 滚动条也做细一点 */
+html.bdd-app ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.bdd-app ::-webkit-scrollbar-thumb { background: rgba(60, 40, 120, .22); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+html.bdd-app ::-webkit-scrollbar-thumb:hover { background-color: rgba(60, 40, 120, .36); }
+html.bdd-app ::-webkit-scrollbar-track { background: transparent; }
+@media (prefers-reduced-motion: reduce) { html.bdd-app .page.active, html.bdd-app .modal:not([hidden]) .modal-box { animation: none; } }
+
+/* ---------- 乐园：脾气（生气 / 叼鼠标 / 主动问问题） ---------- */
+.pa.sulk .pa-body { filter: saturate(.8) brightness(.97); }
+.pa.sulk::after { content: '💢'; position: absolute; left: 62%; top: 6%; font-size: 18px; animation: sulkPop 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes sulkPop { 50% { transform: scale(1.25) rotate(8deg); } }
+.pg-steal, .pg-steal * { cursor: none !important; }
+.pg-fakecur { position: absolute; left: 0; top: 0; width: 22px; height: 30px; margin: -4px 0 0 -4px; z-index: 40; pointer-events: none; transition: opacity .5s;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'%3E%3Cpath d='M2 2v22l6-6 4 10 4-2-4-10h8z' fill='%23fff' stroke='%231f2a48' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 2px 2px rgba(31, 42, 72, .3)); }
+.pg-fakecur.drop { opacity: 0; }
+.pa-bubble.ask { pointer-events: auto; white-space: normal; max-width: 250px; overflow: visible; text-align: center; padding: 8px 12px 9px; z-index: 30; }
+.pa-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 6px; }
+.pa-opts button { font: inherit; font-size: 12px; font-weight: 800; color: var(--ink); background: var(--yellow-soft); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 10px; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
+.pa-opts button:hover { background: var(--yellow); }
+.pa-opts button:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }

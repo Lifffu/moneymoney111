@@ -1,81 +1,122 @@
-/* 布兜兜桌宠的「脑子」：走路、坐下、睡觉、跳、被拖、被戳、吃饼干、说话
+/* 布兜兜桌宠的「脑子」：走路、跑、坐、睡、被拖、被戳、被摸、吃饼干、说话、主动聊天、生气躲开、叼走鼠标……
+ * 每只布兜兜的脾气不一样（pet-traits.js，和网站共用）
  * 窗口本身在屏幕上移动（main.js 负责真正挪窗口），这里只算位置和画动作 */
 (function () {
   'use strict';
-  var api = window.pet;
+  var api = window.pet, TR = window.BDD_TRAITS;
   var img = document.getElementById('img'), body = document.getElementById('body'), shadow = document.getElementById('shadow');
   var bubble = document.getElementById('bubble'), fx = document.getElementById('fx'), petEl = document.getElementById('pet');
 
-  var st = null, area = null, W = innerWidth, H = innerHeight;
-  var x = 0, y = 0, vy = 0, dir = 1, mode = 'idle', t = 1.5, phase = 0, lean = 0, sq = 0, spin = 0, away = false, solid = false;
-  var clicks = [], drag = null, lastSay = 0, bubbleT = 0;
+  var st = null, area = null, W = innerWidth, H = innerHeight, petH = 190, petW = 170, tr = TR.of('dog');
+  var x = 0, y = 0, vy = 0, dir = 1, mode = 'idle', t = 1.5, lean = 0, sq = 0, spin = 0, away = false, solid = false, busy = false;
+  var speed = 0, target = null, runKind = '', gravity = 1500, modeT0 = 0;
+  var clicks = [], drag = null, lastSay = 0, bubbleT = 0, asking = null, chase = 0;
+  var cur = { x: -1e5, y: -1e5 }, curPrev = null, curV = 0, hoverT = 0, rub = { n: 0, lx: 0, d: 0, t: 0 };
+  var annoy = 0, grudge = 0, lastFlee = 0, lastStand = 0, lastClock = -1;
+  var steals = 0, stealDay = '', lastSteal = 0, carrying = false;
+  var FAST = /[?&]fast=1/.test(location.search);   // 开发测试用：所有等待时间缩短
+  var nextTalk = now() + (FAST ? 3000 : rand(150, 330) * 1000), nextSpecial = now() + (FAST ? 6000 : rand(40, 90) * 1000);
   var hitCanvas = document.createElement('canvas'), hitCtx = hitCanvas.getContext('2d', { willReadFrequently: true }), hitReady = false;
 
   var GREET = {
     zh: { morning: ['早安！今天也一起加油', '早呀，吃早饭了吗？'], noon: ['中午好，记得吃饭哦', '午饭吃什么呀？'], evening: ['晚上好～今天辛苦啦', '天黑了，我陪着你'], night: ['这么晚还没睡？', '要早点休息哦'],
-          back: ['你回来啦！', '我一直在等你哦', '欢迎回来～'], yum: ['好吃！', '还有吗？', '谢谢你的饼干！'], dizzy: ['晕了晕了……', '别转啦～'], drop: ['哎呀！', '摔了一下……'], wake: ['嗯？……我醒了', '刚才在做梦'], hi: ['在这儿呢！', '叫我吗？'] },
+          back: ['你回来啦！', '我一直在等你哦', '欢迎回来～'], yum: ['好吃！', '还有吗？', '谢谢你的饼干！'], dizzy: ['晕了晕了……', '别转啦～'], drop: ['哎呀！', '摔了一下……'], wake: ['嗯？……我醒了', '刚才在做梦'], hi: ['在这儿呢！', '叫我吗？'], unlock: ['解锁了新朋友：'] },
     en: { morning: ['Good morning! Let’s have a good day', 'Morning! Had breakfast?'], noon: ['Hi! Don’t forget lunch', 'What’s for lunch?'], evening: ['Good evening, long day?', 'It’s dark out, I’m here'], night: ['Still up this late?', 'Get some rest, okay?'],
-          back: ['You’re back!', 'I was waiting for you', 'Welcome back!'], yum: ['Yum!', 'Any more?', 'Thanks for the cookie!'], dizzy: ['So dizzy…', 'Stop spinning me~'], drop: ['Oof!', 'Ouch…'], wake: ['Hm? …I’m awake', 'I was dreaming'], hi: ['I’m right here!', 'You called?'] },
+          back: ['You’re back!', 'I was waiting for you', 'Welcome back!'], yum: ['Yum!', 'Any more?', 'Thanks for the cookie!'], dizzy: ['So dizzy…', 'Stop spinning me~'], drop: ['Oof!', 'Ouch…'], wake: ['Hm? …I’m awake', 'I was dreaming'], hi: ['I’m right here!', 'You called?'], unlock: ['New friend unlocked: '] },
     fr: { morning: ['Bon matin ! Belle journée à nous', 'Coucou ! T’as déjeuné ?'], noon: ['Bon midi ! N’oublie pas de manger', 'On mange quoi ?'], evening: ['Bonsoir ! Grosse journée ?', 'Il fait noir, je suis là'], night: ['Encore debout ?', 'Va te reposer, d’accord ?'],
-          back: ['Te revoilà !', 'Je t’attendais', 'Bon retour !'], yum: ['Miam !', 'Il en reste ?', 'Merci pour le biscuit !'], dizzy: ['J’ai le tournis…', 'Arrête de me faire tourner~'], drop: ['Aïe !', 'Ouille…'], wake: ['Hein ? …Je suis réveillé·e', 'Je rêvais'], hi: ['Je suis là !', 'Tu m’appelles ?'] }
+          back: ['Te revoilà !', 'Je t’attendais', 'Bon retour !'], yum: ['Miam !', 'Il en reste ?', 'Merci pour le biscuit !'], dizzy: ['J’ai le tournis…', 'Arrête de me faire tourner~'], drop: ['Aïe !', 'Ouille…'], wake: ['Hein ? …Je suis réveillé·e', 'Je rêvais'], hi: ['Je suis là !', 'Tu m’appelles ?'], unlock: ['Nouvel ami débloqué : '] }
   };
-  function g(k) { var L = GREET[st && st.lang] || GREET.fr; var a = L[k] || []; return a[Math.floor(Math.random() * a.length)]; }
-  function persona() { var l = st && st.lines && st.lines.lines && st.lines.lines[st.lang]; return l && l.length ? l[Math.floor(Math.random() * l.length)] : ''; }
+  function now() { return performance.now(); }
+  function lang() { return (st && st.lang) || 'fr'; }
+  function g(k) { var L = GREET[lang()] || GREET.fr; var a = L[k] || []; return a[Math.floor(Math.random() * a.length)]; }
+  function s(k, v) { return TR.say(k, lang(), v); }
+  function persona() { var l = st && st.lines && st.lines.lines && st.lines.lines[lang()]; return l && l.length ? l[Math.floor(Math.random() * l.length)] : ''; }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function floorY() { return area.y + area.height - H; }
+  function cx() { return x + W / 2; }
+  function baseSpeed() { var k = st.size === 'l' ? 1.2 : st.size === 's' ? .8 : 1; return 46 * k * (.75 + tr.energy * .6) * (tr.walk === 'waddle' ? .8 : tr.walk === 'hop' ? 1.1 : 1); }
+  function minX() { return area.x + petW * .3 - W / 2; }
+  function maxX() { return area.x + area.width - petW * .3 - W / 2; }
+  function setMode(m, dur) { mode = m; t = dur == null ? t : dur; modeT0 = now(); }
 
-  function say(text, ms) {
+  function say(text, ms, force) {
     if (!text || (st && st.mute)) return;
-    bubble.textContent = text; bubble.classList.add('on'); bubbleT = (ms || 3200) / 1000; lastSay = performance.now();
+    if (busy && !force) return;
+    if (asking && !force) return;
+    bubble.classList.remove('ask'); bubble.textContent = text; bubble.classList.add('on'); bubbleT = (ms || 3200) / 1000; lastSay = now();
   }
-  function hearts(n, icon) {
+  function hideBubble() { bubble.classList.remove('on', 'ask'); bubbleT = 0; }
+  function particle(cls, html, n, opts) {
     for (var i = 0; i < n; i++) {
-      var h = document.createElement('i'); h.className = icon === 'star' ? 'star' : 'heart';
-      if (icon === 'star') h.textContent = '✦'; else h.innerHTML = '<svg viewBox="0 0 16 14"><path d="M8 13S1 8.5 1 4.5A3.5 3.5 0 0 1 8 3a3.5 3.5 0 0 1 7 1.5C15 8.5 8 13 8 13z" fill="#ff7aa2" stroke="#1f2a48" stroke-width="1.4"/></svg>';
-      h.style.left = (W / 2 + rand(-30, 20)) + 'px'; h.style.top = (H * .35 + rand(-10, 10)) + 'px'; h.style.setProperty('--dx', rand(-30, 30) + 'px'); h.style.animationDelay = (i * 90) + 'ms';
-      fx.appendChild(h); setTimeout(function (q) { return function () { q.remove(); }; }(h), 1400);
+      var h = document.createElement('i'); h.className = cls; if (html) h.innerHTML = html;
+      h.style.left = (W / 2 + rand(-petW * .25, petW * .2)) + 'px'; h.style.top = (H - petH * .7 + rand(-10, 10)) + 'px';
+      h.style.setProperty('--dx', rand(-34, 34) + 'px'); h.style.setProperty('--dy', rand(-50, -10) + 'px'); h.style.animationDelay = (i * (opts && opts.gap || 90)) + 'ms';
+      fx.appendChild(h); setTimeout(function (q) { return function () { q.remove(); }; }(h), 2200);
     }
   }
-  function zzz() {
-    var z = document.createElement('i'); z.className = 'zzz'; z.textContent = 'z';
-    z.style.left = (W / 2 + 20) + 'px'; z.style.top = (H * .35) + 'px'; fx.appendChild(z); setTimeout(function () { z.remove(); }, 2400);
+  var HEART = '<svg viewBox="0 0 16 14"><path d="M8 13S1 8.5 1 4.5A3.5 3.5 0 0 1 8 3a3.5 3.5 0 0 1 7 1.5C15 8.5 8 13 8 13z" fill="#ff7aa2" stroke="#1f2a48" stroke-width="1.4"/></svg>';
+  var PETAL = '<svg viewBox="0 0 14 14"><path d="M7 1C11 3 13 7 7 13 1 7 3 3 7 1z" fill="#ffb3c7" stroke="#d9557e" stroke-width="1"/></svg>';
+  function hearts(n, icon) {
+    if (icon === 'star') { for (var i = 0; i < n; i++) particle('star', '✦', 1); return; }
+    if (tr.special === 'petals') particle('petal', PETAL, n + 2, { gap: 120 }); else particle('heart', HEART, n);
   }
+  function zzz() { var z = document.createElement('i'); z.className = 'zzz'; z.textContent = 'z'; z.style.left = (W / 2 + 20) + 'px'; z.style.top = (H - petH * .7) + 'px'; fx.appendChild(z); setTimeout(function () { z.remove(); }, 2400); }
+  function angry() { var z = document.createElement('i'); z.className = 'angry'; z.textContent = '💢'; z.style.left = (W / 2 + petW * .2) + 'px'; z.style.top = (H - petH * .95) + 'px'; fx.appendChild(z); setTimeout(function () { z.remove(); }, 1500); }
 
   // ---------- 换一只 / 设置变了 ----------
-  function applyState(s) {
-    var first = !st; st = s; area = s.area; W = innerWidth; H = innerHeight;
-    if (img.dataset.doll !== s.doll) {
-      img.dataset.doll = s.doll; hitReady = false;
+  function applyState(sNew) {
+    var first = !st; st = sNew; area = sNew.area; W = innerWidth; H = innerHeight;
+    petH = sNew.petH || 190; petW = Math.round(petH * .9);
+    document.documentElement.style.setProperty('--ph', petH + 'px'); document.documentElement.style.setProperty('--pw', petW + 'px');
+    tr = TR.of(sNew.doll); gravity = tr.special === 'float' ? 620 : 1500;
+    if (img.dataset.doll !== sNew.doll) {
+      img.dataset.doll = sNew.doll; hitReady = false; annoy = 0; grudge = 0;
       img.onload = function () { hitCanvas.width = 96; hitCanvas.height = Math.round(96 * img.naturalHeight / img.naturalWidth); hitCtx.clearRect(0, 0, hitCanvas.width, hitCanvas.height); hitCtx.drawImage(img, 0, 0, hitCanvas.width, hitCanvas.height); hitReady = true; };
-      img.src = 'assets/dolls/' + s.doll + '.webp';
-      if (!first) { mode = 'happy'; t = 1.2; sq = .4; hearts(4, 'star'); say(persona() || g('hi')); }
+      img.src = 'assets/dolls/' + sNew.doll + '.webp';
+      if (!first) { setMode('happy', 1.2); sq = .4; hearts(4, 'star'); say(persona() || g('hi')); }
     }
     if (first) {
-      x = s.win.x; y = s.win.y;
+      x = sNew.win.x; y = sNew.win.y;
       var h = new Date().getHours();
       setTimeout(function () { say(g(h < 11 ? 'morning' : h < 14 ? 'noon' : h < 22 ? 'evening' : 'night')); }, 900);
     }
     y = Math.min(y, floorY());
   }
 
-  // ---------- 鼠标：只有点在布兜兜身上才接管，其他地方点穿到下面的窗口 ----------
-  function overPet(cx, cy) {
-    var r = img.getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false;
+  // ---------- 鼠标：只有点在布兜兜身上（或者聊天泡泡的按钮上）才接管，其他地方点穿到下面的窗口 ----------
+  function overPet(px, py) {
+    var r = img.getBoundingClientRect(); if (px < r.left || px > r.right || py < r.top || py > r.bottom) return false;
     if (!hitReady) return true;
-    // object-fit: contain + 底部对齐：算出图片实际画在哪
     var k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
     var ox = r.left + (r.width - dw) / 2, oy = r.bottom - dh;
-    var u = (cx - ox) / dw, v = (cy - oy) / dh; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+    var u = (px - ox) / dw, v = (py - oy) / dh; if (u < 0 || u > 1 || v < 0 || v > 1) return false;
     if (dir < 0) u = 1 - u;
-    try {
-      var a = hitCtx.getImageData(Math.floor(u * (hitCanvas.width - 1)), Math.floor(v * (hitCanvas.height - 1)), 1, 1).data[3];
-      return a > 40;
-    } catch (e) { hitReady = false; return true; }   // 读不了像素：退回按图片外框判断
+    try { return hitCtx.getImageData(Math.floor(u * (hitCanvas.width - 1)), Math.floor(v * (hitCanvas.height - 1)), 1, 1).data[3] > 40; }
+    catch (e) { hitReady = false; return true; }   // 读不了像素：退回按图片外框判断
+  }
+  function overBubble(px, py) {
+    if (!bubble.classList.contains('ask')) return false;
+    var r = bubble.getBoundingClientRect(); return px >= r.left - 4 && px <= r.right + 4 && py >= r.top - 4 && py <= r.bottom + 10;
   }
   function setSolid(on) { if (on !== solid) { solid = on; api.solid(on); } }
-  window.addEventListener('mousemove', function (e) { if (!drag) setSolid(overPet(e.clientX, e.clientY)); });
+  window.addEventListener('mousemove', function (e) {
+    if (drag) return;
+    var op = overPet(e.clientX, e.clientY);
+    setSolid(op || overBubble(e.clientX, e.clientY));
+    if (op) {   // 来回摸：被摸舒服了
+      var dx = e.clientX - rub.lx, d = dx > 2 ? 1 : dx < -2 ? -1 : 0;
+      if (now() - rub.t > 1600) { rub.n = 0; rub.t = now(); }
+      if (d && d !== rub.d) { rub.n++; rub.d = d; }
+      rub.lx = e.clientX;
+      if (rub.n >= 6) { rub.n = 0; rub.t = now(); petted(); }
+    }
+  });
   window.addEventListener('mouseleave', function () { if (!drag) setSolid(false); });
   petEl.addEventListener('contextmenu', function (e) { e.preventDefault(); api.menu(); });
+  bubble.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b || !asking) return;
+    answer(+b.getAttribute('data-a'));
+  });
   window.addEventListener('pointerdown', function (e) {
     if (e.button !== 0 || !overPet(e.clientX, e.clientY)) return;
     drag = { sx: e.screenX, sy: e.screenY, ox: e.screenX - x, oy: e.screenY - y, moved: false, lx: e.screenX, vx: 0 };
@@ -84,107 +125,264 @@
   });
   window.addEventListener('pointermove', function (e) {
     if (!drag) return;
-    if (!drag.moved && Math.abs(e.screenX - drag.sx) + Math.abs(e.screenY - drag.sy) > 5) { drag.moved = true; mode = 'drag'; say(g('hi'), 1500); }
+    if (!drag.moved && Math.abs(e.screenX - drag.sx) + Math.abs(e.screenY - drag.sy) > 5) {
+      drag.moved = true; stopSteal(); if (asking) endAsk(); setMode('drag'); say(grudge > now() ? s('annoyed') : g('hi'), 1500);
+    }
     if (!drag.moved) return;
     drag.vx = e.screenX - drag.lx; drag.lx = e.screenX;
     x = e.screenX - drag.ox; y = e.screenY - drag.oy;
     lean += (-drag.vx * .9 - lean) * .3;
     api.move(x, y);
   });
-  window.addEventListener('pointerup', function (e) {
+  window.addEventListener('pointerup', function () {
     if (!drag) return;
     var d = drag; drag = null;
-    if (d.moved) {
-      // 放手：可能换了一块屏幕，重新拿这块屏幕的范围，然后掉下去
-      api.area(x + W / 2, y + H / 2).then(function (a) { area = a; mode = 'fall'; vy = 0; });
+    if (d.moved) {   // 放手：可能换了一块屏幕，重新拿这块屏幕的范围，然后掉下去
+      api.area(x + W / 2, y + H / 2).then(function (a) { area = a; setMode('fall'); vy = 0; });
       return;
     }
     poke();
   });
   window.addEventListener('dblclick', function (e) { if (overPet(e.clientX, e.clientY)) feed(); });
 
+  // ---------- 戳 / 摸 / 喂 ----------
   function poke() {
-    var now = performance.now();
-    clicks = clicks.filter(function (c) { return now - c < 2000; }); clicks.push(now);
-    if (mode === 'sleep') { mode = 'idle'; t = 2; say(g('wake')); sq = .3; return; }
-    if (clicks.length >= 5) { clicks = []; mode = 'dizzy'; t = 2.2; spin = 0; say(g('dizzy')); hearts(3, 'star'); return; }
-    mode = 'happy'; t = 1.1; sq = .45; vy = -160; hearts(3);
-    if (Math.random() < .7) say(persona() || g('hi'));
+    var n = now();
+    clicks = clicks.filter(function (c) { return n - c < 2000; }); clicks.push(n);
+    if (carrying) { stopSteal(); say(s('lost'), 1800, true); setMode('happy', .8); vy = -200; return; }   // 叼着鼠标时被抓住了
+    if (chase) { chase = 0; say(s('caught'), 2200, true); setMode('happy', 1.4); vy = -300; hearts(5); return; }
+    if (asking) return;
+    if (mode === 'sleep') { setMode('idle', 2); say(g('wake')); sq = .3; return; }
+    annoy += 1;
+    if (grudge > n) { setMode('pout', 1); angry(); say(s('annoyed'), 1800); flee(true); return; }
+    if (annoy >= tr.patience) { getAngry(); return; }
+    if (clicks.length >= 5) { clicks = []; setMode('dizzy', 2.2); spin = 0; say(g('dizzy')); hearts(3, 'star'); return; }
+    if (tr.special === 'lucky' && Math.random() < .18) { setMode('happy', 1.4); vy = -260; hearts(6, 'star'); say(s('lucky'), 3200); return; }
+    if (tr.special === 'hug' && Math.random() < .3) { setMode('happy', 1.4); sq = .5; hearts(6); say(s('hug')); return; }
+    if (tr.special === 'spin' && Math.random() < .35) { setMode('spin', .9); hearts(3); return; }
+    if (tr.special === 'standup' && annoy >= tr.patience - 1) { setMode('standup', 1.2); say(s('standup')); return; }
+    setMode('happy', 1.1); sq = .45; vy = -160; hearts(3);
+    if (annoy >= tr.patience - 1) say(s('annoyed'), 1800);   // 快生气了：先警告一下
+    else if (Math.random() < .7) say(persona() || g('hi'));
+  }
+  function getAngry() {
+    grudge = now() + 45000; annoy = tr.patience * .5;
+    setMode('pout', 1.8); angry(); say(s('annoyed'), 2600, true);
+  }
+  function petted() {
+    if (mode === 'sleep' || carrying || drag) return;
+    annoy = Math.max(0, annoy - 2);
+    if (grudge > now()) { grudge = 0; say(s('forgive'), 2600, true); hearts(4); setMode('happy', 1.2); return; }
+    setMode('happy', 1.2); sq = .3; hearts(3); if (now() - lastSay > 2500) say(s('pet'), 2200);
   }
   function feed() {
-    if (mode === 'sleep') mode = 'idle';
+    if (mode === 'sleep') setMode('idle');
+    stopSteal();
     var c = document.createElement('i'); c.className = 'cookie';
     c.innerHTML = '<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#e9b26b" stroke="#1f2a48" stroke-width="2"/><circle cx="10" cy="11" r="2" fill="#7a4b2a"/><circle cx="19" cy="9" r="2" fill="#7a4b2a"/><circle cx="17" cy="19" r="2" fill="#7a4b2a"/><circle cx="9" cy="19" r="1.6" fill="#7a4b2a"/></svg>';
-    c.style.left = (W / 2 - 15) + 'px'; c.style.top = (H * .6) + 'px'; fx.appendChild(c);
-    mode = 'eat'; t = 2;
+    c.style.left = (W / 2 - 15) + 'px'; c.style.top = (H - petH * .4) + 'px'; fx.appendChild(c);
+    setMode('eat', 2); annoy = 0;
+    var wasGrudge = grudge > now(); grudge = 0;
     var n = 0, iv = setInterval(function () {
       sq = .25; n++;
-      for (var i = 0; i < 2; i++) { var cr = document.createElement('i'); cr.className = 'crumb'; cr.style.left = (W / 2 + rand(-12, 12)) + 'px'; cr.style.top = (H * .5) + 'px'; cr.style.setProperty('--dx', rand(-20, 20) + 'px'); fx.appendChild(cr); setTimeout(function (q) { return function () { q.remove(); }; }(cr), 800); }
+      for (var i = 0; i < 2; i++) { var cr = document.createElement('i'); cr.className = 'crumb'; cr.style.left = (W / 2 + rand(-12, 12)) + 'px'; cr.style.top = (H - petH * .5) + 'px'; cr.style.setProperty('--dx', rand(-20, 20) + 'px'); fx.appendChild(cr); setTimeout(function (q) { return function () { q.remove(); }; }(cr), 800); }
       c.style.clipPath = 'circle(' + (50 - n * 12) + '% at 30% 50%)';
-      if (n >= 4) { clearInterval(iv); c.remove(); say(g('yum')); hearts(2); }
+      if (n >= 4) { clearInterval(iv); c.remove(); say(wasGrudge ? s('forgive') : g('yum'), 2600, true); hearts(tr.special === 'hungry' ? 6 : 2); }
     }, 380);
   }
 
+  // ---------- 跑：开心地乱跑 / 生气躲开鼠标 / 叼着鼠标跑 ----------
+  function run(kind, d, sp, dur) { runKind = kind; dir = d; speed = sp; setMode('run', dur); }
+  function flee(force) {
+    var n = now(); if (!force && n - lastFlee < 1800) return;
+    lastFlee = n;
+    run('flee', cur.x > cx() ? -1 : 1, baseSpeed() * 1.8, rand(1, 1.5));   // 不会跑太快，追得上
+    if (Math.random() < .35) say(s('flee'), 1600);
+  }
+  function stealOk() {
+    if (!tr.cheeky || !st.mischief || busy || grudge > now() || drag || asking || chase) return false;
+    if (['idle', 'sit', 'walk'].indexOf(mode) < 0) return false;
+    var day = new Date().toDateString(); if (day !== stealDay) { stealDay = day; steals = 0; }
+    return steals < 5 && now() - lastSteal > (FAST ? 4000 : (9 - 5 * tr.cheeky) * 60000);
+  }
+  function doSteal() {
+    lastSteal = now(); steals++; carrying = true; document.body.classList.add('carry');
+    var open = cx() < area.x + area.width / 2 ? 1 : -1;
+    run('steal', open, baseSpeed() * 2.1, rand(1.5, 2.1));
+    api.steal(true, W / 2 + open * petW * .04, H - 4 - petH * .5).then(function (ok) { if (!ok && carrying && !st.canSteal) { /* 只能叼假鼠标，真鼠标不动 */ } });
+    say(s('steal'), 1800, true);
+  }
+  function stopSteal() {
+    if (!carrying) return;
+    carrying = false; document.body.classList.remove('carry'); api.steal(false);
+    if (mode === 'run' && runKind === 'steal') setMode('idle', 1);
+  }
+
+  // ---------- 主动聊天 ----------
+  function startTalk() {
+    if (asking || !st || st.mute || !st.chatty) return;
+    asking = TR.talk(st.doll, lang());
+    var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    bubble.innerHTML = esc(asking.q) + '<div class="opts">' + asking.a.map(function (a, i) { return '<button type="button" data-a="' + i + '">' + esc(a.t) + '</button>'; }).join('') + '</div>';
+    bubble.classList.add('on', 'ask'); bubbleT = 30; lastSay = now();
+    setMode('ask', 30); if (Math.abs(cur.x - cx()) < 900) dir = cur.x > cx() ? 1 : -1;
+    vy = -180; sq = .3;
+  }
+  function endAsk() { asking = null; hideBubble(); setSolid(false); if (mode === 'ask') setMode('idle', 1); }
+  function answer(i) {
+    var a = asking && asking.a[i]; if (!a) return;
+    asking = null; hideBubble(); setSolid(false);
+    say(a.r, 3800, true);
+    if (a.m === 'happy') { setMode('happy', 1.3); vy = -240; hearts(4); }
+    else if (a.m === 'calm') setMode('sit', rand(4, 7));
+    else if (a.m === 'sad') { setMode('pout', 1.4); }
+    else if (a.m === 'sleep') setMode('sleep', rand(20, 35));
+    else if (a.m === 'play') { chase = now() + 7000; run('zoom', Math.random() < .5 ? -1 : 1, baseSpeed() * 2.4, 7); }
+    else setMode('idle', 1);
+  }
+
+  // ---------- 招牌小动作 ----------
+  function special() {
+    var k = tr.special, r = Math.random();
+    if (k === 'zoomies' || (tr.energy > .7 && r < .3)) { run('zoom', Math.random() < .5 ? -1 : 1, baseSpeed() * 3, rand(1.8, 3)); if (Math.random() < .5) say(s('zoom'), 1500); return; }
+    if (k === 'peek') { dir = cx() < area.x + area.width / 2 ? -1 : 1; target = dir < 0 ? area.x + petW * .12 - W / 2 : area.x + area.width - petW * .12 - W / 2; runKind = 'peek'; speed = baseSpeed(); setMode('walk', 12); return; }
+    if (k === 'hug') { setMode('happy', 1.4); sq = .4; hearts(5); say(s('hug')); return; }
+    if (k === 'spray') { setMode('happy', 1.2); for (var i = 0; i < 8; i++) particle('drop', '', 1, {}); say(s('spray'), 2000); return; }
+    if (k === 'hungry') { setMode('sit', 5); say(s('hungry'), 4200); return; }
+    if (k === 'nap') { setMode('sleep', rand(25, 50)); return; }
+    if (k === 'stare') { setMode('sit', rand(6, 10)); if (Math.abs(cur.x - cx()) < 900) dir = cur.x > cx() ? 1 : -1; return; }
+    if (k === 'spin') { setMode('spin', .9); hearts(2); return; }
+    if (k === 'standup') { setMode('standup', 1.4); return; }
+    if (k === 'follow') { followCursor(true); return; }
+    if (k === 'hop') { vy = -340; setMode('happy', .9); return; }
+    if (k === 'float') { vy = -420; setMode('happy', 1.8); hearts(2, 'star'); return; }
+    if (k === 'lucky') { hearts(5, 'star'); say(s('lucky'), 3000); return; }
+    if (k === 'petals') { hearts(5); say(persona(), 3000); return; }
+    vy = -300; setMode('happy', .8);
+  }
+  function followCursor(force) {   // 黏人：走到鼠标旁边（但不挡住它）
+    if (cur.y < area.y || cur.y > area.y + area.height || cur.x < area.x || cur.x > area.x + area.width) return false;
+    var d = cur.x - cx(); if (Math.abs(d) < 120 || (!force && Math.abs(d) > 700)) return false;
+    target = Math.max(minX(), Math.min(maxX(), cur.x - Math.sign(d) * (petW * .55 + 30) - W / 2));
+    dir = d > 0 ? 1 : -1; runKind = ''; speed = baseSpeed() * 1.1; setMode('walk', 8);
+    return true;
+  }
+
   // ---------- 每一帧 ----------
-  var last = performance.now();
-  function step(now) {
-    var dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (st && area && mode !== 'drag') brain(dt, now);
-    if (bubbleT > 0 && (bubbleT -= dt) <= 0) bubble.classList.remove('on');
-    render(now);
+  var last = now();
+  function step(n) {
+    var dt = Math.min(.05, (n - last) / 1000); last = n;
+    if (st && area && mode !== 'drag') brain(dt, n);
+    if (bubbleT > 0 && (bubbleT -= dt) <= 0) { if (asking) endAsk(); else hideBubble(); }
+    render(n);
     requestAnimationFrame(step);
   }
-  function brain(dt, now) {
+  function brain(dt, n) {
     var fy = floorY(), moved = false;
-    var night = (function () { var h = new Date().getHours(); return h >= 23 || h < 6; })();
+    var hr = new Date().getHours(), night = hr >= 23 || hr < 6;
+    annoy = Math.max(0, annoy - dt / 6);
+    document.body.classList.toggle('pout', grudge > n);
+    // 鼠标在不在身上 / 动得多快
+    var over = overPet(cur.x - x, cur.y - y);
+    hoverT = over ? (hoverT || n) : 0;
+    // 掉下来 / 跳起来
     if (mode === 'fall' || y < fy - .5 || vy < 0) {
-      vy += 1500 * dt; y += vy * dt; moved = true;
+      vy += gravity * dt; y += vy * dt; moved = true;
       if (y >= fy) {
         var hard = vy > 700; y = fy; vy = 0; sq = Math.min(.6, sq + (hard ? .55 : .25));
-        if (mode === 'fall') { mode = 'idle'; t = rand(.8, 1.6); if (hard) say(g('drop'), 1800); }
+        if (mode === 'fall') { setMode('idle', rand(.8, 1.6)); if (hard) say(g('drop'), 1800); }
       }
     }
     if (y > fy) { y = fy; moved = true; }
     t -= dt;
-    if (mode === 'walk') {
-      var sp = 46 * (st.size === 'l' ? 1.2 : st.size === 's' ? .8 : 1);
+
+    // 生气中：鼠标靠近就躲开
+    if (grudge > n && !carrying && ['idle', 'walk', 'sit'].indexOf(mode) > -1 && Math.abs(cur.x - cx()) < petW * .9 + 40 && cur.y > y - 80 && cur.y < y + H + 40) flee(false);
+    else if (grudge && grudge <= n) { grudge = 0; if (mode !== 'sleep') say(s('forgive'), 2200); }
+    // 红熊猫：鼠标冲过来会吓得站起来
+    if (tr.special === 'standup' && curV > 2600 && n - lastStand > 20000 && Math.abs(cur.x - cx()) < 260 && ['idle', 'walk', 'sit'].indexOf(mode) > -1) { lastStand = n; setMode('standup', 1.3); say(s('standup'), 1500); }
+    // 调皮的：鼠标在身上停一会儿 → 叼走
+    if (hoverT && n - hoverT > 900 && stealOk() && Math.random() < tr.cheeky * dt * 1.5) doSteal();
+    // 企鹅：整点报时
+    if (tr.special === 'clock') { var d = new Date(); if (d.getMinutes() === 0 && lastClock !== d.getHours()) { lastClock = d.getHours(); say(s('clock', { h: d.getHours() }), 4000); } }
+
+    if (mode === 'walk' || mode === 'run') {
+      var sp = mode === 'run' ? speed : (speed || baseSpeed());
       x += dir * sp * dt; moved = true;
-      if (x < area.x - W * .2) { x = area.x - W * .2; dir = 1; }
-      if (x > area.x + area.width - W * .8) { x = area.x + area.width - W * .8; dir = -1; }
-      if (t <= 0) { mode = 'idle'; t = rand(1, 3); }
+      if (target != null && ((dir > 0 && x >= target) || (dir < 0 && x <= target))) {
+        x = target; target = null;
+        if (runKind === 'peek') { runKind = ''; setMode('peek', rand(2, 3.5)); }
+        else { setMode('idle', rand(1, 2.5)); if (Math.abs(cur.x - cx()) < 900) dir = cur.x > cx() ? 1 : -1; }
+      } else if (runKind !== 'peek' && (x < minX() || x > maxX())) {
+        x = Math.max(minX(), Math.min(maxX(), x));
+        if (mode === 'run' && runKind !== 'flee') dir = -dir; else { target = null; setMode('idle', rand(1, 2)); }
+      }
+      if (t <= 0) {
+        if (mode === 'run' && runKind === 'steal') { stopSteal(); say(s('drop'), 1800, true); setMode('happy', 1); vy = -200; hearts(3); }
+        else if (mode === 'run' && chase) { chase = 0; say(s('escaped'), 2000); setMode('happy', 1); vy = -220; }
+        else { target = null; setMode('idle', rand(1, 3)); }
+        runKind = ''; speed = 0;
+      }
+    } else if (mode === 'peek') {
+      if (t <= 0) { say(s('peek'), 1800); vy = -220; dir = -dir; target = Math.max(minX(), Math.min(maxX(), x + dir * petW * 1.2)); speed = baseSpeed(); setMode('walk', 6); }
     } else if (mode === 'sleep') {
       if (Math.random() < dt * .6) zzz();
-      if (t <= 0 && !away && !night) { mode = 'idle'; t = 1; }
+      if (t <= 0 && !away && !night) setMode('idle', 1);
     } else if (mode === 'dizzy') {
       spin += dt * 14;
-      if (t <= 0) { mode = 'idle'; t = 1; }
-    } else if (mode === 'happy' || mode === 'eat' || mode === 'sit') {
-      if (t <= 0) { mode = 'idle'; t = rand(1, 2.5); }
-    } else if (mode === 'idle' && t <= 0) {
-      var r = Math.random();
-      if (away || (night && r < .5)) { mode = 'sleep'; t = rand(20, 60); }
-      else if (r < .5) { mode = 'walk'; dir = Math.random() < .5 ? -1 : 1; t = rand(2.5, 7); }
-      else if (r < .62) { mode = 'sit'; t = rand(3, 8); }
-      else if (r < .72) { vy = -rand(260, 360); mode = 'happy'; t = .8; }
-      else { t = rand(1.5, 4); dir = Math.random() < .5 ? -1 : 1; }
+      if (t <= 0) setMode('idle', 1);
+    } else if (mode === 'ask') {
+      if (Math.abs(cur.x - cx()) < 900 && Math.abs(cur.x - cx()) > 30) dir = cur.x > cx() ? 1 : -1;
+      if (t <= 0) endAsk();
+    } else if (['happy', 'eat', 'sit', 'pout', 'standup', 'spin'].indexOf(mode) > -1) {
+      if (t <= 0) setMode('idle', rand(1, 2.5));
+    } else if (mode === 'idle') {
+      // 闲着的时候看着鼠标
+      if (Math.abs(cur.x - cx()) < 500 && Math.abs(cur.x - cx()) > 40 && cur.y > area.y + area.height * .4) dir = cur.x > cx() ? 1 : -1;
+      if (t <= 0) decide(n, night);
     }
+    // 主动聊天 / 招牌动作（全屏游戏、看视频、电脑没人时不打扰）
+    if (st.chatty && !st.mute && !away && n > nextTalk && ['idle', 'sit', 'walk'].indexOf(mode) > -1 && !grudge) {
+      nextTalk = n + rand(12, 25) * 60000 * (1.3 - tr.clingy * .6);
+      api.busy().then(function (b) { busy = b && !FAST; if (!busy && ['idle', 'sit', 'walk'].indexOf(mode) > -1) startTalk(); });
+    }
+    if (n > nextSpecial && mode === 'idle' && !away && !busy && !grudge) { nextSpecial = n + rand(60, 160) * 1000 / (.5 + tr.energy); special(); }
     // 话痨：隔一阵子说一句
-    if (st.chatty && !st.mute && mode !== 'sleep' && now - lastSay > rand(45000, 110000)) say(persona());
+    if (st.chatty && !st.mute && !asking && mode !== 'sleep' && n - lastSay > rand(55000, 120000)) say(persona());
     if (moved) api.move(x, y);
   }
-  function render(now) {
-    var s = now / 1000; phase += .016;
+  function decide(n, night) {
+    var r = Math.random();
+    if (away || (night && r < .5)) { setMode('sleep', rand(20, 60)); return; }
+    if (r < tr.sleepy * .07) { setMode('sleep', rand(10, 25)); return; }
+    if (r < .2 * tr.clingy && followCursor(false)) return;
+    if (r < .3 + .4 * tr.energy) { dir = Math.random() < .5 ? -1 : 1; target = null; runKind = ''; speed = 0; setMode('walk', rand(2.5, 7)); return; }
+    if (r < .82) { setMode('sit', rand(3, 8) * (1.4 - tr.energy * .6)); return; }
+    if (r < .9) { vy = -rand(260, 360) * (tr.walk === 'hop' ? 1.15 : 1); setMode('happy', .8); return; }
+    setMode('idle', rand(1.5, 4)); dir = Math.random() < .5 ? -1 : 1;
+  }
+  function render(n) {
+    var sec = n / 1000, el = (n - modeT0) / 1000;
     var rot = 0, sx = 1, sy = 1, ty = 0;
     sq *= .86; lean *= .9;
-    if (mode === 'walk') { rot = Math.sin(s * 9) * 5; ty = -Math.abs(Math.sin(s * 9)) * 4; }
-    else if (mode === 'sleep') { rot = 8; sy = 1 + Math.sin(s * 1.6) * .025; sx = 1 - Math.sin(s * 1.6) * .015; }
-    else if (mode === 'sit') { sy = .94; sx = 1.04; rot = Math.sin(s * 1.2) * 2; }
+    var moving = mode === 'walk' || mode === 'run', f = mode === 'run' ? 1.8 : 1;
+    if (moving && tr.walk === 'hop') { var hb = Math.abs(Math.sin(sec * 6 * f)); ty = -hb * 14; rot = Math.sin(sec * 6 * f) * 3; sy = 1 - (1 - hb) * .07; }
+    else if (moving && tr.walk === 'waddle') { rot = Math.sin(sec * 7 * f) * 9; ty = -Math.abs(Math.sin(sec * 7 * f)) * 2; }
+    else if (moving) { rot = Math.sin(sec * 9 * f) * 5; ty = -Math.abs(Math.sin(sec * 9 * f)) * 4; }
+    if (mode === 'run') rot += dir * 6;
+    if (mode === 'sleep') { rot = 8; sy = 1 + Math.sin(sec * 1.6) * .025; sx = 1 - Math.sin(sec * 1.6) * .015; }
+    else if (mode === 'sit') { sy = .94; sx = 1.04; rot = Math.sin(sec * 1.2) * 2; }
     else if (mode === 'dizzy') { rot = Math.sin(spin) * 14; }
     else if (mode === 'drag') { rot = lean; ty = 0; }
-    else if (mode === 'eat') { sy = 1 + Math.sin(s * 16) * .04; }
-    else { sy = 1 + Math.sin(s * 2.2) * .02; rot = Math.sin(s * 1.1) * 1.5; }
+    else if (mode === 'eat') { sy = 1 + Math.sin(sec * 16) * .04; }
+    else if (mode === 'pout') { rot = Math.sin(sec * 34) * 2.5; sy = .96; sx = 1.03; }
+    else if (mode === 'standup') { var k = Math.min(1, el * 6); sy = 1 + .14 * k; sx = 1 - .06 * k; }
+    else if (mode === 'spin') { rot = Math.min(1, el / .9) * 360; }
+    else if (mode === 'peek') { rot = dir * -12 + Math.sin(sec * 3) * 3; }
+    else if (mode === 'ask') { rot = Math.sin(sec * 2.4) * 3; sy = 1 + Math.sin(sec * 2.4) * .02; }
+    else if (!moving) { sy = 1 + Math.sin(sec * 2.2) * .02; rot = Math.sin(sec * 1.1) * 1.5; }
     sx *= 1 + sq * .35; sy *= 1 - sq * .3;
-    body.style.transform = 'translateY(' + ty + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + (sx * dir).toFixed(3) + ',' + sy.toFixed(3) + ')';
+    body.style.transform = 'translateY(' + ty.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + (sx * dir).toFixed(3) + ',' + sy.toFixed(3) + ')';
     var air = area ? Math.max(0, floorY() - y) : 0;
     shadow.style.transform = 'scale(' + Math.max(.4, 1 - air / 300).toFixed(2) + ')';
     shadow.style.opacity = mode === 'drag' ? .4 : 1;
@@ -192,11 +390,23 @@
 
   api.on('pet:state', applyState);
   api.on('pet:feed', feed);
-  api.on('pet:wave', function () { mode = 'happy'; t = 1.2; vy = -240; hearts(3); say(g('hi')); });
+  api.on('pet:wave', function () { if (asking) return; setMode('happy', 1.2); vy = -240; hearts(3); say(g('hi'), 2400, true); });
   api.on('pet:away', function (a) {
     away = a;
-    if (a) { mode = 'sleep'; t = 999; }
-    else { mode = 'happy'; t = 1.4; vy = -260; hearts(4); say(g('back')); }
+    if (a) { stopSteal(); if (asking) endAsk(); setMode('sleep', 999); }
+    else { setMode('happy', 1.4); vy = -260; hearts(4); say(g('back'), 3000, true); }
   });
-  api.get().then(function (s) { applyState(s); requestAnimationFrame(step); });
+  api.on('pet:cursor', function (c) {
+    var n = now();
+    if (curPrev) { var d = (n - curPrev.t) / 1000; if (d > 0) curV = curV * .5 + .5 * Math.hypot(c.x - curPrev.x, c.y - curPrev.y) / d; }
+    curPrev = { x: c.x, y: c.y, t: n }; cur = c;
+  });
+  api.on('pet:stealEnd', function (r) {
+    if (!carrying) return;
+    carrying = false; document.body.classList.remove('carry');
+    if (r && r.lost) { say(s('lost'), 1800, true); setMode('pout', 1); runKind = ''; }
+  });
+  api.on('pet:unlock', function (names) { setMode('happy', 1.6); vy = -320; hearts(8, 'star'); say(g('unlock') + (names || []).join(' / '), 4500, true); });
+  setInterval(function () { api.busy().then(function (b) { busy = b && !FAST; }); }, 20000);
+  api.get().then(function (sNew) { applyState(sNew); requestAnimationFrame(step); });
 })();
