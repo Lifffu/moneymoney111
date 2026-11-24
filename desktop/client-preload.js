@@ -5,6 +5,9 @@ contextBridge.exposeInMainWorld('budoudouDesktop', {
   glass: arg('glass') === '1',
   os: arg('os'),
   version: arg('version'),
+  lang: arg('lang'),                                                         // 和桌宠同一种语言
+  onLang: (fn) => ipcRenderer.on('client:lang', (_e, l) => fn(l)),
+  setLang: (l) => ipcRenderer.send('client:setlang', String(l || '')),
   setOwned: (ids) => ipcRenderer.send('client:owned', Array.isArray(ids) ? ids.filter((x) => typeof x === 'string').slice(0, 50) : []),
   petOnDesktop: (id) => ipcRenderer.send('client:pet', String(id || '')),
   retry: () => ipcRenderer.send('client:retry'),

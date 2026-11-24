@@ -7,29 +7,30 @@
  * sleepy  爱睡觉 0~1
  * special 招牌小动作（见 pet.js / playground.js 里的 SPECIAL）
  * talk    主动聊天的话题（见下面 TALKS）
+ * bed     作息 [几点睡, 几点起]；null = 夜猫子，晚上不睡觉
  * ★ 改脾气就改这里。网站和桌宠都会读这个文件（桌宠打包时会复制一份）。
  */
 (function (root) {
   var T = {
-    dog:          { energy: .8, walk: 'walk',   patience: 7, cheeky: .5, clingy: .9, sleepy: .2, special: 'zoomies',  talk: ['play', 'day', 'walk'] },
-    panda:        { energy: .3, walk: 'waddle', patience: 8, cheeky: 0,  clingy: .6, sleepy: .8, special: 'nap',      talk: ['day', 'food', 'sleep'] },
-    siamese:      { energy: .4, walk: 'walk',   patience: 3, cheeky: .2, clingy: .2, sleepy: .5, special: 'stare',    talk: ['stare', 'day'] },
-    husky:        { energy: 1,  walk: 'walk',   patience: 5, cheeky: .8, clingy: .5, sleepy: .1, special: 'zoomies',  talk: ['play', 'howl', 'day'] },
-    otter:        { energy: .5, walk: 'walk',   patience: 7, cheeky: 0,  clingy: .9, sleepy: .3, special: 'spin',     talk: ['water', 'day', 'hand'] },
-    fox:          { energy: .6, walk: 'walk',   patience: 4, cheeky: .4, clingy: .3, sleepy: .2, special: 'peek',     talk: ['plan', 'day'] },
-    penguin:      { energy: .4, walk: 'waddle', patience: 6, cheeky: 0,  clingy: .5, sleepy: .3, special: 'clock',    talk: ['plan', 'water', 'day'] },
-    teddy:        { energy: .3, walk: 'walk',   patience: 9, cheeky: 0,  clingy: 1,  sleepy: .5, special: 'hug',      talk: ['day', 'sleep', 'water'] },
-    redpanda:     { energy: .5, walk: 'walk',   patience: 4, cheeky: .2, clingy: .4, sleepy: .4, special: 'standup',  talk: ['idea', 'day'] },
-    elephant:     { energy: .4, walk: 'walk',   patience: 7, cheeky: 0,  clingy: .6, sleepy: .3, special: 'spray',    talk: ['plan', 'water', 'day'] },
-    piggy:        { energy: .5, walk: 'waddle', patience: 8, cheeky: .3, clingy: .7, sleepy: .6, special: 'hungry',   talk: ['food', 'day'] },
-    duck:         { energy: .5, walk: 'waddle', patience: 4, cheeky: 0,  clingy: .8, sleepy: .4, special: 'follow',   talk: ['dream', 'water', 'day'] },
-    bunny:        { energy: .6, walk: 'hop',    patience: 3, cheeky: 0,  clingy: .5, sleepy: .4, special: 'hop',      talk: ['pretty', 'day'] },
-    monkey:       { energy: 1,  walk: 'hop',    patience: 5, cheeky: 1,  clingy: .6, sleepy: .1, special: 'zoomies',  talk: ['play', 'day'] },
-    secret_sheep: { energy: .3, walk: 'walk',   patience: 9, cheeky: 0,  clingy: .7, sleepy: .7, special: 'float',    talk: ['dream', 'sleep', 'day'] },
-    secret_cat:   { energy: .5, walk: 'walk',   patience: 5, cheeky: .3, clingy: .5, sleepy: .4, special: 'lucky',    talk: ['luck', 'day'] },
-    secret_bunny: { energy: .5, walk: 'hop',    patience: 6, cheeky: 0,  clingy: .8, sleepy: .3, special: 'petals',   talk: ['pretty', 'love', 'day'] }
+    dog:          { energy: .8, walk: 'walk',   patience: 7, cheeky: .5, clingy: .9, sleepy: .2, special: 'zoomies',  talk: ['play', 'day', 'walk'], bed: [22, 7] },
+    panda:        { energy: .3, walk: 'waddle', patience: 8, cheeky: 0,  clingy: .6, sleepy: .8, special: 'nap',      talk: ['day', 'food', 'sleep'], bed: [21, 9] },
+    siamese:      { energy: .4, walk: 'walk',   patience: 3, cheeky: .2, clingy: .2, sleepy: .5, special: 'stare',    talk: ['stare', 'day'], bed: [1, 10] },
+    husky:        { energy: 1,  walk: 'walk',   patience: 5, cheeky: .8, clingy: .5, sleepy: .1, special: 'zoomies',  talk: ['play', 'howl', 'day'], bed: [0, 7] },
+    otter:        { energy: .5, walk: 'walk',   patience: 7, cheeky: 0,  clingy: .9, sleepy: .3, special: 'spin',     talk: ['water', 'day', 'hand'], bed: [22, 7] },
+    fox:          { energy: .6, walk: 'walk',   patience: 4, cheeky: .4, clingy: .3, sleepy: .2, special: 'peek',     talk: ['plan', 'day'], bed: null },
+    penguin:      { energy: .4, walk: 'waddle', patience: 6, cheeky: 0,  clingy: .5, sleepy: .3, special: 'clock',    talk: ['plan', 'water', 'day'], bed: [22, 6] },
+    teddy:        { energy: .3, walk: 'walk',   patience: 9, cheeky: 0,  clingy: 1,  sleepy: .5, special: 'hug',      talk: ['day', 'sleep', 'water'], bed: [23, 7] },
+    redpanda:     { energy: .5, walk: 'walk',   patience: 4, cheeky: .2, clingy: .4, sleepy: .4, special: 'standup',  talk: ['idea', 'day'], bed: null },
+    elephant:     { energy: .4, walk: 'walk',   patience: 7, cheeky: 0,  clingy: .6, sleepy: .3, special: 'spray',    talk: ['plan', 'water', 'day'], bed: [22, 6] },
+    piggy:        { energy: .5, walk: 'waddle', patience: 8, cheeky: .3, clingy: .7, sleepy: .6, special: 'hungry',   talk: ['food', 'day'], bed: [21, 8] },
+    duck:         { energy: .5, walk: 'waddle', patience: 4, cheeky: 0,  clingy: .8, sleepy: .4, special: 'follow',   talk: ['dream', 'water', 'day'], bed: [22, 8] },
+    bunny:        { energy: .6, walk: 'hop',    patience: 3, cheeky: 0,  clingy: .5, sleepy: .4, special: 'hop',      talk: ['pretty', 'day'], bed: [23, 8] },
+    monkey:       { energy: 1,  walk: 'hop',    patience: 5, cheeky: 1,  clingy: .6, sleepy: .1, special: 'zoomies',  talk: ['play', 'day'], bed: [23, 7] },
+    secret_sheep: { energy: .3, walk: 'walk',   patience: 9, cheeky: 0,  clingy: .7, sleepy: .7, special: 'float',    talk: ['dream', 'sleep', 'day'], bed: [20, 9] },
+    secret_cat:   { energy: .5, walk: 'walk',   patience: 5, cheeky: .3, clingy: .5, sleepy: .4, special: 'lucky',    talk: ['luck', 'day'], bed: null },
+    secret_bunny: { energy: .5, walk: 'hop',    patience: 6, cheeky: 0,  clingy: .8, sleepy: .3, special: 'petals',   talk: ['pretty', 'love', 'day'], bed: [23, 8] }
   };
-  var DEF = { energy: .5, walk: 'walk', patience: 5, cheeky: 0, clingy: .5, sleepy: .4, special: '', talk: ['day'] };
+  var DEF = { energy: .5, walk: 'walk', patience: 5, cheeky: 0, clingy: .5, sleepy: .4, special: '', talk: ['day'], bed: [22, 7] };
 
   // 主动聊天：一个问题 + 2~3 个回答，每个回答布兜兜有一句回应和一个反应（happy 开心 / calm 安静 / sad 委屈 / play 要玩）
   function L(zh, en, fr) { return { zh: zh, en: en, fr: fr }; }
@@ -133,12 +134,26 @@
     lucky:   L(['✦ 今天的幸运是你的', '✦ 好事要发生啦'], ['✦ Today’s luck is yours', '✦ Something good is coming'], ['✦ La chance est à toi aujourd’hui', '✦ Il va t’arriver un truc bien']),
     spray:   L(['噗——给你降降温', '洗个澡！'], ['Pfff— cooling you down', 'Bath time!'], ['Pfff— je te rafraîchis', 'C’est l’heure du bain !']),
     standup: L(['（站起来变大！）', '吓唬你！'], ['(stands up tall!)', 'Rawr!'], ['(se dresse !)', 'Grrr !']),
+    night:   L(['好困……我先睡啦', '晚安～明天见', '到我睡觉的时间了'], ['So sleepy… night night', 'Good night~ see you tomorrow', 'It’s my bedtime'], ['Trop sommeil… bonne nuit', 'Bonne nuit~ à demain', 'C’est l’heure de dodo']),
+    morning: L(['早安！我睡醒啦', '睡得好香～'], ['Morning! I’m up', 'Slept so well~'], ['Bon matin ! Je suis réveillé·e', 'J’ai trop bien dormi~']),
+    groggy:  L(['嗯……？我还要睡……', '好困……别闹', '（揉眼睛）几点了……'], ['Hm…? Five more minutes…', 'So sleepy… stop it', '(rubs eyes) What time is it…'], ['Hein… ? Encore cinq minutes…', 'Trop sommeil… arrête', '(se frotte les yeux) Il est quelle heure…']),
+    owl:     L(['夜猫子出动！', '晚上才是我的时间', '你也还没睡？那我陪你'], ['Night owl mode on!', 'Nights are my thing', 'You’re up too? I’ll keep you company'], ['Mode oiseau de nuit !', 'La nuit, c’est mon moment', 'Toi aussi tu veilles ? Je te tiens compagnie']),
+    visit:   L(['我来串个门，只能待 30 秒哦', '借住 30 秒！'], ['Just visiting, I can only stay 30 seconds', 'Here for 30 seconds!'], ['Je passe juste, 30 secondes seulement', 'Là pour 30 secondes !']),
+    visit10: L(['还有 10 秒就要走啦……'], ['10 seconds left…'], ['Plus que 10 secondes…']),
+    bye:     L(['我要回家啦～拆到我就能一直陪你', '下次见！带我回家好不好？'], ['Time to go home~ get me in a box and I’ll stay', 'See you! Take me home someday?'], ['Je rentre~ trouve-moi dans une boîte et je reste', 'À bientôt ! Tu me ramènes un jour ?']),
     zoom:    L(['冲呀——', '停不下来！'], ['Zoom zoom—', 'Can’t stop!'], ['Vrouuum—', 'Je peux pas m’arrêter !'])
   };
 
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   root.BDD_TRAITS = {
-    of: function (id) { var t = T[id] || {}; var o = {}; for (var k in DEF) o[k] = t[k] != null ? t[k] : DEF[k]; return o; },
+    of: function (id) { var t = T[id] || {}; var o = {}; for (var k in DEF) o[k] = k in t ? t[k] : DEF[k]; return o; },
+    // 现在是不是它的睡觉时间（夜猫子永远不是）
+    asleep: function (id, d) {
+      var b = this.of(id).bed; if (!b) return false;
+      var h = (d || new Date()).getHours() + (d || new Date()).getMinutes() / 60;
+      return b[0] > b[1] ? (h >= b[0] || h < b[1]) : (h >= b[0] && h < b[1]);
+    },
+    nightOwl: function (id) { return !this.of(id).bed; },
     talk: function (id, lang) {           // 随机挑一个这只布兜兜会聊的话题
       var t = this.of(id), list = [];
       t.talk.forEach(function (k) { (TALKS[k] || []).forEach(function (x) { list.push(x); }); });

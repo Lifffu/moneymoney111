@@ -36,3 +36,6 @@ body.carry #carry { opacity: 1; transform: rotate(-20deg) scale(1); }
 @keyframes crumb { to { transform: translate(var(--dx), 30px); opacity: 0; } }
 @keyframes spray { 0% { opacity: 0; } 20% { opacity: 1; } to { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* 串门倒计时 */
+#tag { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 4px); font-size: 11px; font-weight: 900; color: #fff; background: rgba(255, 111, 154, .92); border-radius: 999px; padding: 2px 8px; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(31, 42, 72, .25); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; z-index: 4; }
+#tag.on { opacity: 1; transform: translate(-50%, 0); }

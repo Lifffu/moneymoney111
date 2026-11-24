@@ -41,6 +41,7 @@
 
   /* ---------------- 语言 ---------------- */
   function detectLang() {
+    if (DESK && LANGS.indexOf(DESK.lang) > -1) return DESK.lang;   // 电脑版：和桌宠同一种语言
     var m = /[?&]lang=(fr|en|zh)/.exec(location.search);
     if (m) return m[1];
     try { var saved = localStorage.getItem(LANG_KEY); if (LANGS.indexOf(saved) > -1) return saved; } catch (e) { /* ignore */ }
@@ -80,7 +81,8 @@
     return old + '<span class="price-now">' + money(CFG.blindBoxPrice) + '</span>';
   }
 
-  function setLang(lang) {
+  function setLang(lang, fromDesk) {
+    if (DESK && !fromDesk && lang !== state.lang && DESK.setLang) try { DESK.setLang(lang); } catch (e) { /* ignore */ }   // 网站里换语言：桌宠也跟着换
     state.lang = lang;
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang + '-CA';
@@ -2634,7 +2636,8 @@
   initHome();
   bind();
   registerSW();
-  setLang(detectLang());
+  setLang(detectLang(), true);
+  if (DESK && DESK.onLang) DESK.onLang(function (l) { if (LANGS.indexOf(l) > -1 && l !== state.lang) setLang(l, true); });   // 桌宠右键换语言：网站跟着换
 
   // 账户 / 激活：后台准备好之后再处理卡片网址
   function whenStore(fn) {

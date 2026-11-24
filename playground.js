@@ -228,6 +228,12 @@
     bindActor(a);
     return a;
   }
+  // 睡觉时间：每只按自己的作息（pet-traits.js）；夜猫子（脾气里的，或者这一只的小怪癖）不睡
+  function bedtime(a) {
+    if (a.quirk === 'nightowl') return false;
+    if (window.BDD_TRAITS) return /[?&]night=1/.test(location.search) ? !window.BDD_TRAITS.nightOwl(a.id) : window.BDD_TRAITS.asleep(a.id);
+    return night;
+  }
   function likes(a, toy) { if (toy === 'food') return a.tr.foodie || a.quirk === 'foodie' ? 1 : .4; return a.tr.toy[toy] || 0; }
   function isSecret(a) { return !!B.SECRETS[a.id]; }
   function throne() { return visitor || actors.some(isSecret) ? pods[0] : null; }
@@ -284,7 +290,7 @@
     a.mode = 'walk'; a.onArrive = then || null;
   }
   function decide(a) {
-    if (night && a.quirk !== 'nightowl') { goSleep(a); return; }
+    if (bedtime(a)) { goSleep(a); return; }
     if ((a.tr.sleepy || a.quirk === 'sleepy') && Math.random() < .12) { a.mode = 'sleep'; a.t = rand(6, 12); a.nap = true; return; }
     var r = Math.random(), e = a.energy;
     if (surfaceAt(a.x, a.d) > 0 && fearsHeight(a)) { say(a, pick(t('scaredLines'))); jumpDown(a); return; }
@@ -849,7 +855,7 @@
     if (annoyed(a)) return;
     var now = Date.now();
     a.taps = a.taps.filter(function (x) { return now - x < 1000; }).concat(now);
-    if (a.mode === 'sleep') { a.mode = 'react'; a.t = 2.4; hop(a, 260); say(a, line(a, 'wake')); setTimeout(function () { if (night && a.quirk !== 'nightowl' && !busy(a)) goSleep(a); }, 6000); return; }
+    if (a.mode === 'sleep') { a.mode = 'react'; a.t = 2.4; hop(a, 260); say(a, line(a, 'wake')); setTimeout(function () { if (bedtime(a) && !busy(a)) goSleep(a); }, 6000); return; }
     if (a.taps.length >= 3) { a.taps = []; a.mode = 'giggle'; a.t = 1.6; a.target = null; say(a, line(a, 'spam')); playLove(a); return; }
     if (busy(a)) return;
     a.mode = 'react'; a.t = .9; a.target = null;
@@ -1223,7 +1229,7 @@
       if (isSecret(a) && throne() && !order.slice(0, k).some(isSecret)) { var th = throne(); a.x = th.x; a.d = th.d; }
       a.mode = 'intro'; a.t = .35 + k * .16 + (isSecret(a) ? .6 : 0); a.z = 340; a.el.classList.add('waiting');
     });
-    if (night) actors.forEach(function (a, k) { if (a.quirk === 'nightowl') return; a.mode = 'sleep'; a.t = 999; a.z = 0; a.el.classList.remove('waiting'); a.x = .32 + (k % 5) * .08; a.d = .74 + Math.floor(k / 5) * .1; });
+    actors.forEach(function (a, k) { if (!bedtime(a)) return; a.mode = 'sleep'; a.t = 999; a.z = 0; a.el.classList.remove('waiting'); a.x = .32 + (k % 5) * .08; a.d = .74 + Math.floor(k / 5) * .1; });
   }
   function start() {
     B = window.BDD; if (!B) return;

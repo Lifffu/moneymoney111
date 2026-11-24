@@ -12,6 +12,7 @@
   var speed = 0, target = null, runKind = '', gravity = 1500, modeT0 = 0;
   var clicks = [], drag = null, lastSay = 0, bubbleT = 0, asking = null, chase = 0;
   var cur = { x: -1e5, y: -1e5 }, curPrev = null, curV = 0, hoverT = 0, rub = { n: 0, lx: 0, d: 0, t: 0 };
+  var prevVisit = 0, lastBed = null, leaving = false, tagEl = document.getElementById('tag');
   var annoy = 0, grudge = 0, lastFlee = 0, lastStand = 0, lastClock = -1;
   var steals = 0, stealDay = '', lastSteal = 0, carrying = false;
   var FAST = /[?&]fast=1/.test(location.search);   // 开发测试用：所有等待时间缩短
@@ -20,11 +21,11 @@
 
   var GREET = {
     zh: { morning: ['早安！今天也一起加油', '早呀，吃早饭了吗？'], noon: ['中午好，记得吃饭哦', '午饭吃什么呀？'], evening: ['晚上好～今天辛苦啦', '天黑了，我陪着你'], night: ['这么晚还没睡？', '要早点休息哦'],
-          back: ['你回来啦！', '我一直在等你哦', '欢迎回来～'], yum: ['好吃！', '还有吗？', '谢谢你的饼干！'], dizzy: ['晕了晕了……', '别转啦～'], drop: ['哎呀！', '摔了一下……'], wake: ['嗯？……我醒了', '刚才在做梦'], hi: ['在这儿呢！', '叫我吗？'], unlock: ['解锁了新朋友：'] },
+          back: ['你回来啦！', '我一直在等你哦', '欢迎回来～'], yum: ['好吃！', '还有吗？', '谢谢你的饼干！'], dizzy: ['晕了晕了……', '别转啦～'], drop: ['哎呀！', '摔了一下……'], wake: ['嗯？……我醒了', '刚才在做梦'], hi: ['在这儿呢！', '叫我吗？'], unlock: ['解锁了新朋友：'], kept: ['太好了！我可以一直留下来了！'] },
     en: { morning: ['Good morning! Let’s have a good day', 'Morning! Had breakfast?'], noon: ['Hi! Don’t forget lunch', 'What’s for lunch?'], evening: ['Good evening, long day?', 'It’s dark out, I’m here'], night: ['Still up this late?', 'Get some rest, okay?'],
-          back: ['You’re back!', 'I was waiting for you', 'Welcome back!'], yum: ['Yum!', 'Any more?', 'Thanks for the cookie!'], dizzy: ['So dizzy…', 'Stop spinning me~'], drop: ['Oof!', 'Ouch…'], wake: ['Hm? …I’m awake', 'I was dreaming'], hi: ['I’m right here!', 'You called?'], unlock: ['New friend unlocked: '] },
+          back: ['You’re back!', 'I was waiting for you', 'Welcome back!'], yum: ['Yum!', 'Any more?', 'Thanks for the cookie!'], dizzy: ['So dizzy…', 'Stop spinning me~'], drop: ['Oof!', 'Ouch…'], wake: ['Hm? …I’m awake', 'I was dreaming'], hi: ['I’m right here!', 'You called?'], unlock: ['New friend unlocked: '], kept: ['Yay! I get to stay for good!'] },
     fr: { morning: ['Bon matin ! Belle journée à nous', 'Coucou ! T’as déjeuné ?'], noon: ['Bon midi ! N’oublie pas de manger', 'On mange quoi ?'], evening: ['Bonsoir ! Grosse journée ?', 'Il fait noir, je suis là'], night: ['Encore debout ?', 'Va te reposer, d’accord ?'],
-          back: ['Te revoilà !', 'Je t’attendais', 'Bon retour !'], yum: ['Miam !', 'Il en reste ?', 'Merci pour le biscuit !'], dizzy: ['J’ai le tournis…', 'Arrête de me faire tourner~'], drop: ['Aïe !', 'Ouille…'], wake: ['Hein ? …Je suis réveillé·e', 'Je rêvais'], hi: ['Je suis là !', 'Tu m’appelles ?'], unlock: ['Nouvel ami débloqué : '] }
+          back: ['Te revoilà !', 'Je t’attendais', 'Bon retour !'], yum: ['Miam !', 'Il en reste ?', 'Merci pour le biscuit !'], dizzy: ['J’ai le tournis…', 'Arrête de me faire tourner~'], drop: ['Aïe !', 'Ouille…'], wake: ['Hein ? …Je suis réveillé·e', 'Je rêvais'], hi: ['Je suis là !', 'Tu m’appelles ?'], unlock: ['Nouvel ami débloqué : '], kept: ['Youpi ! Je peux rester pour de bon !'] }
   };
   function now() { return performance.now(); }
   function lang() { return (st && st.lang) || 'fr'; }
@@ -75,6 +76,8 @@
       img.src = 'assets/dolls/' + sNew.doll + '.webp';
       if (!first) { setMode('happy', 1.2); sq = .4; hearts(4, 'star'); say(persona() || g('hi')); }
     }
+    if (sNew.visitUntil && sNew.visitUntil !== prevVisit) setTimeout(function () { say(s('visit'), 3200, true); }, first ? 1500 : 700);
+    prevVisit = sNew.visitUntil;
     if (first) {
       x = sNew.win.x; y = sNew.win.y;
       var h = new Date().getHours();
@@ -152,7 +155,10 @@
     if (carrying) { stopSteal(); say(s('lost'), 1800, true); setMode('happy', .8); vy = -200; return; }   // 叼着鼠标时被抓住了
     if (chase) { chase = 0; say(s('caught'), 2200, true); setMode('happy', 1.4); vy = -300; hearts(5); return; }
     if (asking) return;
-    if (mode === 'sleep') { setMode('idle', 2); say(g('wake')); sq = .3; return; }
+    if (mode === 'sleep') {
+      if (TR.asleep(st.doll)) { setMode('sit', 12); say(s('groggy'), 2400, true); sq = .2; return; }   // 睡觉时间被戳醒：迷迷糊糊坐一会儿，又睡回去
+      setMode('idle', 2); say(g('wake')); sq = .3; return;
+    }
     annoy += 1;
     if (grudge > n) { setMode('pout', 1); angry(); say(s('annoyed'), 1800); flee(true); return; }
     if (annoy >= tr.patience) { getAngry(); return; }
@@ -274,12 +280,22 @@
     var dt = Math.min(.05, (n - last) / 1000); last = n;
     if (st && area && mode !== 'drag') brain(dt, n);
     if (bubbleT > 0 && (bubbleT -= dt) <= 0) { if (asking) endAsk(); else hideBubble(); }
+    if (tagEl && st) { var left = st.visitUntil ? Math.ceil((st.visitUntil - Date.now()) / 1000) : 0; tagEl.textContent = left > 0 ? '⏳ ' + left + 's' : ''; tagEl.classList.toggle('on', left > 0 && !leaving); }
     render(n);
     requestAnimationFrame(step);
   }
   function brain(dt, n) {
     var fy = floorY(), moved = false;
-    var hr = new Date().getHours(), night = hr >= 23 || hr < 6;
+    var hr = new Date().getHours(), night = hr >= 22 || hr < 6;
+    var bed = TR.asleep(st.doll), owl = TR.nightOwl(st.doll);
+    // 到点睡觉 / 到点起床（每只的作息不一样，夜猫子不睡）
+    if (bed !== lastBed) {
+      if (lastBed !== null && !leaving && mode !== 'drag') {
+        if (bed && mode !== 'sleep') { stopSteal(); if (asking) endAsk(); say(s('night'), 3000, true); setMode('sleep', rand(60, 120)); }
+        else if (!bed && mode === 'sleep' && !away) { setMode('happy', 1.4); vy = -260; hearts(3); say(s('morning'), 3000, true); }
+      }
+      lastBed = bed;
+    }
     annoy = Math.max(0, annoy - dt / 6);
     document.body.classList.toggle('pout', grudge > n);
     // 鼠标在不在身上 / 动得多快
@@ -313,12 +329,13 @@
         x = target; target = null;
         if (runKind === 'peek') { runKind = ''; setMode('peek', rand(2, 3.5)); }
         else { setMode('idle', rand(1, 2.5)); if (Math.abs(cur.x - cx()) < 900) dir = cur.x > cx() ? 1 : -1; }
-      } else if (runKind !== 'peek' && (x < minX() || x > maxX())) {
+      } else if (runKind !== 'peek' && runKind !== 'leave' && (x < minX() || x > maxX())) {
         x = Math.max(minX(), Math.min(maxX(), x));
         if (mode === 'run' && runKind !== 'flee') dir = -dir; else { target = null; setMode('idle', rand(1, 2)); }
       }
       if (t <= 0) {
         if (mode === 'run' && runKind === 'steal') { stopSteal(); say(s('drop'), 1800, true); setMode('happy', 1); vy = -200; hearts(3); }
+        else if (mode === 'run' && runKind === 'leave') { t = 5; return; }
         else if (mode === 'run' && chase) { chase = 0; say(s('escaped'), 2000); setMode('happy', 1); vy = -220; }
         else { target = null; setMode('idle', rand(1, 3)); }
         runKind = ''; speed = 0;
@@ -327,7 +344,7 @@
       if (t <= 0) { say(s('peek'), 1800); vy = -220; dir = -dir; target = Math.max(minX(), Math.min(maxX(), x + dir * petW * 1.2)); speed = baseSpeed(); setMode('walk', 6); }
     } else if (mode === 'sleep') {
       if (Math.random() < dt * .6) zzz();
-      if (t <= 0 && !away && !night) setMode('idle', 1);
+      if (t <= 0) { if (bed || (away && !owl)) t = rand(30, 60); else setMode('idle', 1); }
     } else if (mode === 'dizzy') {
       spin += dt * 14;
       if (t <= 0) setMode('idle', 1);
@@ -339,10 +356,10 @@
     } else if (mode === 'idle') {
       // 闲着的时候看着鼠标
       if (Math.abs(cur.x - cx()) < 500 && Math.abs(cur.x - cx()) > 40 && cur.y > area.y + area.height * .4) dir = cur.x > cx() ? 1 : -1;
-      if (t <= 0) decide(n, night);
+      if (t <= 0) decide(n, bed, owl, night);
     }
     // 主动聊天 / 招牌动作（全屏游戏、看视频、电脑没人时不打扰）
-    if (st.chatty && !st.mute && !away && n > nextTalk && ['idle', 'sit', 'walk'].indexOf(mode) > -1 && !grudge) {
+    if (st.chatty && !st.mute && !away && !bed && !leaving && n > nextTalk && ['idle', 'sit', 'walk'].indexOf(mode) > -1 && !grudge) {
       nextTalk = n + rand(12, 25) * 60000 * (1.3 - tr.clingy * .6);
       api.busy().then(function (b) { busy = b && !FAST; if (!busy && ['idle', 'sit', 'walk'].indexOf(mode) > -1) startTalk(); });
     }
@@ -351,9 +368,11 @@
     if (st.chatty && !st.mute && !asking && mode !== 'sleep' && n - lastSay > rand(55000, 120000)) say(persona());
     if (moved) api.move(x, y);
   }
-  function decide(n, night) {
+  function decide(n, bed, owl, night) {
     var r = Math.random();
-    if (away || (night && r < .5)) { setMode('sleep', rand(20, 60)); return; }
+    if (leaving) return;
+    if (bed || (away && !owl)) { setMode('sleep', rand(40, 90)); return; }
+    if (owl && night && r < .05) say(s('owl'), 2600);
     if (r < tr.sleepy * .07) { setMode('sleep', rand(10, 25)); return; }
     if (r < .2 * tr.clingy && followCursor(false)) return;
     if (r < .3 + .4 * tr.energy) { dir = Math.random() < .5 ? -1 : 1; target = null; runKind = ''; speed = 0; setMode('walk', rand(2.5, 7)); return; }
@@ -393,8 +412,8 @@
   api.on('pet:wave', function () { if (asking) return; setMode('happy', 1.2); vy = -240; hearts(3); say(g('hi'), 2400, true); });
   api.on('pet:away', function (a) {
     away = a;
-    if (a) { stopSteal(); if (asking) endAsk(); setMode('sleep', 999); }
-    else { setMode('happy', 1.4); vy = -260; hearts(4); say(g('back'), 3000, true); }
+    if (a) { stopSteal(); if (asking) endAsk(); if (TR.nightOwl(st.doll)) setMode('sit', 30); else setMode('sleep', 999); }   // 夜猫子：你不在它也不睡
+    else if (!TR.asleep(st.doll)) { setMode('happy', 1.4); vy = -260; hearts(4); say(g('back'), 3000, true); }
   });
   api.on('pet:cursor', function (c) {
     var n = now();
@@ -406,6 +425,20 @@
     carrying = false; document.body.classList.remove('carry');
     if (r && r.lost) { say(s('lost'), 1800, true); setMode('pout', 1); runKind = ''; }
   });
+  // 串门：没拥有的布兜兜只能待 30 秒
+  api.on('pet:visitWarn', function () { say(s('visit10'), 2600, true); });
+  api.on('pet:leave', function () {
+    stopSteal(); if (asking) endAsk(); chase = 0; grudge = 0; leaving = true;
+    say(s('bye'), 3200, true); hearts(2);
+    var toLeft = cx() < area.x + area.width / 2;
+    run('leave', toLeft ? -1 : 1, baseSpeed() * 1.6, 10);
+  });
+  api.on('pet:arrive', function () {      // 换成自己的布兜兜：从上面掉下来
+    leaving = false; runKind = ''; speed = 0; hideBubble();
+    x = area.x + area.width * rand(.2, .8) - W / 2; y = area.y - H * .3; vy = 0; setMode('fall');
+    api.move(x, y);
+  });
+  api.on('pet:kept', function () { leaving = false; setMode('happy', 1.8); vy = -340; hearts(8, 'star'); say(g('kept'), 3600, true); });
   api.on('pet:unlock', function (names) { setMode('happy', 1.6); vy = -320; hearts(8, 'star'); say(g('unlock') + (names || []).join(' / '), 4500, true); });
   setInterval(function () { api.busy().then(function (b) { busy = b && !FAST; }); }, 20000);
   api.get().then(function (sNew) { applyState(sNew); requestAnimationFrame(step); });

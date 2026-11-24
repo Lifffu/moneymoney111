@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('pet', {
   menu: () => ipcRenderer.send('pet:menu'),
   open: () => ipcRenderer.send('pet:open'),
   on: (ch, fn) => {
-    const ok = ['pet:state', 'pet:feed', 'pet:wave', 'pet:away', 'pet:cursor', 'pet:stealEnd', 'pet:unlock'];
+    const ok = ['pet:state', 'pet:feed', 'pet:wave', 'pet:away', 'pet:cursor', 'pet:stealEnd', 'pet:unlock', 'pet:visitWarn', 'pet:leave', 'pet:arrive', 'pet:kept'];
     if (ok.includes(ch)) ipcRenderer.on(ch, (_e, data) => fn(data));
   },
 });

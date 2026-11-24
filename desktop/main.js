@@ -2,7 +2,7 @@
 //   1. 桌宠：一只透明的布兜兜站在任务栏上，走来走去、说话、睡觉、主动找你聊天、偶尔调皮叼走鼠标
 //   2. 客户端窗口：磨砂玻璃外壳里打开 budoudou.ca，网站所有功能都能用（登录、图鉴、游戏、商店……）
 // 桌宠只在本机运行，不收集任何信息；客户端窗口就是网站本身（隐私政策同网站）
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage, powerMonitor, protocol, net } = require('electron');
+const { app, BrowserWindow, Tray, ipcMain, screen, shell, nativeImage, powerMonitor, protocol, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -39,24 +39,21 @@ function loadSettings() {
     chatty: s.chatty !== false,
     mischief: s.mischief !== false,
     unlocked: Array.isArray(s.unlocked) ? s.unlocked.filter((x) => SECRETS.includes(x)) : [],
+    owned: Array.isArray(s.owned) ? s.owned.filter((x) => REGULAR.includes(x) || SECRETS.includes(x)) : [],   // 网站告诉我们：你拥有（拆到过）哪些
     clientSeen: !!s.clientSeen,
   };
 }
 let S = null;
 function saveSettings() { try { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(S)); } catch { /* ignore */ } }
 
-const T = {
-  zh: { change: '换一只', regular: '常规款', secret: '隐藏款', locked: '（在网站拆到后解锁）', size: '大小', small: '小', medium: '中', large: '大', mute: '安静一点（不说话）',
-    chatty: '主动找我聊天', mischief: '调皮模式（偶尔叼走鼠标）', lang: '语言', autostart: '开机自动出现', open: '打开布兜兜（登录 / 图鉴 / 游戏）', hide: '先藏起来', show: '叫它出来', quit: '让它回家（退出）', feed: '喂一块饼干', tray: '布兜兜' },
-  en: { change: 'Change Budoudou', regular: 'Regular', secret: 'Secret', locked: ' (unlock on the website)', size: 'Size', small: 'Small', medium: 'Medium', large: 'Large', mute: 'Quiet mode (no talking)',
-    chatty: 'Start chats with me', mischief: 'Mischief mode (may steal your cursor)', lang: 'Language', autostart: 'Open at login', open: 'Open Budoudou (account / collection / games)', hide: 'Hide for now', show: 'Bring it back', quit: 'Send it home (quit)', feed: 'Give a cookie', tray: 'Budoudou' },
-  fr: { change: 'Changer de Budoudou', regular: 'Réguliers', secret: 'Secrets', locked: ' (à débloquer sur le site)', size: 'Taille', small: 'Petit', medium: 'Moyen', large: 'Grand', mute: 'Mode silencieux (ne parle pas)',
-    chatty: 'Venir me parler', mischief: 'Mode farceur (peut voler ta souris)', lang: 'Langue', autostart: 'Ouvrir au démarrage', open: 'Ouvrir Budoudou (compte / collection / jeux)', hide: 'Cacher pour l’instant', show: 'Le faire revenir', quit: 'Le renvoyer à la maison (quitter)', feed: 'Donner un biscuit', tray: 'Budoudou' },
-};
-const tt = (k) => (T[S.lang] || T.fr)[k];
 const dollName = (id) => (LINES[id] && LINES[id].name && LINES[id].name[S.lang]) || id;
+const owns = (id) => S.owned.includes(id);
 
-let win = null, tray = null, hidden = false, client = null;
+let win = null, tray = null, hidden = false, client = null, menuWin = null;
+// 没拥有的布兜兜：只能来「串门」30 秒，然后回家；拥有的才能一直留在桌面上
+let visit = null, gone = false;           // gone = 一只都没有，串门结束后桌面上就空了
+const VISIT_MS = 30000;
+const shown = () => (visit ? visit.id : S.doll);
 
 function workAreaFor(pt) {
   const d = pt ? screen.getDisplayNearestPoint({ x: int(pt.x), y: int(pt.y) }) : screen.getPrimaryDisplay();
@@ -83,39 +80,100 @@ function createWindow() {
 function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
 function petState() {
   const b = win.getBounds();
-  return { doll: S.doll, lang: S.lang, mute: S.mute, chatty: S.chatty, mischief: S.mischief, size: S.size, petH: SIZES[S.size][2], lines: LINES[S.doll] || null,
+  return { doll: shown(), lang: S.lang, visitUntil: visit ? visit.until : 0, mute: S.mute, chatty: S.chatty, mischief: S.mischief, size: S.size, petH: SIZES[S.size][2], lines: LINES[S.doll] || null,
            names: Object.fromEntries(Object.keys(LINES).map((k) => [k, LINES[k].name])), area: workAreaFor({ x: b.x + b.width / 2, y: b.y + b.height / 2 }), win: b,
            canSteal: cursor.supported() };
 }
 
-// ---------- 托盘 / 右键菜单 ----------
-function buildMenu() {
-  const radio = (id) => ({ label: dollName(id), type: 'radio', checked: S.doll === id, click: () => setDoll(id) });
-  return Menu.buildFromTemplate([
-    { label: tt('open'), click: openClient },
-    { type: 'separator' },
-    { label: tt('feed'), click: () => send('pet:feed') },
-    { label: tt('change'), submenu: [
-      { label: tt('regular'), enabled: false }, ...REGULAR.map(radio),
-      { type: 'separator' }, { label: tt('secret'), enabled: false },
-      ...SECRETS.map((id) => (S.unlocked.includes(id) ? radio(id) : { label: '???' + tt('locked'), enabled: false })),
-    ] },
-    { label: tt('size'), submenu: [['s', 'small'], ['m', 'medium'], ['l', 'large']].map(([k, n]) => ({ label: tt(n), type: 'radio', checked: S.size === k, click: () => setSize(k) })) },
-    { label: tt('lang'), submenu: [['zh', '中文'], ['en', 'English'], ['fr', 'Français']].map(([k, n]) => ({ label: n, type: 'radio', checked: S.lang === k, click: () => { S.lang = k; saveSettings(); refresh(); } })) },
-    { label: tt('mute'), type: 'checkbox', checked: S.mute, click: (m) => { S.mute = m.checked; saveSettings(); refresh(); } },
-    { label: tt('chatty'), type: 'checkbox', checked: S.chatty, click: (m) => { S.chatty = m.checked; saveSettings(); refresh(); } },
-    { label: tt('mischief'), type: 'checkbox', checked: S.mischief, click: (m) => { S.mischief = m.checked; saveSettings(); refresh(); } },
-    { label: tt('autostart'), type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
-    { type: 'separator' },
-    { label: hidden ? tt('show') : tt('hide'), click: toggleHidden },
-    { label: tt('quit'), click: () => app.quit() },
-  ]);
+// ---------- 串门 30 秒 ----------
+function startVisit(id) {
+  if (!REGULAR.includes(id) && !owns(id)) return;          // 隐藏款没拆到不能来串门（不剧透）
+  clearVisit();
+  visit = { id, until: Date.now() + VISIT_MS, timers: [] };
+  visit.timers.push(setTimeout(() => send('pet:visitWarn'), VISIT_MS - 10000));
+  visit.timers.push(setTimeout(endVisit, VISIT_MS));
+  if (gone || hidden) { gone = false; hidden = false; if (win) win.showInactive(); }
+  refresh();
+}
+function clearVisit() { if (visit) visit.timers.forEach(clearTimeout); visit = null; }
+function endVisit() {
+  if (!visit) return;
+  const v = visit; v.timers.forEach(clearTimeout);
+  send('pet:leave');                                       // 布兜兜说再见，走出屏幕
+  setTimeout(() => {
+    if (visit !== v) return;
+    visit = null;
+    if (!owns(S.doll) && S.owned.length) { const mine = S.owned.filter((x) => REGULAR.includes(x) || S.unlocked.includes(x)); S.doll = mine[Math.floor(Math.random() * mine.length)] || S.owned[0]; saveSettings(); }
+    if (owns(S.doll)) { send('pet:arrive'); refresh(); }
+    else { gone = true; if (win) win.hide(); refresh(); }   // 一只都没有：桌面上先空着，点托盘可以再叫一只来串门
+  }, 3600);
+}
+function setDoll(id) {
+  if (owns(id)) { clearVisit(); S.doll = id; saveSettings(); if (gone || hidden) { gone = false; hidden = false; if (win) win.showInactive(); } refresh(); }
+  else startVisit(id);
 }
 function refresh() {
-  if (tray) { tray.setContextMenu(buildMenu()); tray.setToolTip(dollName(S.doll)); }
+  if (tray) tray.setToolTip(dollName(shown()));
   send('pet:state', petState());
+  sendMenu();
 }
-function setDoll(id) { S.doll = id; saveSettings(); refresh(); }
+function setLang(k) {
+  if (!['zh', 'en', 'fr'].includes(k) || k === S.lang) return;
+  S.lang = k; saveSettings(); refresh();
+  if (client && !client.isDestroyed()) client.webContents.send('client:lang', k);   // 客户端窗口跟着一起换
+}
+
+// ---------- 右键菜单：自己画的面板（不用系统那种像 Word 的菜单） ----------
+function menuState() {
+  return {
+    lang: S.lang, doll: shown(), home: S.doll, visitUntil: visit ? visit.until : 0, size: S.size, mute: S.mute, chatty: S.chatty, mischief: S.mischief,
+    autostart: app.getLoginItemSettings().openAtLogin, hidden: hidden || gone, haveAny: S.owned.length > 0,
+    dolls: REGULAR.concat(SECRETS).map((id) => ({ id, name: dollName(id), owned: owns(id), secret: SECRETS.includes(id) })),
+  };
+}
+function sendMenu() { if (menuWin && !menuWin.isDestroyed() && menuWin.isVisible()) menuWin.webContents.send('menu:state', menuState()); }
+let menuAt = null;
+function openMenu(pt) {
+  menuAt = pt || screen.getCursorScreenPoint();
+  if (!menuWin || menuWin.isDestroyed()) {
+    menuWin = new BrowserWindow({
+      width: 300, height: 520, show: false, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
+      skipTaskbar: true, alwaysOnTop: true, hasShadow: false, backgroundColor: '#00000000',
+      webPreferences: { preload: path.join(__dirname, 'menu-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    });
+    menuWin.setAlwaysOnTop(true, 'pop-up-menu');
+    menuWin.on('blur', () => { if (menuWin && !menuWin.isDestroyed()) menuWin.hide(); });
+    menuWin.on('closed', () => { menuWin = null; });
+    menuWin.loadURL('app://pet/menu.html');
+    menuWin.webContents.once('did-finish-load', () => menuWin.webContents.send('menu:state', menuState()));
+  } else menuWin.webContents.send('menu:state', menuState());
+}
+function placeMenu(w, h) {
+  if (!menuWin || menuWin.isDestroyed() || !menuAt) return;
+  const wa = workAreaFor(menuAt);
+  w = Math.min(int(w), wa.width); h = Math.min(int(h), wa.height);
+  let x = menuAt.x + 4, y = menuAt.y + 4;
+  if (x + w > wa.x + wa.width) x = menuAt.x - w - 4;
+  if (y + h > wa.y + wa.height) y = wa.y + wa.height - h - 4;
+  x = Math.max(wa.x + 4, x); y = Math.max(wa.y + 4, y);
+  menuWin.setBounds({ x: int(x), y: int(y), width: w, height: h });
+  if (!menuWin.isVisible()) { menuWin.show(); menuWin.focus(); }
+}
+ipcMain.on('menu:size', (e, w, h) => { if (menuWin && e.sender === menuWin.webContents) placeMenu(w, h); });
+ipcMain.on('menu:act', (e, cmd, arg) => {
+  if (!menuWin || e.sender !== menuWin.webContents) return;
+  const close = () => menuWin.hide();
+  if (cmd === 'open') { close(); openClient(); }
+  else if (cmd === 'feed') { close(); send('pet:feed'); }
+  else if (cmd === 'doll') { close(); setDoll(String(arg)); }
+  else if (cmd === 'size' && SIZES[arg]) setSize(arg);
+  else if (cmd === 'lang') setLang(String(arg));
+  else if (cmd === 'mute' || cmd === 'chatty' || cmd === 'mischief') { S[cmd] = !!arg; saveSettings(); refresh(); if (cmd === 'mischief' && arg) cursor.start(); }
+  else if (cmd === 'autostart') { app.setLoginItemSettings({ openAtLogin: !!arg }); sendMenu(); }
+  else if (cmd === 'hide') { close(); if (gone) startVisit(REGULAR[Math.floor(Math.random() * REGULAR.length)]); else toggleHidden(); }
+  else if (cmd === 'quit') app.quit();
+  else if (cmd === 'close') close();
+});
 function setSize(k) {
   S.size = k; saveSettings();
   if (!win) return;
@@ -124,6 +182,7 @@ function setSize(k) {
   refresh();
 }
 function toggleHidden() {
+  if (gone) return;
   hidden = !hidden;
   if (win) { if (hidden) win.hide(); else win.showInactive(); }
   refresh();
@@ -239,7 +298,7 @@ ipcMain.on('pet:move', (_e, x, y) => {
   }
 });
 ipcMain.on('pet:solid', (_e, solid) => { if (win) win.setIgnoreMouseEvents(!solid, { forward: true }); });
-ipcMain.on('pet:menu', () => { if (win) buildMenu().popup({ window: win }); });
+ipcMain.on('pet:menu', () => openMenu());
 ipcMain.handle('pet:area', (_e, x, y) => workAreaFor({ x, y }));
 ipcMain.handle('pet:busy', async () => {   // 现在适不适合打扰：电脑没人 / 全屏游戏、视频 → 不适合
   if (powerMonitor.getSystemIdleTime() > 120) return true;
@@ -276,7 +335,7 @@ function openClient(hash) {
     ...(process.platform === 'win32' && glass ? { backgroundMaterial: 'acrylic' } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'client-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true,
-      additionalArguments: ['--bdd-glass=' + (glass ? 1 : 0), '--bdd-os=' + (mac ? 'mac' : process.platform === 'win32' ? 'win' : 'linux'), '--bdd-version=' + app.getVersion()],
+      additionalArguments: ['--bdd-glass=' + (glass ? 1 : 0), '--bdd-os=' + (mac ? 'mac' : process.platform === 'win32' ? 'win' : 'linux'), '--bdd-version=' + app.getVersion(), '--bdd-lang=' + S.lang],
     },
   });
   client.webContents.setWindowOpenHandler(({ url }) => {
@@ -300,15 +359,20 @@ function openClient(hash) {
 // 网站告诉桌宠：你拥有哪些布兜兜（隐藏款在网站上拆到才解锁）
 ipcMain.on('client:owned', (e, ids) => {
   if (!client || e.sender !== client.webContents || !Array.isArray(ids)) return;
-  const got = SECRETS.filter((id) => ids.includes(id));
-  const fresh = got.filter((id) => !S.unlocked.includes(id));
-  if (!fresh.length) return;
-  S.unlocked = Array.from(new Set(S.unlocked.concat(got))); saveSettings(); refresh();
-  send('pet:unlock', fresh.map((id) => dollName(id)));
+  ids = ids.filter((x) => REGULAR.includes(x) || SECRETS.includes(x));
+  const fresh = SECRETS.filter((id) => ids.includes(id) && !S.unlocked.includes(id));
+  S.owned = Array.from(new Set(S.owned.concat(ids)));
+  S.unlocked = Array.from(new Set(S.unlocked.concat(SECRETS.filter((id) => ids.includes(id)))));
+  if (visit && owns(visit.id)) { S.doll = visit.id; clearVisit(); send('pet:kept'); }   // 正在串门的那只刚好拆到了：留下来
+  if (!owns(S.doll) && !visit && S.owned.length) S.doll = S.owned.filter((x) => REGULAR.includes(x))[0] || S.owned[0];
+  if (gone && S.owned.length) { gone = false; if (win) win.showInactive(); send('pet:arrive'); }
+  saveSettings(); refresh();
+  if (fresh.length) send('pet:unlock', fresh.map((id) => dollName(id)));
 });
-ipcMain.on('client:pet', (e, id) => {   // 在网站上点「让它到桌面上来」
+ipcMain.on('client:setlang', (e, k) => { if (client && e.sender === client.webContents) setLang(String(k)); });
+ipcMain.on('client:pet', (e, id) => {   // 在网站上点「放到桌面上」
   if (!client || e.sender !== client.webContents) return;
-  if (REGULAR.includes(id) || S.unlocked.includes(id)) { setDoll(id); if (hidden) toggleHidden(); send('pet:wave'); }
+  if (REGULAR.includes(id) || owns(id)) { setDoll(id); if (hidden) toggleHidden(); send('pet:wave'); }
 });
 ipcMain.on('client:retry', (e) => { if (client && e.sender === client.webContents) client.loadURL(SITE + '/'); });
 
@@ -324,8 +388,15 @@ app.whenReady().then(() => {
   createWindow();
   const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', process.platform === 'darwin' ? 'tray16.png' : 'tray.png'));
   tray = new Tray(icon);
-  tray.on('click', () => { if (hidden) toggleHidden(); else send('pet:wave'); });
-  tray.on('double-click', () => openClient());
+  const trayMenu = () => openMenu(screen.getCursorScreenPoint());
+  if (process.platform === 'darwin') tray.on('click', trayMenu);   // Mac 菜单栏：点一下就出菜单
+  else {
+    tray.on('click', () => { if (gone) startVisit(REGULAR[Math.floor(Math.random() * REGULAR.length)]); else if (hidden) toggleHidden(); else send('pet:wave'); });
+    tray.on('double-click', () => openClient());
+  }
+  tray.on('right-click', trayMenu);
+  // 开机：桌面上那只要是没拥有的，就只是来串门 30 秒
+  if (!owns(S.doll)) { if (S.owned.length) { S.doll = S.owned.filter((x) => REGULAR.includes(x))[0] || S.owned[0]; saveSettings(); } else setTimeout(() => startVisit(S.doll), 1200); }
   refresh();
   if (S.mischief) setTimeout(() => cursor.start(), 4000);
   screen.on('display-metrics-changed', () => send('pet:state', petState()));
@@ -340,6 +411,6 @@ app.whenReady().then(() => {
   setInterval(() => { if (win && !hidden) { const c = screen.getCursorScreenPoint(); send('pet:cursor', c); } }, 120);
   if (!S.clientSeen) setTimeout(() => openClient(), 2500);   // 第一次打开：顺便打开客户端，告诉用户可以登录
 });
-app.on('second-instance', () => { if (hidden) toggleHidden(); else send('pet:wave'); openClient(); });
+app.on('second-instance', () => { if (gone) startVisit(REGULAR[Math.floor(Math.random() * REGULAR.length)]); else if (hidden) toggleHidden(); else send('pet:wave'); openClient(); });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => cursor.stop());

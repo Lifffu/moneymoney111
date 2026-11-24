@@ -1,0 +1,55 @@
+/* 右键菜单面板（桌宠右键 / 托盘右键） */
+(function () {
+  'use strict';
+  var M = window.menu, panel = document.getElementById('panel'), st = null, tick = 0;
+  var TX = {
+    zh: { open: '打开布兜兜', openS: '登录 · 图鉴 · 游戏', feed: '喂饼干', hide: '藏起来', show: '叫它出来', call: '叫一只来', change: '换一只', tipTry: '没有的布兜兜只能来串门 30 秒，拆到就能一直留下', tipLock: '隐藏款在网站拆到后解锁',
+          size: '大小', s: '小', m: '中', l: '大', lang: '语言', mute: '安静一点', muteS: '不说话', chatty: '主动找我聊天', chattyS: '隔一阵子问你个小问题', mischief: '调皮模式', mischiefS: '偶尔叼走鼠标（全屏时不会）',
+          autostart: '开机自动出现', quit: '让它回家（退出）', visit: '在串门 · 还剩 {n} 秒', home: '住在你的桌面上', none: '桌面上还没有布兜兜', sleeping: '' },
+    en: { open: 'Open Budoudou', openS: 'Account · collection · games', feed: 'Cookie', hide: 'Hide', show: 'Bring back', call: 'Call one', change: 'Change Budoudou', tipTry: 'Ones you don’t own can only visit for 30 seconds. Get them in a box and they stay', tipLock: 'Secrets unlock once you find them',
+          size: 'Size', s: 'S', m: 'M', l: 'L', lang: 'Language', mute: 'Quiet mode', muteS: 'No talking', chatty: 'Come chat with me', chattyS: 'Asks you a little question now and then', mischief: 'Mischief mode', mischiefS: 'May steal your cursor (never in fullscreen)',
+          autostart: 'Open at login', quit: 'Send it home (quit)', visit: 'Visiting · {n}s left', home: 'Lives on your desktop', none: 'No Budoudou on your desktop yet' },
+    fr: { open: 'Ouvrir Budoudou', openS: 'Compte · collection · jeux', feed: 'Biscuit', hide: 'Cacher', show: 'Faire revenir', call: 'En appeler un', change: 'Changer de Budoudou', tipTry: 'Ceux que tu n’as pas ne restent que 30 secondes. Trouve-les dans une boîte et ils restent', tipLock: 'Les secrets se débloquent quand tu les trouves',
+          size: 'Taille', s: 'P', m: 'M', l: 'G', lang: 'Langue', mute: 'Mode silencieux', muteS: 'Ne parle pas', chatty: 'Viens me parler', chattyS: 'Te pose une petite question de temps en temps', mischief: 'Mode farceur', mischiefS: 'Peut voler ta souris (jamais en plein écran)',
+          autostart: 'Ouvrir au démarrage', quit: 'Le renvoyer à la maison (quitter)', visit: 'En visite · encore {n} s', home: 'Vit sur ton bureau', none: 'Pas encore de Budoudou sur ton bureau' }
+  };
+  function t(k) { return (TX[st.lang] || TX.fr)[k] || TX.fr[k] || ''; }
+  function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function img(id) { return 'assets/dolls/' + id + '.webp'; }
+  function status() {
+    if (st.hidden && !st.visitUntil) return '<small>' + esc(st.haveAny ? t('hide') : t('none')) + '</small>';
+    if (st.visitUntil) return '<small class="visit" id="vs">' + esc(t('visit').replace('{n}', Math.max(0, Math.ceil((st.visitUntil - Date.now()) / 1000)))) + '</small>';
+    return '<small>' + esc(t('home')) + '</small>';
+  }
+  function sw(k, on) { return '<div class="sw' + (on ? ' on' : '') + '" data-sw="' + k + '"><span>' + esc(t(k)) + '<small>' + esc(t(k + 'S')) + '</small></span><i class="t"></i></div>'; }
+  function render() {
+    var cur = null; st.dolls.forEach(function (d) { if (d.id === st.doll) cur = d; });
+    var h = '<div class="head"><span class="ava">' + (cur && !(st.hidden && !st.visitUntil) ? '<img src="' + img(cur.id) + '" alt="">' : '🌙') + '</span><div class="who"><b>' + esc(cur && !(st.hidden && !st.visitUntil) ? cur.name : 'Budoudou') + '</b>' + status() + '</div></div>';
+    h += '<div class="acts"><button class="main" data-a="open"><span class="i">🏠</span>' + esc(t('open')) + '</button>' +
+         '<button data-a="feed"' + (st.hidden ? ' disabled style="opacity:.45"' : '') + '><span class="i">🍪</span>' + esc(t('feed')) + '</button>' +
+         '<button data-a="hide"><span class="i">' + (st.hidden ? '👋' : '🙈') + '</span>' + esc(st.hidden ? (st.haveAny ? t('show') : t('call')) : t('hide')) + '</button></div>';
+    h += '<div class="sec"><div class="lab">' + esc(t('change')) + '</div><div class="grid">' + st.dolls.map(function (d) {
+      var cls = 'd' + (d.id === st.doll && !st.hidden ? ' cur' : '') + (d.secret && !d.owned ? ' lock' : !d.owned ? ' try' : '');
+      return '<button class="' + cls + '" data-doll="' + d.id + '" title="' + esc(d.secret && !d.owned ? '???' : d.name) + '"><img src="' + img(d.id) + '" alt=""></button>';
+    }).join('') + '</div><p class="tip">' + esc(t('tipTry')) + ' · ' + esc(t('tipLock')) + '</p></div>';
+    h += '<div class="sec two"><div><div class="lab">' + esc(t('size')) + '</div><div class="seg">' + ['s', 'm', 'l'].map(function (k) { return '<button data-size="' + k + '" class="' + (st.size === k ? 'on' : '') + '">' + esc(t(k)) + '</button>'; }).join('') + '</div></div>' +
+         '<div><div class="lab">' + esc(t('lang')) + '</div><div class="seg">' + [['zh', '中文'], ['en', 'EN'], ['fr', 'FR']].map(function (p) { return '<button data-lang="' + p[0] + '" class="' + (st.lang === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div></div></div>';
+    h += '<div class="sec">' + sw('chatty', st.chatty) + sw('mischief', st.mischief) + sw('mute', st.mute) + '<div class="sw' + (st.autostart ? ' on' : '') + '" data-sw="autostart"><span>' + esc(t('autostart')) + '</span><i class="t"></i></div></div>';
+    h += '<div class="foot"><span></span><button class="quit" data-a="quit">' + esc(t('quit')) + '</button></div>';
+    panel.innerHTML = h;
+    requestAnimationFrame(function () { M.size(Math.ceil(document.body.scrollWidth), Math.ceil(document.body.scrollHeight)); });
+  }
+  M.on(function (s) { var first = !st; st = s; render(); if (first) { panel.style.animation = 'none'; void panel.offsetWidth; panel.style.animation = ''; } });
+  document.addEventListener('click', function (e) {
+    if (!st) return;
+    var b;
+    if ((b = e.target.closest('[data-a]'))) { if (!b.disabled) M.act(b.getAttribute('data-a')); return; }
+    if ((b = e.target.closest('[data-doll]'))) { if (!b.classList.contains('lock')) M.act('doll', b.getAttribute('data-doll')); return; }
+    if ((b = e.target.closest('[data-size]'))) { M.act('size', b.getAttribute('data-size')); return; }
+    if ((b = e.target.closest('[data-lang]'))) { M.act('lang', b.getAttribute('data-lang')); return; }
+    if ((b = e.target.closest('[data-sw]'))) { var k = b.getAttribute('data-sw'); b.classList.toggle('on'); M.act(k, b.classList.contains('on')); return; }
+    if (!e.target.closest('.panel')) M.act('close');
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') M.act('close'); });
+  setInterval(function () { var v = document.getElementById('vs'); if (v && st && st.visitUntil) v.textContent = t('visit').replace('{n}', Math.max(0, Math.ceil((st.visitUntil - Date.now()) / 1000))); }, 500);
+})();
