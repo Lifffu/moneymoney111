@@ -70,9 +70,9 @@ window.SHOP_CONFIG = {
   // 空着 '' 的显示「即将上线」。上新版本时改文件名和 version
   downloads: {
     version: '1.1.0',
-    win: 'https://download.budoudou.ca/Budoudou-Pet-Setup-1.1.0.exe', winSize: 110,
-    macArm: 'https://download.budoudou.ca/Budoudou-Pet-mac-apple-silicon-1.1.0.zip', macArmSize: 122,
-    macIntel: 'https://download.budoudou.ca/Budoudou-Pet-mac-intel-1.1.0.zip', macIntelSize: 126,
+    win: 'https://download.budoudou.ca/Budoudou-Pet-Setup-1.1.0.exe?v=1.1.0', winSize: 110,
+    macArm: 'https://download.budoudou.ca/Budoudou-Pet-mac-apple-silicon-1.1.0.zip?v=1.1.0', macArmSize: 122,
+    macIntel: 'https://download.budoudou.ca/Budoudou-Pet-mac-intel-1.1.0.zip?v=1.1.0', macIntelSize: 126,
     ios: '',       // 上架 App Store 以后填 App Store 链接
     android: ''    // 上架 Google Play 以后填 Google Play 链接
   },

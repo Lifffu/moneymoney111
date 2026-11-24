@@ -1642,37 +1642,80 @@ html.calm #theme-fx { display: none; }
 .dl-two button.dl-btn { background: var(--blue-soft); box-shadow: 0 4px 0 rgba(31, 42, 72, .12); }
 
 /* ============================================================
- *  桌面客户端（布兜兜 App，Windows / Mac）：磨砂玻璃外壳
- *  html.bdd-app 只在桌面版里出现；bdd-glass = 系统支持窗口透明磨砂（Win11 / Mac）
+ *  桌面客户端（布兜兜 App，Windows / Mac）：液态玻璃
+ *  html.bdd-app 只在桌面版里出现；bdd-glass = 系统支持窗口透明（Win11 / Mac）
+ *  液态玻璃 = 很透 + 背后的东西被「透镜」轻微扭曲 + 边缘有一圈高光 + 浮起来的圆角胶囊
+ *  扭曲用的 SVG 滤镜 #bdd-liquid 由 app.js 放进页面
  * ============================================================ */
-html.bdd-app { --glass: rgba(255, 255, 255, .56); --glass-strong: rgba(255, 255, 255, .72); --glass-line: rgba(255, 255, 255, .75); --glass-shadow: 0 14px 44px -20px rgba(60, 40, 120, .38), inset 0 1px 0 rgba(255, 255, 255, .85); scroll-behavior: smooth; }
-html.bdd-app.bdd-glass, html.bdd-app.bdd-glass body { background: transparent !important; }
-html.bdd-app.bdd-glass body { background: linear-gradient(160deg, rgba(255, 244, 250, .52), rgba(234, 238, 255, .42)) fixed !important; }
-html.bdd-app:not(.bdd-glass) body { background: linear-gradient(160deg, #fff5fa, #eef0ff) fixed !important; }
-/* 标题栏：顶部导航本身就是可以拖动窗口的地方 */
-html.bdd-app .topbar { -webkit-app-region: drag; background: var(--glass); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 1px 0 var(--glass-line), 0 12px 30px -22px rgba(60, 40, 120, .4); }
-html.bdd-app .topbar button, html.bdd-app .topbar a, html.bdd-app .topbar input, html.bdd-app .topbar .lang-bar { -webkit-app-region: no-drag; }
-html.bdd-app.bdd-win .topbar { padding-right: 148px; }
-html.bdd-app.bdd-mac .topbar { padding-left: 84px; }
-html.bdd-app .topbar.menu-open .topnav { background: var(--glass-strong); backdrop-filter: blur(26px) saturate(1.5); }
-/* 卡片、弹窗、面板：半透明 + 模糊背后的东西 */
-html.bdd-app .card, html.bdd-app .modal-box, html.bdd-app .pf-sec, html.bdd-app .hga, html.bdd-app .dl-card, html.bdd-app .g-item, html.bdd-app .gm-card {
-  background: var(--glass-strong); border-color: var(--glass-line); box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(20px) saturate(1.45); -webkit-backdrop-filter: blur(20px) saturate(1.45);
+html.bdd-app {
+  --lg-fill: rgba(255, 255, 255, .22);
+  --lg-fill-strong: rgba(255, 255, 255, .42);
+  --lg-rim: linear-gradient(135deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .18) 38%, rgba(255, 255, 255, .08) 62%, rgba(255, 255, 255, .7));
+  --lg-shadow: 0 18px 50px -22px rgba(40, 30, 110, .45), 0 2px 6px rgba(40, 30, 110, .06), inset 0 1px 1px rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(255, 255, 255, .25), inset 0 0 22px rgba(255, 255, 255, .22);
+  --lg-blur: blur(16px) saturate(1.9) brightness(1.06);
+  scroll-behavior: smooth;
 }
-html.bdd-app .modal-mask { background: rgba(40, 30, 80, .26); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); }
-html.bdd-app #toast { background: rgba(31, 42, 72, .78); backdrop-filter: blur(14px); }
-/* 动画：换页轻轻浮上来、弹窗弹出来、按钮悬停微微抬起 */
-html.bdd-app .page.active { animation: bddPageIn .46s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes bddPageIn { from { opacity: 0; transform: translateY(16px) scale(.993); filter: blur(5px); } }
-html.bdd-app .modal:not([hidden]) .modal-box { animation: bddPop .38s cubic-bezier(.2, 1.25, .4, 1) both; }
-html.bdd-app .modal:not([hidden]) .modal-mask { animation: bddFade .3s ease both; }
-@keyframes bddPop { from { opacity: 0; transform: translateY(18px) scale(.95); } }
-@keyframes bddFade { from { opacity: 0; } }
-html.bdd-app .btn, html.bdd-app .act, html.bdd-app .nav-link, html.bdd-app .card, html.bdd-app .g-item { transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, background-color .22s; }
-html.bdd-app .btn:hover, html.bdd-app .act:hover { transform: translateY(-2px); }
+/* 背景：窗口透明时能看到桌面；再铺几团很淡的彩色光，让玻璃有东西可以折射 */
+html.bdd-app, html.bdd-app body { background: transparent !important; }
+html.bdd-app body {
+  background:
+    radial-gradient(42vw 42vw at 8% 12%, rgba(255, 150, 190, .30), transparent 70%),
+    radial-gradient(38vw 38vw at 92% 22%, rgba(130, 190, 255, .30), transparent 70%),
+    radial-gradient(46vw 46vw at 70% 96%, rgba(255, 216, 77, .24), transparent 70%),
+    radial-gradient(40vw 40vw at 18% 88%, rgba(160, 230, 200, .22), transparent 70%),
+    rgba(250, 248, 255, .35) !important;
+  background-attachment: fixed !important;
+}
+html.bdd-app:not(.bdd-glass) body { background-color: #f5f2ff !important; }
+/* 窗口最上面一条用来拖动窗口（导航栏浮起来以后，上面还留一条缝） */
+.bdd-drag { position: fixed; left: 0; right: 0; top: 0; height: 12px; z-index: 60; -webkit-app-region: drag; }
+
+/* 液态玻璃的通用做法：半透明填充 + 背景模糊扭曲 + 渐变描边（高光）+ 内发光 */
+html.bdd-app .topbar, html.bdd-app .card, html.bdd-app .modal-box, html.bdd-app .pf-sec, html.bdd-app .hga, html.bdd-app .dl-card, html.bdd-app .g-item, html.bdd-app .gm-card, html.bdd-app #toast {
+  border: 1px solid transparent !important;
+  background: linear-gradient(var(--lg-fill), var(--lg-fill)) padding-box, var(--lg-rim) border-box !important;
+  backdrop-filter: var(--lg-blur); -webkit-backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-shadow) !important;
+}
+html.bdd-app .card, html.bdd-app .modal-box, html.bdd-app .pf-sec, html.bdd-app .dl-card { background: linear-gradient(var(--lg-fill-strong), var(--lg-fill-strong)) padding-box, var(--lg-rim) border-box !important; }
+/* 导航栏：浮起来的胶囊，背后的内容经过时会被「透镜」弯一下 */
+html.bdd-app .topbar {
+  top: 10px; left: 12px; right: 12px; height: 58px; border-radius: 22px;
+  -webkit-app-region: drag;
+  backdrop-filter: url(#bdd-liquid) blur(10px) saturate(2) brightness(1.08); -webkit-backdrop-filter: blur(14px) saturate(2) brightness(1.08);
+}
+html.bdd-app .topbar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 48%), radial-gradient(120% 90% at 12% -20%, rgba(255, 255, 255, .55), transparent 55%); mix-blend-mode: soft-light; }
+html.bdd-app .topbar button, html.bdd-app .topbar a, html.bdd-app .topbar input, html.bdd-app .topbar .lang-bar { -webkit-app-region: no-drag; }
+html.bdd-app.bdd-win .topbar { padding-right: 150px; }
+html.bdd-app.bdd-mac .topbar { padding-left: 84px; }
+html.bdd-app .page { padding-top: 88px; }
+/* 导航里的按钮：选中的那个是一颗小玻璃珠 */
+html.bdd-app .nav-link { border-radius: 999px; transition: background-color .25s, box-shadow .25s, transform .25s cubic-bezier(.2, .8, .2, 1); }
+html.bdd-app .nav-link:hover { background: rgba(255, 255, 255, .35); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .9), 0 4px 14px -6px rgba(40, 30, 110, .35); }
+html.bdd-app .nav-link.active { background: rgba(255, 255, 255, .55) !important; box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px rgba(255, 255, 255, .4), 0 6px 16px -8px rgba(40, 30, 110, .45); }
+html.bdd-app .lang-bar { background: rgba(255, 255, 255, .28); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .8); }
+html.bdd-app .topbar.menu-open .topnav { background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .5)) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; backdrop-filter: var(--lg-blur); border-radius: 22px; }
+/* 弹窗：后面压暗一点点、模糊；弹窗本身是厚一点的玻璃 */
+html.bdd-app .modal-mask { background: rgba(30, 24, 70, .18); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+html.bdd-app .modal-box { backdrop-filter: url(#bdd-liquid) blur(22px) saturate(1.9) brightness(1.06); border-radius: 30px; }
+html.bdd-app #toast { color: var(--ink); }
+/* 按钮：按下去像果冻一样软一下，表面有一道高光 */
+html.bdd-app .btn { position: relative; overflow: hidden; }
+html.bdd-app .btn::after { content: ''; position: absolute; left: 8%; right: 8%; top: 2px; height: 42%; border-radius: 999px; background: linear-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); pointer-events: none; }
+html.bdd-app .btn, html.bdd-app .act, html.bdd-app .card, html.bdd-app .g-item, html.bdd-app .dl-card { transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), box-shadow .3s, background-color .25s; }
+html.bdd-app .btn:hover, html.bdd-app .act:hover { transform: translateY(-2px) scale(1.015); }
+html.bdd-app .btn:active, html.bdd-app .act:active { transform: scale(.96); transition-duration: .12s; }
 html.bdd-app .g-item:hover, html.bdd-app .dl-card:hover { transform: translateY(-3px); }
-html.bdd-app .nav-link:hover { background: rgba(255, 255, 255, .55); }
+/* 动画：换页从下面浮上来、弹窗像水滴一样弹开 */
+html.bdd-app .page.active { animation: bddPageIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes bddPageIn { from { opacity: 0; transform: translateY(18px) scale(.992); filter: blur(6px); } }
+html.bdd-app .modal:not([hidden]) .modal-box { animation: bddDrop .5s cubic-bezier(.2, 1.35, .4, 1) both; }
+html.bdd-app .modal:not([hidden]) .modal-mask { animation: bddFade .3s ease both; }
+@keyframes bddDrop { 0% { opacity: 0; transform: translateY(14px) scale(.9, .86); border-radius: 48px; } 60% { opacity: 1; transform: scale(1.02, 1.03); } }
+@keyframes bddFade { from { opacity: 0; } }
+/* 电脑版不需要「下载」 */
+html.bdd-app [data-nav="download"], html.bdd-app .ft-dl, html.native [data-nav="download"], html.native .ft-dl { display: none !important; }
 /* 滚动条也做细一点 */
 html.bdd-app ::-webkit-scrollbar { width: 10px; height: 10px; }
 html.bdd-app ::-webkit-scrollbar-thumb { background: rgba(60, 40, 120, .22); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }

@@ -20,6 +20,13 @@
   if (DESK) {
     var hc = document.documentElement.classList;
     hc.add('bdd-app', 'bdd-' + (DESK.os || 'win')); if (DESK.glass) hc.add('bdd-glass');
+    // 液态玻璃：导航栏、弹窗背后的东西经过「透镜」轻微弯曲（theme.css 里 backdrop-filter: url(#bdd-liquid)）
+    var lq = document.createElement('div');
+    lq.innerHTML = '<div class="bdd-drag"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bdd-liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="2" seed="11" result="n"/><feGaussianBlur in="n" stdDeviation="2.5" result="nb"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="nb" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
+    while (lq.firstChild) document.body.appendChild(lq.firstChild);
+    if (location.hash === '#download') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } }
   }
   var PENDING_KEY = 'budoudou_pending_code';
   // 所有可收集的小崽（常规 + 隐藏）
