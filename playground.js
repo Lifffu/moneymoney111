@@ -223,7 +223,12 @@
     a.cv = el.querySelector('.pa-cv'); a.src = el.querySelector('.pa-src'); a.ctx = a.cv.getContext('2d');
     // 软体：上半身的「惯性偏移」（弹簧），转身动画，呼吸
     a.lean = 0; a.leanV = 0; a.fs = a.face; a.pX = null; a.pvx = 0; a.dustT = 0; a.breath = rand(0, 6); a.yaw3 = a.face * .38;
-    if (window.Play3D) window.Play3D.prepare(id, a.src);          // 3D 模型（后台生成，好了就自动换上）
+    // 卡通版（有手有脚）：乐园里用它代替照片
+    if (window.BDD_TOON && window.BDD_TOON.has(id)) {
+      var tw = document.createElement('div'); tw.className = 'pa-toon'; tw.innerHTML = window.BDD_TOON.svg(id);
+      a.body.appendChild(tw); a.toonWrap = tw; a.toon = tw.firstChild; el.classList.add('toon');
+      a.blinkT = rand(1, 4);
+    } else if (window.Play3D) window.Play3D.prepare(id, a.src);          // 3D 模型（后台生成，好了就自动换上）
     if (sec) { a.spot = document.createElement('div'); a.spot.className = 'pg-spot sec-' + sec.tier; a.spot.innerHTML = '<i class="beam"></i><i class="pool"></i>'; actorsEl.appendChild(a.spot); }
     bindActor(a);
     return a;
@@ -231,6 +236,7 @@
   // 睡觉时间：每只按自己的作息（pet-traits.js）；夜猫子（脾气里的，或者这一只的小怪癖）不睡
   function bedtime(a) {
     if (a.quirk === 'nightowl') return false;
+    if (/[?&]day=1/.test(location.search)) return false;
     if (window.BDD_TRAITS) return /[?&]night=1/.test(location.search) ? !window.BDD_TRAITS.nightOwl(a.id) : window.BDD_TRAITS.asleep(a.id);
     return night;
   }
@@ -391,7 +397,7 @@
     // 身子的倾斜：飞的时候朝前歪，趴倒的时候躺平，其余时间慢慢回正
     if (a.flopT > 0) { a.flopT -= dt; if (a.flopT <= 0) { a.angT = 0; a.sqV -= 3; } }
     if (a.mode === 'fly') a.angT = clamp(a.vx * 34, -32, 32) * a.face * a.face;
-    else if (a.mode === 'sleep' && onGround(a) && !a.nap) a.angT = 72 * (a.sleepSide || (a.sleepSide = Math.random() < .5 ? -1 : 1));
+    else if (a.mode === 'sleep' && onGround(a) && !a.nap && !a.toon) a.angT = 72 * (a.sleepSide || (a.sleepSide = Math.random() < .5 ? -1 : 1));
     else if (a.flopT <= 0) { a.angT = 0; a.sleepSide = 0; }
     if (a.mode !== 'held') { a.angV += (-70 * (a.ang - a.angT) - 10 * a.angV) * dt; a.ang += a.angV * dt; }
     // 软软的上半身：目标偏移 + 弹簧（会晃、会过冲，像真的毛绒）
@@ -552,7 +558,7 @@
     // 走路踩地：小灰尘
     if (moving && (a.dustT -= .016) <= 0 && Math.abs(Math.sin(a.phase)) < .25 && a.move !== 'float') { a.dustT = .28; dust(a, 1, false); }
     // 转身：最窄只收到一半宽，过了中间直接换边（快速一扭，不会变成一条竖线）
-    var is3d = !!(window.Play3D && window.Play3D.ready(a.id));
+    var is3d = !a.toon && !!(window.Play3D && window.Play3D.ready(a.id));
     if (is3d !== !!a._is3d) { a._is3d = is3d; a.el.classList.toggle('is3d', is3d); }
     var fsx = is3d ? 1 : Math.abs(a.fs) < .5 ? (a.face < 0 ? -.5 : .5) : a.fs;
     if (is3d) {
@@ -565,7 +571,7 @@
     }
     if (Math.abs(a.fs) < .5 && !a._turning) { a._turning = true; a.sqV += 2.5; } else if (Math.abs(a.fs) >= .5) a._turning = false;
     a.body.style.transform = 'translateY(' + (-(a.z * s + bob)).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + fsx.toFixed(3) + ',1)';
-    drawBody(a, sz, sq, sqx, sqy, held, now);
+    if (a.toon) drawToon(a, sq, sqx, sqy, held, moving, now); else drawBody(a, sz, sq, sqx, sqy, held, now);
     var f = held || sel === a ? '' : dof(a.d);
     if (a._f !== f) { a._f = f; a.body.style.filter = f; }
     var gap = Math.max(0, a.z - surf), sh = clamp(1 - gap / 300, .3, 1);
@@ -587,6 +593,32 @@
       a.spot.style.opacity = a.mode === 'intro' ? '0' : held ? '.5' : '1';
     }
     if (a.bubbleT > 0) placeBubble(a);
+  }
+
+  /* ---------- 卡通版：摆手、迈腿、眨眼、表情 ---------- */
+  function drawToon(a, sq, sqx, sqy, held, moving, now) {
+    var t = now / 1000, ph = a.phase, sw = Math.sin(ph), al = 12, ar = -12, ll = 0, lr = 0, hd = clamp(a.lean * 40, -12, 12), hb = 0, tl = Math.sin(t * 2 + a.breath) * 6, eye = '';
+    var br = a.mode === 'sleep' ? .025 * Math.sin(now / 1400 + a.breath) : .012 * Math.sin(now / 950 + a.breath);
+    if (moving) { var amp = a.mode === 'walk' ? 1 : 1.4; ll = sw * 24 * amp; lr = -sw * 24 * amp; al = 14 - sw * 30 * amp; ar = -14 - sw * 30 * amp; hb = -Math.abs(sw) * 1.5; tl = sw * 14; }
+    else if (held) { al = 150 + Math.sin(t * 9) * 10; ar = -150 - Math.sin(t * 9) * 10; ll = Math.sin(t * 5) * 18 + a.ang * .3; lr = -Math.sin(t * 5) * 18 + a.ang * .3; eye = a.dizzy > 0 ? 'e-dizzy' : ''; }
+    else if (a.mode === 'fly') { al = 120; ar = -120; ll = 18; lr = -18; }
+    else if (a.mode === 'sleep') { al = 4; ar = -4; ll = 6; lr = -6; hd = 10 * (a.sleepSide || 1); eye = 'e-closed'; tl = 0; }
+    else if (a.mode === 'pet') { al = 30 + Math.sin(t * 6) * 8; ar = -30 - Math.sin(t * 6) * 8; eye = 'e-happy'; hd = Math.sin(t * 4) * 6; }
+    else if (a.mode === 'giggle') { al = 140 + Math.sin(t * 16) * 18; ar = -140 - Math.sin(t * 16) * 18; eye = 'e-happy'; }
+    else if (a.mode === 'eat') { ar = 150 + Math.sin(t * 14) * 8; al = 20; eye = 'e-happy'; }
+    else if (a.mode === 'talk') { ar = -40 - Math.abs(Math.sin(t * 5)) * 50; al = 16; }
+    else if (a.mode === 'react') { al = 70; ar = -70; eye = 'e-happy'; }
+    else if (a.mode === 'hurt' || a.flopT > 0) { al = 50; ar = -50; eye = 'e-closed'; }
+    else if (a.act === 'stretch') { var k = Math.sin(Math.PI * clamp(1 - a.actT / 1.3, 0, 1)); al = 12 + 150 * k; ar = -12 - 150 * k; }
+    else if (a.act === 'wiggle') { al = 40 + Math.sin(t * 20) * 25; ar = -40 + Math.sin(t * 20) * 25; }
+    else { al = 12 + Math.sin(t * 1.6 + a.breath) * 4; ar = -12 - Math.sin(t * 1.6 + a.breath) * 4; }
+    if (a.dizzy > 0 && !held) { eye = 'e-dizzy'; hd = Math.sin(now / 160) * 14; }
+    if (a.grudge && !eye) { hd = -8; al = 40; ar = -40; }
+    // 眨眼
+    if (!eye && (a.blinkT -= .016) <= 0) { if (a.blinkT < -.12) a.blinkT = rand(2, 5); else eye = 'e-closed'; }
+    if (a._eye !== eye) { if (a._eye) a.toon.classList.remove(a._eye); if (eye) a.toon.classList.add(eye); a._eye = eye; }
+    a.toon.setAttribute('style', '--al:' + al.toFixed(1) + 'deg;--ar:' + ar.toFixed(1) + 'deg;--ll:' + ll.toFixed(1) + 'deg;--lr:' + lr.toFixed(1) + 'deg;--hd:' + hd.toFixed(1) + 'deg;--hb:' + hb.toFixed(1) + 'px;--tl:' + tl.toFixed(1) + 'deg');
+    a.toonWrap.style.transform = 'scale(' + (sqx * (1 + br * .6)).toFixed(3) + ',' + (sqy * (1 + br)).toFixed(3) + ')';
   }
 
   /* ---------- 软体身体：把照片切成横条，每一条按弹簧偏移、按压扁鼓起来 ---------- */

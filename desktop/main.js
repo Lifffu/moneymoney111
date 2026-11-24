@@ -2,7 +2,7 @@
 //   1. 桌宠：一只透明的布兜兜站在任务栏上，走来走去、说话、睡觉、主动找你聊天、偶尔调皮叼走鼠标
 //   2. 客户端窗口：磨砂玻璃外壳里打开 budoudou.ca，网站所有功能都能用（登录、图鉴、游戏、商店……）
 // 桌宠只在本机运行，不收集任何信息；客户端窗口就是网站本身（隐私政策同网站）
-const { app, BrowserWindow, Tray, ipcMain, screen, shell, nativeImage, powerMonitor, protocol, net } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage, powerMonitor, protocol, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -21,6 +21,11 @@ const SITE_HOSTS = ['budoudou.ca', 'www.budoudou.ca', new URL(SITE).hostname];
 const INSIDE_HOSTS = ['checkout.stripe.com', 'billing.stripe.com'];             // 结账页留在客户端里打开，付完能回来
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+
+// 出错时写到用户目录的 budoudou.log 里（方便排查），不再弹那种吓人的错误框
+function log(msg) { try { fs.appendFileSync(path.join(app.getPath('userData'), 'budoudou.log'), new Date().toISOString() + ' ' + msg + '\n'); } catch { /* ignore */ } }
+process.on('uncaughtException', (e) => log('uncaught ' + (e && e.stack || e)));
+process.on('unhandledRejection', (e) => log('rejection ' + (e && e.stack || e)));
 
 // 注意：Math.round(-0.3) 是 -0，Electron 不认 -0 当整数会直接报错，所以统一用 int()
 const int = (v) => (Number.isFinite(+v) ? Math.round(+v) | 0 : 0);
@@ -132,9 +137,16 @@ function menuState() {
   };
 }
 function sendMenu() { if (menuWin && !menuWin.isDestroyed() && menuWin.isVisible()) menuWin.webContents.send('menu:state', menuState()); }
-let menuAt = null;
+let menuAt = null, menuShownAt = 0, menuWait = null;
 function openMenu(pt) {
   menuAt = pt || screen.getCursorScreenPoint();
+  // 万一面板没出来（显卡 / 系统原因），1.5 秒后弹一个系统菜单兜底，保证右键永远有反应
+  clearTimeout(menuWait);
+  menuWait = setTimeout(() => { if (!menuWin || menuWin.isDestroyed() || !menuWin.isVisible()) { log('menu fallback'); fallbackMenu(); } }, 1500);
+  ensureMenu();
+  menuWin.webContents.send('menu:state', menuState());
+}
+function ensureMenu() {
   if (!menuWin || menuWin.isDestroyed()) {
     menuWin = new BrowserWindow({
       width: 300, height: 520, show: false, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
@@ -142,11 +154,23 @@ function openMenu(pt) {
       webPreferences: { preload: path.join(__dirname, 'menu-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
     menuWin.setAlwaysOnTop(true, 'pop-up-menu');
-    menuWin.on('blur', () => { if (menuWin && !menuWin.isDestroyed()) menuWin.hide(); });
+    // 刚弹出来的一瞬间系统可能把焦点还给桌宠：0.4 秒内的失焦不算
+    menuWin.on('blur', () => { if (menuWin && !menuWin.isDestroyed() && Date.now() - menuShownAt > 400) menuWin.hide(); });
     menuWin.on('closed', () => { menuWin = null; });
+    menuWin.webContents.on('render-process-gone', (_e, d) => { log('menu gone ' + JSON.stringify(d)); menuWin = null; });
     menuWin.loadURL('app://pet/menu.html');
-    menuWin.webContents.once('did-finish-load', () => menuWin.webContents.send('menu:state', menuState()));
-  } else menuWin.webContents.send('menu:state', menuState());
+    menuWin.webContents.on('did-finish-load', () => { if (menuAt) menuWin.webContents.send('menu:state', menuState()); });
+  }
+}
+function fallbackMenu() {
+  const radio = (id) => ({ label: dollName(id) + (owns(id) ? '' : ' · 30s'), type: 'radio', checked: shown() === id, click: () => setDoll(id) });
+  const L = { zh: ['打开布兜兜', '喂一块饼干', '换一只', '语言', '先藏起来', '叫它出来', '让它回家（退出）'], en: ['Open Budoudou', 'Give a cookie', 'Change Budoudou', 'Language', 'Hide', 'Bring back', 'Quit'], fr: ['Ouvrir Budoudou', 'Donner un biscuit', 'Changer de Budoudou', 'Langue', 'Cacher', 'Faire revenir', 'Quitter'] }[S.lang] || [];
+  Menu.buildFromTemplate([
+    { label: L[0], click: openClient }, { label: L[1], click: () => send('pet:feed') },
+    { label: L[2], submenu: REGULAR.map(radio).concat(SECRETS.filter(owns).map(radio)) },
+    { label: L[3], submenu: [['zh', '中文'], ['en', 'English'], ['fr', 'Français']].map(([k, n]) => ({ label: n, type: 'radio', checked: S.lang === k, click: () => setLang(k) })) },
+    { type: 'separator' }, { label: hidden || gone ? L[5] : L[4], click: () => { if (gone) startVisit(REGULAR[0]); else toggleHidden(); } }, { label: L[6], click: () => app.quit() },
+  ]).popup();
 }
 function placeMenu(w, h) {
   if (!menuWin || menuWin.isDestroyed() || !menuAt) return;
@@ -157,7 +181,7 @@ function placeMenu(w, h) {
   if (y + h > wa.y + wa.height) y = wa.y + wa.height - h - 4;
   x = Math.max(wa.x + 4, x); y = Math.max(wa.y + 4, y);
   menuWin.setBounds({ x: int(x), y: int(y), width: w, height: h });
-  if (!menuWin.isVisible()) { menuWin.show(); menuWin.focus(); }
+  if (!menuWin.isVisible()) { menuShownAt = Date.now(); clearTimeout(menuWait); menuWin.show(); menuWin.focus(); menuWin.moveTop(); }
 }
 ipcMain.on('menu:size', (e, w, h) => { if (menuWin && e.sender === menuWin.webContents) placeMenu(w, h); });
 ipcMain.on('menu:act', (e, cmd, arg) => {
@@ -399,6 +423,7 @@ app.whenReady().then(() => {
   if (!owns(S.doll)) { if (S.owned.length) { S.doll = S.owned.filter((x) => REGULAR.includes(x))[0] || S.owned[0]; saveSettings(); } else setTimeout(() => startVisit(S.doll), 1200); }
   refresh();
   if (S.mischief) setTimeout(() => cursor.start(), 4000);
+  setTimeout(() => { try { ensureMenu(); } catch (e) { log('menu pre ' + e); } }, 2500);   // 菜单先准备好，右键时马上出来
   screen.on('display-metrics-changed', () => send('pet:state', petState()));
   // 电脑很久没人动：布兜兜去睡觉；有人回来：打招呼
   let away = false;

@@ -1754,18 +1754,24 @@ html.lux body { background-image: var(--lx-aura); background-attachment: fixed; 
 html.lux .topbar { box-shadow: 0 1px 0 var(--lx-line), 0 10px 30px -20px var(--lx-glow); }
 html.lux .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--lx-foil); background-size: 220% auto; animation: luxShine 7s linear infinite; opacity: .9; pointer-events: none; }
 html.lux .logo-word { background: var(--lx-foil); background-size: 220% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; text-shadow: none !important; animation: luxShine 6s linear infinite; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .8)) drop-shadow(0 2px 6px var(--lx-glow)); }
-html.lux .nav-link.active { background: var(--lx-foil) !important; background-size: 220% auto !important; color: var(--lx-ink) !important; box-shadow: 0 3px 0 var(--lx-edge), 0 6px 16px -6px var(--lx-glow); animation: luxShine 8s linear infinite; }
+html.lux .nav-link.active { background: var(--lx-deep) !important; color: var(--lx-on) !important; box-shadow: inset 0 0 0 1px var(--lx-line), 0 6px 16px -8px var(--lx-glow) !important; }
 /* 大标题：金箔字 */
 html.lux .hero h1, html.lux .hero h1 * { background: var(--lx-foil); background-size: 220% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; animation: luxShine 9s linear infinite; }
 html.lux .hero h1 { filter: drop-shadow(0 1px 0 var(--lx-edge)) drop-shadow(0 2px 0 var(--lx-edge)) drop-shadow(0 8px 16px var(--lx-glow)); }
 html.lux .section-title { color: var(--lx-ink); text-shadow: 0 1px 0 #fff, 0 6px 18px var(--lx-glow); letter-spacing: .02em; }
 /* 按钮：金箔 + 一直有一道光扫过去 */
-html.lux .btn-primary, html.lux .btn-buy, html.lux .pf-sec .btn-primary { background: var(--lx-foil) !important; background-size: 220% auto !important; color: var(--lx-ink) !important; animation: luxShine 5s linear infinite;
-  box-shadow: 0 5px 0 var(--lx-edge), 0 12px 26px -12px var(--lx-glow), inset 0 1px 0 rgba(255, 255, 255, .9) !important; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
+html[data-theme=scloud] { --lx-deep: linear-gradient(180deg, #3b3285, #241d5c); --lx-on: #f3edff; }
+html[data-theme=stiramisu] { --lx-deep: linear-gradient(180deg, #4d3122, #2c1a10); --lx-on: #f6dca0; }
+html[data-theme=srose] { --lx-deep: linear-gradient(180deg, #7a2444, #4e1229); --lx-on: #ffe0cf; }
+/* 按钮：深色实底 + 一圈金线 + 金色字（比粉彩渐变高级很多） */
+html.lux .btn-primary, html.lux .btn-buy, html.lux .pf-sec .btn-primary { background: var(--lx-deep) !important; color: var(--lx-on) !important; letter-spacing: .04em;
+  box-shadow: inset 0 0 0 1px var(--lx-line), inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 26px -12px var(--lx-glow), 0 4px 10px -6px rgba(20, 10, 40, .45) !important; text-shadow: none; position: relative; overflow: hidden; }
+html.lux .btn-primary::before, html.lux .btn-buy::before { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent); transform: skewX(-18deg); animation: luxSweep 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes luxSweep { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
 html.lux .btn-primary:hover, html.lux .btn-buy:hover { filter: brightness(1.05) saturate(1.1); }
 /* 卡片 / 弹窗：双线画框 + 柔光 */
-html.lux .card, html.lux .modal-box, html.lux .pf-sec { box-shadow: 0 0 0 1px var(--lx-line), 0 0 0 5px rgba(255, 255, 255, .85), 0 0 0 6px var(--lx-line), 0 18px 40px -18px var(--lx-glow) !important; }
-html.lux .card:hover { box-shadow: 0 0 0 1px var(--lx-edge), 0 0 0 5px rgba(255, 255, 255, .9), 0 0 0 6px var(--lx-line), 0 22px 46px -16px var(--lx-glow) !important; }
+html.lux .card, html.lux .modal-box, html.lux .pf-sec { box-shadow: 0 0 0 1px var(--lx-line), 0 24px 50px -26px var(--lx-glow), 0 2px 6px -2px rgba(24, 18, 70, .08) !important; }
+html.lux .card:hover { box-shadow: 0 0 0 1px var(--lx-edge), 0 28px 56px -24px var(--lx-glow), 0 2px 6px -2px rgba(24, 18, 70, .1) !important; }
 html.lux ::-webkit-scrollbar { width: 11px; }
 html.lux ::-webkit-scrollbar-thumb { background: var(--lx-foil); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 /* 闪烁的金粉 */
@@ -1798,3 +1804,54 @@ body.tap-open #lux-mascot, body.gm-open #lux-mascot, html.calm #lux-mascot { dis
 @keyframes liUp { from { opacity: 0; transform: translateY(14px); } }
 @keyframes liRing { from { transform: scale(.2); opacity: 1; } to { transform: scale(9); opacity: 0; } }
 @keyframes liDust { from { transform: rotate(var(--a)) translateX(0) scale(var(--s)); opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--d)) scale(0); opacity: 0; } }
+
+
+/* ============================================================
+ *  桌面客户端 · 精致版（覆盖上面的液态玻璃，让它看起来更「高级」）
+ *  思路：少一点粉彩、多一点对比；卡片实一点、阴影深一点；按钮用深色实底；大屏幕整体放大
+ * ============================================================ */
+@media (min-width: 1400px) { html.bdd-app { zoom: 1.12; } }
+@media (min-width: 1800px) { html.bdd-app { zoom: 1.25; } }
+html.bdd-app body {
+  background:
+    radial-gradient(60vw 40vw at 0% 0%, rgba(255, 170, 200, .20), transparent 60%),
+    radial-gradient(55vw 40vw at 100% 10%, rgba(140, 170, 255, .20), transparent 60%),
+    radial-gradient(70vw 50vw at 50% 110%, rgba(255, 220, 140, .16), transparent 60%),
+    linear-gradient(180deg, rgba(248, 246, 253, .86), rgba(238, 234, 248, .9)) !important;
+}
+html.bdd-app:not(.bdd-glass) body { background-color: #f1eef9 !important; }
+html.bdd-app.lux body { background: var(--lx-aura), linear-gradient(180deg, rgba(250, 248, 253, .88), rgba(240, 236, 248, .92)) !important; }
+html.bdd-app {
+  --lg-fill: rgba(255, 255, 255, .62);
+  --lg-fill-strong: rgba(255, 255, 255, .82);
+  --lg-rim: linear-gradient(160deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .55) 40%, rgba(220, 214, 240, .7));
+  --lg-shadow: 0 30px 60px -32px rgba(24, 18, 70, .38), 0 2px 8px -2px rgba(24, 18, 70, .08), inset 0 1px 0 #fff;
+}
+html.bdd-app .topbar { background: linear-gradient(rgba(255, 255, 255, .74), rgba(255, 255, 255, .74)) padding-box, var(--lg-rim) border-box !important; box-shadow: 0 18px 40px -26px rgba(24, 18, 70, .45), inset 0 1px 0 #fff !important; }
+html.bdd-app .nav-link { color: #2a2650; font-weight: 700; }
+html.bdd-app .nav-link.active { background: linear-gradient(180deg, #3a3378, #241f52) !important; color: #fff !important; box-shadow: 0 8px 18px -10px rgba(36, 31, 82, .7), inset 0 1px 0 rgba(255, 255, 255, .18) !important; }
+html.bdd-app .nav-link:hover:not(.active) { background: rgba(36, 31, 82, .06); box-shadow: none; }
+/* 按钮：深色实底、细高光，不要玩具感的粗底边 */
+html.bdd-app .btn-primary, html.bdd-app .btn-buy { background: linear-gradient(180deg, #3a3378, #241f52) !important; color: #fff !important; border-radius: 14px; box-shadow: 0 12px 26px -12px rgba(36, 31, 82, .7), inset 0 1px 0 rgba(255, 255, 255, .2) !important; }
+html.bdd-app .btn-primary:hover, html.bdd-app .btn-buy:hover { filter: brightness(1.12); }
+html.bdd-app.lux .btn-primary, html.bdd-app.lux .btn-buy { background: var(--lx-deep) !important; color: var(--lx-on) !important; box-shadow: inset 0 0 0 1px var(--lx-line), inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 28px -14px var(--lx-glow) !important; }
+html.bdd-app.lux .nav-link.active { background: var(--lx-deep) !important; color: var(--lx-on) !important; }
+html.bdd-app .btn::after { opacity: .5; }
+/* 标题更有分量 */
+html.bdd-app .section-title, html.bdd-app h1, html.bdd-app h2 { color: #1e1a45; }
+html.bdd-app .card { border-radius: 24px; }
+
+/* ---------- 乐园：卡通版布兜兜（toons.js） ---------- */
+.pa.toon .pa-cv, .pa.toon .pa-src, .pa.toon .pa-refl { display: none !important; }
+.pa-toon { position: absolute; left: 0; right: 0; bottom: 0; height: 133%; transform-origin: 50% 100%; pointer-events: none; }
+.pa-toon .tn { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 0 rgba(42, 36, 64, .12)); }
+.tn .tn-closed, .tn .tn-happy, .tn .tn-dizzy { display: none; }
+.tn.e-closed .tn-open, .tn.e-happy .tn-open, .tn.e-dizzy .tn-open { display: none; }
+.tn.e-closed .tn-closed, .tn.e-happy .tn-happy, .tn.e-dizzy .tn-dizzy { display: inline; }
+.tn g { transform-box: view-box; }
+.tn .tn-armL { transform-origin: 38px 70px; transform: rotate(var(--al, 12deg)); }
+.tn .tn-armR { transform-origin: 82px 70px; transform: rotate(var(--ar, -12deg)); }
+.tn .tn-legL { transform-origin: 48.5px 102px; transform: rotate(var(--ll, 0deg)); }
+.tn .tn-legR { transform-origin: 71.5px 102px; transform: rotate(var(--lr, 0deg)); }
+.tn .tn-head { transform-origin: 60px 72px; transform: translateY(var(--hb, 0px)) rotate(var(--hd, 0deg)); }
+.tn .tn-tail { transform-origin: 84px 104px; transform: rotate(var(--tl, 0deg)); }
