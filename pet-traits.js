@@ -117,7 +117,15 @@
   };
 
   // 被戳太多 / 叼走鼠标 / 招牌动作时说的话
+  // 谁和谁合得来（1）、合不来（-1）：猫狗不对付、狐狸老想追兔子和鸭子……
+  var REL = {'panda|redpanda': 1, 'bunny|secret_bunny': 1, 'otter|penguin': 1, 'duck|otter': 1, 'piggy|teddy': 1, 'elephant|monkey': 1, 'dog|husky': 1, 'fox|redpanda': 1, 'bunny|secret_sheep': 1, 'secret_cat|siamese': 1, 'duck|penguin': 1, 'panda|teddy': 1, 'elephant|piggy': 1, 'monkey|redpanda': 1, 'dog|siamese': -1, 'husky|siamese': -1, 'dog|secret_cat': -1, 'husky|secret_cat': -1, 'bunny|fox': -1, 'duck|fox': -1, 'fox|secret_bunny': -1, 'penguin|secret_cat': -1, 'monkey|panda': -1};
   var SAY = {
+    // 好几只一起在桌面上（桌宠）/ 乐园：碰到好朋友、碰到合不来的、分饼干和好
+    rival:   L(['哼，离我远点', '又是你……', '我才不跟你玩', '你别过来！'], ['Hmph, stay away', 'You again…', 'Not playing with you', 'Don’t come closer!'], ['Hmph, reste loin', 'Encore toi…', 'Je joue pas avec toi', 'Approche pas !']),
+    friend:  L(['{name}！一起玩吧～', '找到你啦 {name}', '{name} 你今天好可爱', '跟 {name} 待着最开心'], ['{name}! Let’s play~', 'Found you, {name}', '{name}, you look cute today', 'Best spot: next to {name}'], ['{name} ! On joue~', 'Trouvé·e, {name}', '{name}, t’es trop mignon·ne', 'Je suis bien à côté de {name}']),
+    share:   L(['给你一半～', '这块饼干……一起吃？', '好吧，分你'], ['Half for you~', 'This cookie… share?', 'Fine, have some'], ['La moitié pour toi~', 'Ce biscuit… on partage ?', 'Bon, prends-en']),
+    bondUp:  L(['{name} 好像……没那么讨厌了', '饼干还挺好吃的', '下次再一起吃？'], ['{name} is… not so bad', 'That cookie was nice', 'Share again sometime?'], ['{name} est… pas si terrible', 'Il était bon, ce biscuit', 'On repartage un jour ?']),
+    madeUp:  L(['我们和好啦！', '以后就是好朋友了', '原来 {name} 这么好'], ['We made up!', 'Friends from now on', '{name} is actually great'], ['On s’est réconciliés !', 'Amis pour de bon', '{name} est vraiment chouette']),
     annoyed: L(['别戳啦！', '哼，不理你了', '我要生气了哦'], ['Stop poking!', 'Hmph, not talking to you', 'I’m getting grumpy'], ['Arrête de me piquer !', 'Hmph, je boude', 'Je vais me fâcher']),
     flee:    L(['别过来～', '我躲一下', '追不到～'], ['Stay back~', 'Hiding!', 'Can’t catch me~'], ['Reste là~', 'Je me cache !', 'Tu m’attraperas pas~']),
     forgive: L(['好啦，原谅你了', '那……抱一下？'], ['Okay, I forgive you', 'Hug… maybe?'], ['Bon, je te pardonne', 'Un câlin… peut-être ?']),
@@ -159,6 +167,12 @@
       t.talk.forEach(function (k) { (TALKS[k] || []).forEach(function (x) { list.push(x); }); });
       var x = pick(list.length ? list : TALKS.day), l = lang || 'fr';
       return { q: x.q[l] || x.q.fr, a: x.a.map(function (a) { return { t: a.t[l] || a.t.fr, r: a.r[l] || a.r.fr, m: a.m }; }) };
+    },
+    // 天生合得来 / 合不来（1 / -1 / 0）。合不来的一起分饼干几次就能和好（桌宠里记次数）
+    rel: function (a, b) {
+      if (a === b) return 1;
+      var k = a < b ? a + '|' + b : b + '|' + a;
+      return REL[k] || 0;
     },
     say: function (k, lang, vars) {
       var s = SAY[k]; if (!s) return '';

@@ -16,6 +16,7 @@
   var prevVisit = 0, lastBed = null, leaving = false, tagEl = document.getElementById('tag');
   var annoy = 0, grudge = 0, lastFlee = 0, lastStand = 0, lastClock = -1;
   var steals = 0, stealDay = '', lastSteal = 0, carrying = false;
+  var others = [], meeting = null, rivalCool = 0, friendCool = now() + rand(8, 20) * 1000;   // 桌面上的其他布兜兜
   var FAST = /[?&]fast=1/.test(location.search);   // 开发测试用：所有等待时间缩短
   var nextTalk = now() + (FAST ? 3000 : rand(150, 330) * 1000), nextSpecial = now() + (FAST ? 6000 : rand(40, 90) * 1000);
   // 手脚动画（和网站乐园一样的网格变形，warp.js）：画好的 canvas 直接放进 #body，原图留着做点击判断
@@ -358,12 +359,14 @@
     // 企鹅：整点报时
     if (tr.special === 'clock') { var d = new Date(); if (d.getMinutes() === 0 && lastClock !== d.getHours()) { lastClock = d.getHours(); say(s('clock', { h: d.getHours() }), 4000); } }
 
+    social(n);
     if (mode === 'walk' || mode === 'run') {
       var sp = mode === 'run' ? speed : (speed || baseSpeed());
       x += dir * sp * dt; moved = true;
       if (target != null && ((dir > 0 && x >= target) || (dir < 0 && x <= target))) {
         x = target; target = null;
         if (runKind === 'peek') { runKind = ''; setMode('peek', rand(2, 3.5)); }
+        else if (meeting && !meeting.ate) { meeting.ate = true; dir = meeting.face; feed(); say(s('share'), 2400, true); }   // 走到一起了：分饼干吃
         else { setMode('idle', rand(1, 2.5)); if (Math.abs(cur.x - cx()) < 900) dir = cur.x > cx() ? 1 : -1; }
       } else if (runKind !== 'peek' && runKind !== 'leave' && (x < minX() || x > maxX())) {
         x = Math.max(minX(), Math.min(maxX(), x));
@@ -395,7 +398,7 @@
       if (t <= 0) decide(n, bed, owl, night);
     }
     // 主动聊天 / 招牌动作（全屏游戏、看视频、电脑没人时不打扰）
-    if (st.chatty && !st.mute && !away && !bed && !leaving && n > nextTalk && ['idle', 'sit', 'walk'].indexOf(mode) > -1 && !grudge) {
+    if (st.chatty && !st.companion && !st.mute && !away && !bed && !leaving && n > nextTalk && ['idle', 'sit', 'walk'].indexOf(mode) > -1 && !grudge) {
       nextTalk = n + rand(12, 25) * 60000 * (1.3 - tr.clingy * .6);
       api.busy().then(function (b) { busy = b && !FAST; if (!busy && ['idle', 'sit', 'walk'].indexOf(mode) > -1) startTalk(); });
     }
@@ -404,13 +407,45 @@
     if (st.chatty && !st.mute && !asking && mode !== 'sleep' && n - lastSay > rand(55000, 120000)) say(persona());
     if (moved) api.move(x, y);
   }
+  // ---------- 好几只在桌面上：好朋友凑一起，合不来的躲开（分饼干能和好） ----------
+  function onFloor(o) { return Math.abs(o.y - (y + H)) < 90; }
+  function social(n) {
+    if (!others.length || drag || leaving || asking || carrying || meeting) return;
+    if (['idle', 'sit', 'walk'].indexOf(mode) < 0 || y < floorY() - 2) return;
+    var me = cx(), near = null;
+    others.forEach(function (o) { if (o.rel < 0 && onFloor(o) && (!near || Math.abs(o.x - me) < Math.abs(near.x - me))) near = o; });
+    if (near && Math.abs(near.x - me) < petW * 1.5 && n > rivalCool) {   // 合不来的靠太近：哼一声走开
+      rivalCool = n + rand(6, 10) * 1000; angry();
+      if (st.chatty && !st.mute && Math.random() < .7) say(s('rival'), 1800);
+      run('flee', near.x > me ? -1 : 1, baseSpeed() * 1.5, rand(1.2, 1.9));
+      return;
+    }
+    if (n > friendCool && mode !== 'walk') {   // 好朋友就在旁边：贴贴、冒爱心
+      var f = null; others.forEach(function (o) { if (o.rel > 0 && onFloor(o) && Math.abs(o.x - me) < petW * 1.8) f = o; });
+      if (f) {
+        friendCool = n + rand(25, 50) * 1000; dir = f.x > me ? 1 : -1;
+        setMode('happy', 1.3); vy = -200; hearts(4);
+        if (st.chatty && !st.mute) say(s('friend', { name: f.name }), 2600);
+      }
+    }
+  }
+  function goToFriend() {
+    var me = cx(), fs = others.filter(function (o) { return o.rel > 0 && Math.abs(o.x - me) > petW * 1.9 && o.x > area.x && o.x < area.x + area.width; });
+    if (!fs.length) return false;
+    var f = fs[Math.floor(Math.random() * fs.length)], d = f.x - me;
+    target = Math.max(minX(), Math.min(maxX(), f.x - Math.sign(d) * petW * .95 - W / 2));
+    dir = d > 0 ? 1 : -1; runKind = ''; speed = baseSpeed() * 1.05; setMode('walk', 12);
+    return true;
+  }
   function decide(n, bed, owl, night) {
     var r = Math.random();
+    if (meeting && meeting.ate) { setMode('sit', rand(2, 3)); dir = meeting.face; return; }   // 分完饼干：并排坐一会儿
     if (leaving) return;
     if (bed || (away && !owl)) { setMode('sleep', rand(40, 90)); return; }
     if (owl && night && r < .05) say(s('owl'), 2600);
     if (r < tr.sleepy * .07) { setMode('sleep', rand(10, 25)); return; }
     if (r < .2 * tr.clingy && followCursor(false)) return;
+    if (Math.random() < .3 && goToFriend()) return;   // 去找好朋友
     if (r < .3 + .4 * tr.energy) { dir = Math.random() < .5 ? -1 : 1; target = null; runKind = ''; speed = 0; setMode('walk', rand(2.5, 7)); return; }
     if (r < .82) { setMode('sit', rand(3, 8) * (1.4 - tr.energy * .6)); return; }
     if (r < .9) { vy = -rand(260, 360) * (tr.walk === 'hop' ? 1.15 : 1); setMode('happy', .8); return; }
@@ -527,6 +562,24 @@
     }
   }
 
+  api.on('pet:others', function (list) { others = Array.isArray(list) ? list : []; });
+  api.on('pet:meet', function (m) {      // 分饼干：走到两只中间
+    if (!m || !area) return;
+    stopSteal(); if (asking) endAsk(); hideBubble();
+    if (mode === 'sleep') setMode('idle', 1);
+    meeting = { ate: false, face: m.face || 1, partner: m.partner, until: now() + 15000 };
+    target = Math.max(minX(), Math.min(maxX(), m.x - W / 2));
+    dir = target > x ? 1 : -1; runKind = ''; speed = baseSpeed() * 1.3; setMode('walk', 12);
+    if (Math.abs(target - x) < 4) { x = target; target = null; meeting.ate = true; dir = meeting.face; feed(); say(s('share'), 2400, true); }
+    setTimeout(function () { meeting = null; }, 15000);
+  });
+  api.on('pet:bond', function (b) {
+    if (!b) return;
+    meeting = null; rivalCool = now() + 20000;
+    if (b.madeUp) { setMode('happy', 1.8); vy = -320; hearts(8, 'star'); say(s('madeUp', { name: b.partner }), 3400, true); }
+    else if (b.rival) { hearts(2); say(s('bondUp', { name: b.partner }) + ' ' + b.n + '/' + b.need, 3000, true); }
+    else { setMode('happy', 1.2); vy = -220; hearts(5); say(s('friend', { name: b.partner }), 2800, true); }
+  });
   api.on('pet:state', applyState);
   api.on('pet:feed', feed);
   api.on('pet:wave', function () { if (asking) return; setMode('happy', 1.2); vy = -240; hearts(3); say(g('hi'), 2400, true); });
