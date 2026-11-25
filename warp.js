@@ -15,6 +15,8 @@
     cv = document.createElement('canvas'); cv.width = cv.height = SIZE;
     try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true }) || null; } catch (e) { gl = null; }
     if (!gl) return false;
+    // 显卡把画布收回去了：之后都退回原图
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); ok = false; gl = null; docs = {}; });
     var vs = 'attribute vec2 p;attribute vec4 w;uniform vec3 L[4];uniform vec2 T[4];uniform float m;varying vec2 uv;' +
       'void main(){vec2 q=p;for(int i=0;i<4;i++){float a=L[i].z*w[i];float c=cos(a),s=sin(a);vec2 d=p-L[i].xy;q+=vec2(c*d.x-s*d.y,s*d.x+c*d.y)-d+T[i]*w[i];}' +
       'vec2 n=(q+m)/(1.+2.*m);gl_Position=vec4(n.x*2.-1.,1.-n.y*2.,0.,1.);uv=p;}';

@@ -488,7 +488,16 @@
     }
     var cv = WARP.render(st.doll, [armAng(L.aL, aL, true), armAng(L.aR, aR, false), fL, fR], [yL, yR]);
     if (!cv) { if (warpCv) warpCv.style.display = 'none'; img.style.opacity = 1; return; }
-    if (!warpCv) { warpCv = cv; cv.id = 'cv'; body.insertBefore(cv, img.nextSibling); }
+    // 不把 WebGL 画布直接放进透明窗口（有的 Windows 显卡会把它叠错位置 / 只露出一截），
+    // 每帧拷到一张普通 2D 画布上，尺寸和位置都用像素写死：比原图大 1.5 倍、四周各多 25%
+    if (!warpCv) { warpCv = document.createElement('canvas'); warpCv.id = 'cv'; warpCv._c = warpCv.getContext('2d'); body.insertBefore(warpCv, img.nextSibling); }
+    var side = Math.round(petW * (1 + 2 * WARP.M)), px = Math.min(640, Math.round(side * Math.min(2, window.devicePixelRatio || 1)));
+    if (warpCv._side !== side) {
+      warpCv._side = side; warpCv.width = warpCv.height = px;
+      warpCv.style.width = warpCv.style.height = side + 'px';
+      warpCv.style.left = warpCv.style.bottom = (-Math.round(petW * WARP.M)) + 'px';
+    }
+    warpCv._c.clearRect(0, 0, px, px); warpCv._c.drawImage(cv, 0, 0, px, px);
     warpCv.style.display = ''; img.style.opacity = 0;
   }
 
