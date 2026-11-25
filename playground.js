@@ -602,10 +602,13 @@
   /* ---------- 插画版的手脚：走路摆手迈步、被拎起来乱蹬、开心挥手、睡觉收手 ---------- */
   // 手只在自己那一边转（照片里手是举着的，比如小羊，也不会甩到脸上）
   function armAng(L, r, left) {
-    var rest = L && L[2]; if (rest == null) return r;
+    var rest = L && L[6]; if (rest == null) return r;
     if (left && rest < 0) rest += 360;
+    // 照片里手本来就举着（小羊的左手）：再往上举就缩进脑袋里看不见了，所以反过来往外、往下摆
+    var raised = left ? rest > 215 : rest < -35;
+    if (raised) r = -r;
     var th = rest + clamp(r, -60, 60);
-    th = left ? clamp(th, 90, 290) : clamp(th, -110, 90);
+    th = left ? clamp(th, 100, raised ? rest + 6 : 290) : clamp(th, raised ? rest - 6 : -110, 80);
     return th - rest;
   }
   function drawRig(a, sz, sq, sqx, sqy, held, moving, now) {
