@@ -229,12 +229,9 @@
       var tw = document.createElement('div'); tw.className = 'pa-toon'; tw.innerHTML = window.BDD_TOON.svg(id);
       a.body.appendChild(tw); a.toonWrap = tw; a.toon = tw.firstChild; el.classList.add('toon');
       a.blinkT = rand(1, 4);
-    } else if (window.BDD_LIMBS && window.BDD_LIMBS[id]) {
-      // 手脚拆开的插画版：身体 + 左右手 + 左右脚，各自绕肩膀 / 胯转
-      var LM = window.BDD_LIMBS[id], base = 'images/illus/rig/' + id + '-', rg = document.createElement('div'); rg.className = 'pa-rig';
-      var layer = function (k) { var im = document.createElement('img'); im.className = 'rg-' + k; im.alt = ''; im.draggable = false; im.src = base + k + '.webp'; if (LM[k]) im.style.transformOrigin = LM[k][0] + '% ' + LM[k][1] + '%'; rg.appendChild(im); return im; };
-      a.rig = { el: rg, fL: layer('fL'), fR: layer('fR'), body: layer('body'), aL: layer('aL'), aR: layer('aR') };
-      a.body.appendChild(rg); el.classList.add('rig'); a.blinkT = 0;
+    } else if (window.BDD_WARP && window.BDD_WARP.has(id)) {
+      // 手脚会动的插画版：不切图，整张图铺在网格上，手那一块绕肩膀弯过去（warp.js），手一直连着身体
+      a.rig = { LM: window.BDD_WARP.limbs(id) };
     }   // 3D 拉伸版不用了：照片拉成立体会变形、躺着像漂浮，看着吓人
     if (sec) { a.spot = document.createElement('div'); a.spot.className = 'pg-spot sec-' + sec.tier; a.spot.innerHTML = '<i class="beam"></i><i class="pool"></i>'; actorsEl.appendChild(a.spot); }
     bindActor(a);
@@ -603,6 +600,14 @@
   }
 
   /* ---------- 插画版的手脚：走路摆手迈步、被拎起来乱蹬、开心挥手、睡觉收手 ---------- */
+  // 手只在自己那一边转（照片里手是举着的，比如小羊，也不会甩到脸上）
+  function armAng(L, r, left) {
+    var rest = L && L[2]; if (rest == null) return r;
+    if (left && rest < 0) rest += 360;
+    var th = rest + clamp(r, -60, 60);
+    th = left ? clamp(th, 90, 290) : clamp(th, -110, 90);
+    return th - rest;
+  }
   function drawRig(a, sz, sq, sqx, sqy, held, moving, now) {
     var t = now / 1000, ph = a.phase, sw = Math.sin(ph), aL = 0, aR = 0, fL = 0, fR = 0, yL = 0, yR = 0, k = sz / 100;
     var br = a.mode === 'sleep' ? .025 * Math.sin(now / 1400 + a.breath) : .012 * Math.sin(now / 950 + a.breath);
@@ -619,16 +624,24 @@
     else if (a.act === 'stretch') { var s2 = Math.sin(Math.PI * clamp(1 - a.actT / 1.3, 0, 1)); aL = 130 * s2; aR = -130 * s2; }
     else if (a.act === 'wiggle') { aL = Math.sin(t * 20) * 40; aR = Math.sin(t * 20) * 40; }
     else if (a.act === 'hop' || a.crouchT > 0) { aL = 55; aR = -55; }
-    else { aL = 4 + Math.sin(t * 1.8 + a.breath) * 12; aR = -4 - Math.sin(t * 1.8 + a.breath + .6) * 12; }
+    else {
+      // 闲着也不呆站：轻轻晃手，每隔几秒随机来个小动作（挥手 / 欢呼 / 拍手 / 招手）
+      aL = 6 + Math.sin(t * 1.8 + a.breath) * 14; aR = -6 - Math.sin(t * 1.8 + a.breath + .6) * 14;
+      if (!a.gest && a.mode === 'idle' && Math.random() < .012) a.gest = { k: pick(['wave', 'wave', 'cheer', 'clap', 'beckon']), t0: t, side: Math.random() < .5 ? 1 : -1 };
+      if (a.gest) {
+        var g = a.gest, e = t - g.t0, dur = g.k === 'clap' ? 1.2 : 1.6, env = Math.sin(Math.PI * clamp(e / dur, 0, 1));
+        if (g.k === 'wave') { var w = -125 + Math.sin(e * 13) * 35; if (g.side > 0) aR = aR + (w - aR) * env; else aL = aL + (-w - aL) * env; }
+        else if (g.k === 'cheer') { aL = aL + (120 + Math.sin(e * 16) * 12 - aL) * env; aR = aR + (-120 - Math.sin(e * 16) * 12 - aR) * env; yL = yR = -5 * k * env; }
+        else if (g.k === 'clap') { var c = Math.abs(Math.sin(e * 14)); aL = aL + (-25 + 55 * c - aL) * env; aR = aR + (25 - 55 * c - aR) * env; }
+        else if (g.k === 'beckon') { var bw = 70 + Math.sin(e * 10) * 30; if (g.side > 0) aR = aR + (-bw - aR) * env; else aL = aL + (bw - aL) * env; }
+        if (e > dur) a.gest = null;
+      }
+    }
     if (!onGround(a) && !held && a.mode !== 'fly' && a.mode !== 'sleep') { aL = Math.max(aL, 70); aR = Math.min(aR, -70); fL = 14; fR = -14; }   // 跳起来：手张开、脚收一下
     if (a.dizzy > 0 && !held) { aL = Math.sin(now / 90) * 55; aR = Math.sin(now / 90 + 1.5) * 55; }
     if (a.grudge && a.mode === 'idle') { aL = -14; aR = 14; }
-    var r = a.rig;
-    r.aL.style.transform = 'rotate(' + aL.toFixed(1) + 'deg)';
-    r.aR.style.transform = 'rotate(' + aR.toFixed(1) + 'deg)';
-    r.fL.style.transform = 'translateY(' + yL.toFixed(1) + 'px) rotate(' + fL.toFixed(1) + 'deg)';
-    r.fR.style.transform = 'translateY(' + yR.toFixed(1) + 'px) rotate(' + fR.toFixed(1) + 'deg)';
-    r.el.style.transform = 'scale(' + (sqx * (1 + br * .6)).toFixed(3) + ',' + (sqy * (1 + br)).toFixed(3) + ')';
+    var L = a.rig.LM, out = window.BDD_WARP.render(a.id, [armAng(L.aL, aL, true), armAng(L.aR, aR, false), fL, fR], [yL / sz, yR / sz]);
+    a.warpImg = out; drawBody(a, sz, sq, sqx, sqy, held, now);
   }
 
   /* ---------- 卡通版：摆手、迈腿、眨眼、表情 ---------- */
@@ -660,14 +673,14 @@
   /* ---------- 软体身体：把照片切成横条，每一条按弹簧偏移、按压扁鼓起来 ---------- */
   var STRIPS = 26;
   function drawBody(a, sz, sq, sqx, sqy, held, now) {
-    var img = a.src, cv = a.cv, c = a.ctx;
-    if (!img.complete || !img.naturalWidth) return;
+    var img = a.warpImg || a.src, cv = a.cv, c = a.ctx, wm = a.warpImg ? window.BDD_WARP.M : 0;
+    if (!wm && (!img.complete || !img.naturalWidth)) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var cw = Math.round(sz * 1.5 * dpr), ch = Math.round(sz * 1.15 * dpr);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     c.clearRect(0, 0, cw, ch);
-    var iw = img.naturalWidth, ih = img.naturalHeight, k = Math.min(sz / iw, sz / ih) * dpr;
-    var dw = iw * k, dh = ih * k, cx = cw / 2, bottom = ch;
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.min(sz / iw, sz / ih) * dpr * (1 + 2 * wm);
+    var dw = iw * k, dh = ih * k, cx = cw / 2, bottom = ch + dh * wm / (1 + 2 * wm) * sqy;   // 网格版四周多留了边（手伸出去的地方）
     var Hh = dh * sqy;
     // 呼吸：胸口那一段一起一伏（睡觉的时候慢、深）
     var br = (a.mode === 'sleep' ? .03 : .012) * Math.sin(now / (a.mode === 'sleep' ? 1400 : 950) + a.breath);

@@ -1,4 +1,4 @@
-# 把插画版拆成 5 层：身体 / 左手 / 右手 / 左脚 / 右脚（手原来挡住的地方，用旁边的毛色补上）
+# （旧）把插画版切成 5 层的脚本，现在乐园不用切图了；这里的 R 表（手脚椭圆 + 轴心）由 limbs.py 读取生成 images/illus/limbs.js
 # 每个部件：椭圆 (cx, cy, rx, ry) + 转动轴心 (px, py)，坐标是 900x900 图上的像素
 import sys, os, json, numpy as np, cv2
 from PIL import Image
@@ -12,14 +12,14 @@ R = {
  'otter':    {'aL': (235,470,75,90,300,440), 'aR': (690,450,55,90,640,430), 'fL': (340,770,80,65,350,710), 'fR': (650,730,70,65,640,680)},
  'fox':      {'aL': (250,490,75,90,320,450), 'aR': (615,470,60,90,560,440), 'fL': (280,730,80,65,300,680), 'fR': (575,730,75,65,560,680)},
  'penguin':  {'aL': (240,450,60,105,300,400), 'aR': (655,435,55,85,600,400), 'fL': (300,790,90,50,320,740), 'fR': (560,800,95,45,560,750)},
- 'teddy':    {'aL': (260,500,60,80,320,460), 'aR': (670,450,50,70,620,430), 'fL': (330,780,70,45,340,740), 'fR': (610,760,70,45,600,720)},
+ 'teddy':    {'aL': (255,495,72,90,325,455), 'aR': (670,450,62,85,610,425), 'fL': (330,780,70,45,340,740), 'fR': (610,760,70,45,600,720)},
  'redpanda': {'aL': (250,410,70,90,320,380), 'aR': (660,430,60,90,600,400), 'fL': (290,730,70,55,300,690), 'fR': (620,710,60,55,610,670)},
  'elephant': {'aL': (280,460,60,80,330,430), 'aR': (640,380,60,110,590,400), 'fL': (390,700,70,55,400,660), 'fR': (640,680,60,50,630,640)},
  'piggy':    {'aL': (235,470,65,90,300,440), 'aR': (690,460,50,80,640,440), 'fL': (310,795,85,50,320,750), 'fR': (620,790,80,50,610,750)},
  'duck':     {'aL': (205,490,75,90,280,460), 'aR': (695,450,55,90,640,430), 'fL': (350,795,70,55,360,750), 'fR': (680,750,80,65,670,700)},
- 'bunny':    {'aL': (245,580,55,60,300,560), 'aR': (660,580,60,60,600,560), 'fL': (350,780,70,60,360,730), 'fR': (620,760,80,60,610,710)},
- 'monkey':   {'aL': (245,430,55,70,300,410), 'aR': (640,440,60,80,585,420), 'fL': (360,790,60,50,370,750), 'fR': (560,760,60,45,555,725)},
- 'secret_sheep': {'aL': (230,530,50,70,280,510), 'aR': (680,490,40,90,640,470), 'fL': (350,790,70,50,360,750), 'fR': (580,775,60,55,575,730)},
+ 'bunny':    {'aL': (240,575,70,72,310,555), 'aR': (660,575,72,72,595,555), 'fL': (350,780,70,60,360,730), 'fR': (620,760,80,60,610,710)},
+ 'monkey':   {'aL': (240,430,68,85,305,405), 'aR': (640,440,70,90,580,415), 'fL': (360,790,60,50,370,750), 'fR': (560,760,60,45,555,725)},
+ 'secret_sheep': {'aL': (212,388,58,98,262,455), 'aR': (662,485,70,80,612,448), 'fL': (350,790,70,50,360,750), 'fR': (580,775,60,55,575,730)},
  'secret_cat':   {'aL': (330,430,70,70,390,410), 'aR': (600,440,60,60,545,420), 'fL': (330,690,70,70,340,640), 'fR': (570,690,70,70,560,640)},
  'secret_bunny': {'aL': (175,520,65,60,240,510), 'aR': (570,550,70,70,510,530), 'fL': (220,795,80,55,230,750), 'fR': (500,780,80,60,490,730)},
 }
@@ -46,8 +46,16 @@ for d, parts in R.items():
     if n > 1:
         sizes = [(lab == i).sum() for i in range(1, n)]; keep = (lab == 1 + int(np.argmax(sizes))).astype(np.uint8)
     else: keep = body_wo.astype(np.uint8)
-    cnts, _ = cv2.findContours(keep, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    hull = np.zeros((H, W), np.uint8); cv2.fillPoly(hull, [cv2.convexHull(np.vstack(cnts))], 1)
+    # 只在每只手 / 脚附近取身体的凸包：手原来伸出去的地方用一条直边收住，不会补出一只「假手」
+    hull = np.zeros((H, W), np.uint8)
+    for k, (cx, cy, rx, ry, px, py) in parts.items():
+        near = (((xx - cx) / (rx * 1.7)) ** 2 + ((yy - cy) / (ry * 1.7)) ** 2) < 1
+        loc = (keep > 0) & near
+        if loc.sum() < 50: continue
+        pts = np.column_stack(np.nonzero(loc)[::-1]).astype(np.int32)
+        h1 = np.zeros((H, W), np.uint8); cv2.fillPoly(h1, [cv2.convexHull(pts)], 1)
+        hull |= h1 & (masks[k] > .02)
+    hull |= keep
     fill = (union > .02) & (hull > 0)
     # 补身体：手脚区域里、在身体凸包内的地方用周围颜色补
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
@@ -55,13 +63,15 @@ for d, parts in R.items():
     bgr_f = np.where(fill[..., None], cv2.GaussianBlur(bgr_f, (0, 0), 3), bgr_f)
     body_rgb = cv2.cvtColor(bgr_f, cv2.COLOR_BGR2RGB)
     body_al = np.where(union > .02, np.where(hull > 0, np.maximum(al * (1 - union), cv2.GaussianBlur(hull.astype(np.float32), (0, 0), 2) * (al > .1)), al * (1 - union)), al)
-    Image.fromarray(np.dstack([body_rgb, (np.clip(body_al, 0, 1) * 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, d + '-body.webp'), quality=88, method=6)
+    Image.fromarray(np.dstack([body_rgb, (np.clip(body_al, 0, 1) * 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, d + '-body.webp'), quality=88, method=6, exact=True)
     meta[d] = {}
     for k, m in masks.items():
         la = al * m
-        Image.fromarray(np.dstack([rgb, (la * 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, d + '-' + k + '.webp'), quality=88, method=6)
+        Image.fromarray(np.dstack([rgb, (la * 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, d + '-' + k + '.webp'), quality=88, method=6, exact=True)
         px, py = parts[k][4], parts[k][5]
         meta[d][k] = [round(px / W * 100, 2), round(py / H * 100, 2)]
+        if k[0] == 'a':   # 手原本朝哪个方向（屏幕角度，0=向右，90=向下），动画用来算不挥过脸
+            cx, cy = parts[k][0], parts[k][1]; meta[d][k].append(round(float(np.degrees(np.arctan2(cy - py, cx - px))), 1))
     print(d, flush=True)
 old = {}
 p = os.path.join(OUT, 'limbs.js')
