@@ -469,8 +469,10 @@
     if (!tg) { a.mode = 'idle'; a.t = 1; return; }
     var dx = tg.x - a.x, dd = tg.d - a.d, L = Math.sqrt(dx * dx + dd * dd * .36);
     var v = a.speed * dt * (a.mode === 'chase' ? 2.2 : a.mode === 'kite' ? 1.8 : 1) * (a.dizzy > 0 ? .5 : 1);
-    if (Math.abs(dx) > .004) a.face = dx > 0 ? 1 : -1;
-    a.phase += dt * (6 + a.energy * 8) * (a.mode === 'walk' ? 1 : 1.6);
+    // 朝向按屏幕上的左右来定：往里 / 往外走的时候，透视会让它在屏幕上横着漂，朝向不跟着就像倒着走
+    var sdx = sx(tg.x, tg.d) - sx(a.x, a.d);
+    if (Math.abs(sdx) > 3) a.face = sdx > 0 ? 1 : -1;
+    a.phase += dt * (4.5 + a.energy * 6) * (a.mode === 'walk' ? 1 : 1.6);   // 步子慢一点、大一点
     if (a.mode === 'chase' && L < .05 && tg.z < a.z + 30) { kick(a, tg); return; }
     if (L <= v) {
       if (a.mode === 'walk' && onGround(a)) {
@@ -531,7 +533,7 @@
       // 走路：小幅度的颠和左右摆，各自的走法不一样
       var k = { hop: [7, 2], zoom: [4, 3], bounce: [6, 2.5], spin: [6, 3], waddle: [1.5, 7], stomp: [2.5, 2], float: [0, 1.5], wiggle: [3, 5], shy: [2, 2] }[a.move] || [3, 3];
       var ph = a.phase;
-      bob = Math.abs(Math.sin(ph)) * k[0] * s; rot += Math.sin(ph) * k[1];
+      bob = Math.abs(Math.sin(ph)) * (k[0] + 3) * 1.5 * s; rot += Math.sin(ph) * (k[1] + 1.5) * 1.4;   // 步子大：颠得高一点、左右晃得明显一点
       sq += (1 - Math.abs(Math.sin(ph))) * .035;
       if (a.move === 'float') bob = 6 + Math.sin(ph * .5) * 4;
     } else if (a.mode === 'sleep') { rot += 6; var br = Math.sin(now / 900); sq += .02 + .02 * br; }
@@ -614,7 +616,7 @@
   function drawRig(a, sz, sq, sqx, sqy, held, moving, now) {
     var t = now / 1000, ph = a.phase, sw = Math.sin(ph), aL = 0, aR = 0, fL = 0, fR = 0, yL = 0, yR = 0, k = sz / 100;
     var br = a.mode === 'sleep' ? .025 * Math.sin(now / 1400 + a.breath) : .012 * Math.sin(now / 950 + a.breath);
-    if (moving) { var amp = a.mode === 'walk' ? 1 : 1.3; aL = 10 + sw * 48 * amp; aR = -10 + sw * 48 * amp; yL = -Math.max(0, sw) * 10 * k * amp; yR = -Math.max(0, -sw) * 10 * k * amp; fL = -sw * 10; fR = -sw * 10; }
+    if (moving) { var amp = a.mode === 'walk' ? 1 : 1.3; aL = 10 + sw * 50 * amp; aR = -10 + sw * 50 * amp; yL = -Math.max(0, sw) * 12 * k * amp; yR = -Math.max(0, -sw) * 12 * k * amp; fL = -sw * 20; fR = -sw * 20; }
     else if (held) { aL = 95 + Math.sin(t * 9) * 25; aR = -95 - Math.sin(t * 9) * 25; fL = Math.sin(t * 11) * 16; fR = -Math.sin(t * 11) * 16; yL = Math.sin(t * 11) * 2 * k; yR = -yL; }
     else if (a.mode === 'fly') { aL = 85; aR = -85; fL = 16; fR = -16; }
     else if (a.mode === 'sleep') { aL = -10; aR = 10; }
@@ -869,6 +871,7 @@
   }
   var FINE = window.matchMedia ? window.matchMedia('(pointer: fine)').matches : false;
   var PGFAST = /[?&]pgfast=1/.test(location.search);   // 测试用：主动聊天、叼鼠标不用等
+  if (/[?&]pgdebug=1/.test(location.search)) window.__pg = function () { return actors; };   // 测试用
   function moodTick(now, dt) {
     if (visitor || theater) return;
     // 叼鼠标：只在电脑上（有鼠标），鼠标在它身上停 1 秒以上，冷却 2~3 分钟
