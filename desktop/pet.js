@@ -19,7 +19,7 @@
   var FAST = /[?&]fast=1/.test(location.search);   // 开发测试用：所有等待时间缩短
   var nextTalk = now() + (FAST ? 3000 : rand(150, 330) * 1000), nextSpecial = now() + (FAST ? 6000 : rand(40, 90) * 1000);
   // 手脚动画（和网站乐园一样的网格变形，warp.js）：画好的 canvas 直接放进 #body，原图留着做点击判断
-  var WARP = window.BDD_WARP, warpCv = null, gest = null, breath = Math.random() * 6;
+  var WARP = window.BDD_WARP2D, warpCv = null, warpBad = false, warpChecked = 0, gest = null, breath = Math.random() * 6;
   var hitCanvas = document.createElement('canvas'), hitCtx = hitCanvas.getContext('2d', { willReadFrequently: true }), hitReady = false;
 
   var GREET = {
@@ -74,7 +74,7 @@
     document.documentElement.style.setProperty('--ph', petH + 'px'); document.documentElement.style.setProperty('--pw', petW + 'px');
     tr = TR.of(sNew.doll); gravity = tr.special === 'float' ? 620 : 1500;
     if (img.dataset.doll !== sNew.doll) {
-      img.dataset.doll = sNew.doll; hitReady = false; annoy = 0; grudge = 0;
+      img.dataset.doll = sNew.doll; hitReady = false; annoy = 0; grudge = 0; warpBad = false; warpChecked = 0;
       img.onload = function () { hitCanvas.width = 96; hitCanvas.height = Math.round(96 * img.naturalHeight / img.naturalWidth); hitCtx.clearRect(0, 0, hitCanvas.width, hitCanvas.height); hitCtx.drawImage(img, 0, 0, hitCanvas.width, hitCanvas.height); hitReady = true; };
       img.src = 'assets/dolls/' + sNew.doll + '.webp';
       if (!first) { setMode('happy', 1.2); sq = .4; hearts(4, 'star'); say(persona() || g('hi')); }
@@ -459,7 +459,7 @@
     return th - rest;
   }
   function limbs(sec, el, moving, f, wf) {
-    var L = WARP && st && WARP.limbs(st.doll);
+    var L = !warpBad && WARP && st && WARP.limbs(st.doll);
     if (!L) { if (warpCv) { warpCv.style.display = 'none'; img.style.opacity = 1; } return; }
     var aL = 0, aR = 0, fL = 0, fR = 0, yL = 0, yR = 0, sw = Math.sin(sec * wf * f), t = sec;
     if (moving) { var amp = mode === 'run' ? 1.3 : 1; aL = 10 + sw * 50 * amp; aR = -10 + sw * 50 * amp; yL = -Math.max(0, sw) * .1 * amp; yR = -Math.max(0, -sw) * .1 * amp; fL = -sw * 20; fR = -sw * 20; }
@@ -486,18 +486,26 @@
         if (e > dur) gest = null;
       }
     }
-    var cv = WARP.render(st.doll, [armAng(L.aL, aL, true), armAng(L.aR, aR, false), fL, fR], [yL, yR]);
-    if (!cv) { if (warpCv) warpCv.style.display = 'none'; img.style.opacity = 1; return; }
-    // 不把 WebGL 画布直接放进透明窗口（有的 Windows 显卡会把它叠错位置 / 只露出一截），
-    // 每帧拷到一张普通 2D 画布上，尺寸和位置都用像素写死：比原图大 1.5 倍、四周各多 25%
-    if (!warpCv) { warpCv = document.createElement('canvas'); warpCv.id = 'cv'; warpCv._c = warpCv.getContext('2d'); body.insertBefore(warpCv, img.nextSibling); }
-    var side = Math.round(petW * (1 + 2 * WARP.M)), px = Math.min(640, Math.round(side * Math.min(2, window.devicePixelRatio || 1)));
+    // 用 2D 画布画网格变形（不用 WebGL：有的 Windows 显卡在透明窗口里画 WebGL 会错位或画不出来）
+    if (!warpCv) { warpCv = document.createElement('canvas'); warpCv.id = 'cv'; warpCv._c = warpCv.getContext('2d'); warpCv.style.display = 'none'; body.insertBefore(warpCv, img.nextSibling); }
+    var side = Math.round(petW * (1 + 2 * WARP.M)), px = Math.min(560, Math.round(side * Math.min(2, window.devicePixelRatio || 1)));
     if (warpCv._side !== side) {
       warpCv._side = side; warpCv.width = warpCv.height = px;
       warpCv.style.width = warpCv.style.height = side + 'px';
       warpCv.style.left = warpCv.style.bottom = (-Math.round(petW * WARP.M)) + 'px';
     }
-    warpCv._c.clearRect(0, 0, px, px); warpCv._c.drawImage(cv, 0, 0, px, px);
+    var okDraw = false;
+    try { okDraw = WARP.draw(st.doll, warpCv._c, px, [armAng(L.aL, aL, true), armAng(L.aR, aR, false), fL, fR], [yL, yR]); } catch (err) { warpBad = true; }
+    if (!okDraw) { warpCv.style.display = 'none'; img.style.opacity = 1; return; }
+    // 保险：头几次画完检查一下画布上真的有东西，空的就一直用原图（桌宠绝不能消失）
+    if (warpChecked < 3) {
+      warpChecked++;
+      try {
+        var tc = document.createElement('canvas'); tc.width = tc.height = 24; var tx = tc.getContext('2d'); tx.drawImage(warpCv, 0, 0, 24, 24);
+        var d = tx.getImageData(0, 0, 24, 24).data, sum = 0; for (var q = 3; q < d.length; q += 4) sum += d[q];
+        if (sum < 255 * 20) { warpBad = true; warpCv.style.display = 'none'; img.style.opacity = 1; return; }
+      } catch (err) { warpBad = true; warpCv.style.display = 'none'; img.style.opacity = 1; return; }
+    }
     warpCv.style.display = ''; img.style.opacity = 0;
   }
 
