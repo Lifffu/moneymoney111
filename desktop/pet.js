@@ -18,6 +18,8 @@
   var steals = 0, stealDay = '', lastSteal = 0, carrying = false;
   var FAST = /[?&]fast=1/.test(location.search);   // 开发测试用：所有等待时间缩短
   var nextTalk = now() + (FAST ? 3000 : rand(150, 330) * 1000), nextSpecial = now() + (FAST ? 6000 : rand(40, 90) * 1000);
+  // 手脚动画（和网站乐园一样的网格变形，warp.js）：画好的 canvas 直接放进 #body，原图留着做点击判断
+  var WARP = window.BDD_WARP, warpCv = null, gest = null, breath = Math.random() * 6;
   var hitCanvas = document.createElement('canvas'), hitCtx = hitCanvas.getContext('2d', { willReadFrequently: true }), hitReady = false;
 
   var GREET = {
@@ -419,9 +421,11 @@
     var rot = 0, sx = 1, sy = 1, ty = 0;
     sq *= .86; lean *= .9;
     var moving = mode === 'walk' || mode === 'run', f = mode === 'run' ? 1.8 : 1;
-    if (moving && tr.walk === 'hop') { var hb = Math.abs(Math.sin(sec * 6 * f)); ty = -hb * 14; rot = Math.sin(sec * 6 * f) * 3; sy = 1 - (1 - hb) * .07; }
-    else if (moving && tr.walk === 'waddle') { rot = Math.sin(sec * 7 * f) * 9; ty = -Math.abs(Math.sin(sec * 7 * f)) * 2; }
-    else if (moving) { rot = Math.sin(sec * 9 * f) * 5; ty = -Math.abs(Math.sin(sec * 9 * f)) * 4; }
+    // 走路：步子大一点（慢一点、颠高一点、左右晃明显一点），手脚跟着同一个节奏
+    var wf = tr.walk === 'hop' ? 6 : tr.walk === 'waddle' ? 6 : 6.5;
+    if (moving && tr.walk === 'hop') { var hb = Math.abs(Math.sin(sec * wf * f)); ty = -hb * 16; rot = Math.sin(sec * wf * f) * 4; sy = 1 - (1 - hb) * .07; }
+    else if (moving && tr.walk === 'waddle') { rot = Math.sin(sec * wf * f) * 10; ty = -Math.abs(Math.sin(sec * wf * f)) * 5; }
+    else if (moving) { rot = Math.sin(sec * wf * f) * 7; ty = -Math.abs(Math.sin(sec * wf * f)) * 8; }
     if (mode === 'run') rot += dir * 6;
     if (mode === 'sleep') { rot = 8; sy = 1 + Math.sin(sec * 1.6) * .025; sx = 1 - Math.sin(sec * 1.6) * .015; }
     else if (mode === 'sit') { sy = .94; sx = 1.04; rot = Math.sin(sec * 1.2) * 2; }
@@ -437,9 +441,55 @@
     else if (!moving) { sy = 1 + Math.sin(sec * 2.2) * .02; rot = Math.sin(sec * 1.1) * 1.5; }
     sx *= 1 + sq * .35; sy *= 1 - sq * .3;
     body.style.transform = 'translateY(' + ty.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + (sx * dir).toFixed(3) + ',' + sy.toFixed(3) + ')';
+    limbs(sec, el, moving, f, wf);
     var air = area ? Math.max(0, floorY() - y) : 0;
     shadow.style.transform = 'scale(' + Math.max(.4, 1 - air / 300).toFixed(2) + ')';
     shadow.style.opacity = mode === 'drag' ? .4 : 1;
+  }
+
+  function clampN(v, a, b) { return v < a ? a : v > b ? b : v; }
+  // 手只在自己那一边转；照片里本来举着的手（小羊左手）反过来往外摆，不会缩进脑袋
+  function armAng(L, r, left) {
+    var rest = L && L[6]; if (rest == null) return r;
+    if (left && rest < 0) rest += 360;
+    var raised = left ? rest > 215 : rest < -35;
+    if (raised) r = -r;
+    var th = rest + clampN(r, -60, 60);
+    th = left ? clampN(th, 100, raised ? rest + 6 : 290) : clampN(th, raised ? rest - 6 : -110, 80);
+    return th - rest;
+  }
+  function limbs(sec, el, moving, f, wf) {
+    var L = WARP && st && WARP.limbs(st.doll);
+    if (!L) { if (warpCv) { warpCv.style.display = 'none'; img.style.opacity = 1; } return; }
+    var aL = 0, aR = 0, fL = 0, fR = 0, yL = 0, yR = 0, sw = Math.sin(sec * wf * f), t = sec;
+    if (moving) { var amp = mode === 'run' ? 1.3 : 1; aL = 10 + sw * 50 * amp; aR = -10 + sw * 50 * amp; yL = -Math.max(0, sw) * .1 * amp; yR = -Math.max(0, -sw) * .1 * amp; fL = -sw * 20; fR = -sw * 20; }
+    else if (mode === 'drag') { aL = 95 + Math.sin(t * 9) * 25; aR = -95 - Math.sin(t * 9) * 25; fL = Math.sin(t * 11) * 16; fR = -Math.sin(t * 11) * 16; }
+    else if (mode === 'fall') { aL = 85; aR = -85; fL = 16; fR = -16; }
+    else if (mode === 'sleep') { aL = -10; aR = 10; }
+    else if (mode === 'happy' || mode === 'standup') { aL = 110 + Math.sin(t * 16) * 12; aR = -110 - Math.sin(t * 16) * 12; }
+    else if (mode === 'eat') { aL = 45 + Math.sin(t * 12) * 12; aR = -45 - Math.sin(t * 12) * 12; }
+    else if (mode === 'ask') { aR = -35 - Math.abs(Math.sin(t * 5)) * 55; aL = 12 + Math.sin(t * 3) * 8; }
+    else if (mode === 'pout') { aL = -14; aR = 14; }
+    else if (mode === 'dizzy') { aL = Math.sin(t * 11) * 55; aR = Math.sin(t * 11 + 1.5) * 55; }
+    else if (mode === 'spin') { aL = 90; aR = -90; }
+    else if (mode === 'peek') { aL = 40; aR = -40; }
+    else {
+      // 闲着（站着 / 坐着）：手轻轻晃，每隔几秒随机来个小动作
+      aL = 6 + Math.sin(t * 1.8 + breath) * 14; aR = -6 - Math.sin(t * 1.8 + breath + .6) * 14;
+      if (!gest && (mode === 'idle' || mode === 'sit') && Math.random() < .006) gest = { k: ['wave', 'wave', 'cheer', 'clap', 'beckon'][Math.floor(Math.random() * 5)], t0: t, side: Math.random() < .5 ? 1 : -1 };
+      if (gest) {
+        var e = t - gest.t0, dur = gest.k === 'clap' ? 1.2 : 1.6, env = Math.sin(Math.PI * clampN(e / dur, 0, 1));
+        if (gest.k === 'wave') { var w = -125 + Math.sin(e * 13) * 35; if (gest.side > 0) aR += (w - aR) * env; else aL += (-w - aL) * env; }
+        else if (gest.k === 'cheer') { aL += (120 + Math.sin(e * 16) * 12 - aL) * env; aR += (-120 - Math.sin(e * 16) * 12 - aR) * env; }
+        else if (gest.k === 'clap') { var c = Math.abs(Math.sin(e * 14)); aL += (-25 + 55 * c - aL) * env; aR += (25 - 55 * c - aR) * env; }
+        else if (gest.k === 'beckon') { var bw = 70 + Math.sin(e * 10) * 30; if (gest.side > 0) aR += (-bw - aR) * env; else aL += (bw - aL) * env; }
+        if (e > dur) gest = null;
+      }
+    }
+    var cv = WARP.render(st.doll, [armAng(L.aL, aL, true), armAng(L.aR, aR, false), fL, fR], [yL, yR]);
+    if (!cv) { if (warpCv) warpCv.style.display = 'none'; img.style.opacity = 1; return; }
+    if (!warpCv) { warpCv = cv; cv.id = 'cv'; body.insertBefore(cv, img.nextSibling); }
+    warpCv.style.display = ''; img.style.opacity = 0;
   }
 
   api.on('pet:state', applyState);

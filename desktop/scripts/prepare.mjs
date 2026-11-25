@@ -7,6 +7,11 @@ const out = path.resolve(here, '..');
 fs.mkdirSync(path.join(out, 'assets', 'dolls'), { recursive: true });
 const src = path.join(root, 'images', 'cutouts-realistic');
 for (const f of fs.readdirSync(src)) if (f.endsWith('.webp')) fs.copyFileSync(path.join(src, f), path.join(out, 'assets', 'dolls', f));
+// 有修过图的插画版就用插画版（和网站乐园一样，手脚能动）
+const illus = path.join(root, 'images', 'illus');
+for (const f of fs.readdirSync(illus)) if (f.endsWith('.webp')) fs.copyFileSync(path.join(illus, f), path.join(out, 'assets', 'dolls', f));
+fs.copyFileSync(path.join(illus, 'limbs.js'), path.join(out, 'limbs.js'));
+fs.copyFileSync(path.join(root, 'warp.js'), path.join(out, 'warp.js'));
 // personas.ts 是自动生成的：export const PERSONAS = {...};
 const ts = fs.readFileSync(path.join(root, 'supabase', 'functions', '_shared', 'personas.ts'), 'utf8');
 const json = ts.slice(ts.indexOf('{'), ts.lastIndexOf('}') + 1);

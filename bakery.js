@@ -86,7 +86,8 @@
   function now() { return Date.now() + off; }
   function dollName(id) { return id && B.ALL[id] ? B.L(B.ALL[id].name) : ''; }
   function recName(id) { return RECIPES[id] ? B.L(RECIPES[id].name) : id; }
-  function face(id, cls) { return id ? '<img class="' + (cls || 'bk-face') + '" src="images/cutouts-realistic/' + id + '.webp" alt="">' : ''; }
+  // 和乐园一样用修过图的插画版；没有的退回抠图
+  function face(id, cls) { return id ? '<img class="' + (cls || 'bk-face') + '" src="images/illus/' + id + '.webp" onerror="this.onerror=null;this.src=\'images/cutouts-realistic/' + id + '.webp\'" alt="">' : ''; }
   function dur(ms) {
     var s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
     return h ? h + ':' + ('0' + m).slice(-2) + ':' + ('0' + x).slice(-2) : m + ':' + ('0' + x).slice(-2);

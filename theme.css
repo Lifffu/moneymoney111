@@ -2053,3 +2053,39 @@ html.lux .hg-b { background: radial-gradient(circle at 32% 26%, rgba(255, 255, 2
 html.lux .hero::before { opacity: .3; }
 html.lux .logo-word { filter: drop-shadow(0 1px 0 var(--lx-edge)) drop-shadow(0 2px 6px var(--lx-glow)); }
 /* 乐园：手脚拆开的插画版 */
+
+/* ===== 甜品铺：首页入口做大（像一块店招），电脑上整个店铺用大窗口 ===== */
+.hg-card.hg-bk { position: relative; overflow: hidden; margin-top: 16px; padding: 40px 22px 22px; gap: 14px 22px; }
+.hg-card.hg-bk::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 24px; background: repeating-linear-gradient(90deg, #ff9db5 0 24px, #fff 24px 48px);
+  -webkit-mask: radial-gradient(12px at 12px 100%, #0000 98%, #000) 0 0 / 24px 100%; mask: radial-gradient(12px at 12px 100%, #0000 98%, #000) 0 0 / 24px 100%; }
+.hg-bk .hg-art { width: 132px; height: 132px; }
+.hg-bk .hg-t b { font-size: clamp(28px, 4.2vw, 42px); }
+.hg-bk .hg-t span { font-size: 15.5px; }
+.hg-bk .hg-go { font-size: 17px; padding-top: 14px; padding-bottom: 14px; }
+@media (min-width: 700px) {
+  .hg-card.hg-bk { min-height: 230px; padding: 52px 40px 30px; gap: 18px 34px; }
+  .hg-bk .hg-art { width: 190px; height: 190px; gap: 6px; }
+  .hg-bk .hg-t span { font-size: 17px; max-width: 46ch; }
+  .hg-bk .hg-go { font-size: 19px; padding: 16px 40px; }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .gm.bk .gm-box { width: min(1180px, 94vw); height: min(920px, 94dvh); border-radius: 30px; }
+  .gm.bk .gm-head { padding: 18px 26px 12px; }
+  .gm.bk .gm-head .gm-title { font-size: 26px; }
+  .gm.bk .bk-tabs { width: min(560px, 100%); margin: 0 auto 16px; font-size: 16px; }
+  .gm.bk .bk-tabs button { padding: 11px; }
+  .gm.bk .bk-body { padding: 0 30px 34px; }
+  .gm.bk .bk-scene { zoom: 1.18; }
+  .gm.bk .bk-wall { padding: 18px 26px 96px; }
+  .gm.bk .bk-ovens2 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 20px; max-width: 900px; margin: 0 auto; }
+  .gm.bk .bk-rules { font-size: 14px; margin-top: 16px; }
+  .gm.bk .bk-town { zoom: 1.15; }
+  .gm.bk .bk-login { zoom: 1.3; padding-top: 80px; }
+  .gm.bk .bk-sheet { align-items: center; justify-content: center; }
+  .gm.bk .bk-sheet-in { width: min(620px, 90%); max-height: 80%; border-radius: 26px; padding: 26px 26px 30px; }
+  .gm.bk .bk-toast { font-size: 16px; }
+}
+@media (min-width: 1400px) and (min-height: 820px) { .gm.bk .bk-scene { zoom: 1.32; } .gm.bk .gm-box { width: min(1320px, 94vw); } }
+@media (min-width: 900px) and (min-height: 560px) {
+  .gm.bk .bk-row { flex-wrap: wrap; overflow: visible; justify-content: center; gap: 22px 26px; padding: 34px 20px 0; }
+}

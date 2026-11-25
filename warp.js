@@ -7,7 +7,7 @@
  */
 (function () {
   var LIMBS = window.BDD_LIMBS || {};
-  var M = .25, N = 56, SIZE = 768, TEX = 1024;
+  var M = .25, N = 56, SIZE = window.BDD_WARP_SIZE || 768, TEX = 1024, BASE = window.BDD_WARP_BASE || 'images/illus/';   // 桌宠用自己的路径
   var cv, gl, prog, loc, posBuf, ok = false, docs = {};
 
   function init() {
@@ -74,7 +74,7 @@
       gl.generateMipmap(gl.TEXTURE_2D);
       o.tex = t;
     };
-    img.src = 'images/illus/' + id + '.webp';
+    img.src = BASE + id + '.webp';
     return o;
   }
   var rad = Math.PI / 180, Lv = new Float32Array(12), Tv = new Float32Array(8), K4 = ['aL', 'aR', 'fL', 'fR'];
@@ -95,5 +95,5 @@
     gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_SHORT, 0);
     return cv;
   }
-  window.BDD_WARP = { M: M, has: function (id) { return !!LIMBS[id] && init(); }, render: render, limbs: function (id) { return LIMBS[id]; } };
+  window.BDD_WARP = { M: M, canvas: function () { return cv; }, has: function (id) { return !!LIMBS[id] && init(); }, render: render, limbs: function (id) { return LIMBS[id]; } };
 })();
