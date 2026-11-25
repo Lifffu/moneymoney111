@@ -66,6 +66,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "© 2026 Peluches Budoudou"
 
 Section "Budoudou"
   nsExec::Exec 'taskkill /IM Budoudou.exe /F'
+  Sleep 1200
   SetOutPath "$INSTDIR"
   File /r "${unpacked}/*.*"
   File "${icon}"
@@ -84,6 +85,7 @@ SectionEnd
 
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM Budoudou.exe /F'
+  Sleep 1200
   Delete "$SMPROGRAMS\\Budoudou.lnk"
   Delete "$DESKTOP\\Budoudou.lnk"
   DeleteRegValue HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "Budoudou"
