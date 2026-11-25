@@ -19,7 +19,7 @@ for (const arch of ['arm64', 'x64']) {
   });
   const app = path.join(dir, 'Budoudou.app');
   if (process.env.RCODESIGN) execFileSync(process.env.RCODESIGN, ['sign', app], { stdio: 'inherit' });
-  const zip = path.join(out, `Budoudou-Pet-mac-${arch === 'arm64' ? 'apple-silicon' : 'intel'}-${pkg.version}.zip`);
+  const zip = path.join(out, `Budoudou-Mac-${arch === 'arm64' ? 'Apple' : 'Intel'}.zip`);   // 固定文件名，不带版本号
   if (fs.existsSync(zip)) fs.unlinkSync(zip);
   execFileSync('zip', ['-qry', zip, 'Budoudou.app'], { cwd: dir });
   console.log('ok', path.basename(zip), (fs.statSync(zip).size / 1e6).toFixed(1) + ' MB');

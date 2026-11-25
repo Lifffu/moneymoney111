@@ -37,7 +37,7 @@ fs.writeFileSync(exePath, Buffer.from(exe.generate()));
 console.log('icon + version info set on Budoudou.exe');
 
 // ---- 安装包 ----
-const out = path.join(here, 'dist', `Budoudou-Pet-Setup-${V}.exe`);
+const out = path.join(here, 'dist', 'Budoudou-Setup.exe');   // 固定文件名（不带版本号）：发新版就在 R2 覆盖同名文件
 const icon = path.join(here, 'build', 'icon.ico');
 const nsi = `Unicode true
 SetCompressor /SOLID lzma

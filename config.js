@@ -67,12 +67,11 @@ window.SHOP_CONFIG = {
 
   // 下单小提示（显示在购买弹窗里）
   // 下载页（网站「下载」）：安装包放在 Cloudflare R2（download.budoudou.ca），文件太大不能放在网站里
-  // 空着 '' 的显示「即将上线」。上新版本时改文件名和 version
+  // 空着 '' 的显示「即将上线」。文件名固定不带版本号；发新版：R2 上传同名文件覆盖，再把下面的 v= 换个新值（防 Cloudflare 缓存旧文件）
   downloads: {
-    version: '1.3.0',
-    win: 'https://download.budoudou.ca/Budoudou-Pet-Setup-1.3.0.exe?v=130', winSize: 110,
-    macArm: 'https://download.budoudou.ca/Budoudou-Pet-mac-apple-silicon-1.3.0.zip?v=130', macArmSize: 122,
-    macIntel: 'https://download.budoudou.ca/Budoudou-Pet-mac-intel-1.3.0.zip?v=130', macIntelSize: 126,
+    win: 'https://download.budoudou.ca/Budoudou-Setup.exe?v=131', winSize: 110,
+    macArm: 'https://download.budoudou.ca/Budoudou-Mac-Apple.zip?v=131', macArmSize: 122,
+    macIntel: 'https://download.budoudou.ca/Budoudou-Mac-Intel.zip?v=131', macIntelSize: 126,
     ios: '',       // 上架 App Store 以后填 App Store 链接
     android: ''    // 上架 Google Play 以后填 Google Play 链接
   },

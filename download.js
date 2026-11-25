@@ -59,7 +59,7 @@
   };
   function render() {
     var box = document.getElementById('dl-body'); if (!box) return;
-    var me = os(), v = D.version || '1.0.0';
+    var me = os();
     function card(id, inner) { return '<section class="dl-card card' + (id === me ? ' me' : '') + '" data-os="' + id + '">' + (id === me ? '<span class="dl-me">' + esc(L(T.rec)) + '</span>' : '') + inner + '</section>'; }
     var pet = '<div class="dl-pet"><div class="dl-desk"><div class="dl-bar"></div><img src="images/cutouts-realistic/fox.webp" alt="" class="dl-walker"><span class="dl-say">♥</span></div>' +
       '<div><h2>' + esc(L(T.petTitle)) + '</h2><p>' + esc(L(T.petText)) + '</p><p class="dl-priv">🔒 ' + esc(L(T.petPriv)) + '</p></div></div>';
@@ -81,7 +81,7 @@
     var desk = order.filter(function (k) { return k === 'win' || k === 'mac'; }), mobile = order.filter(function (k) { return k === 'ios' || k === 'android'; });
     var first = me === 'ios' || me === 'android' ? mobile.map(function (k) { return cards[k]; }).join('') + pet + desk.map(function (k) { return cards[k]; }).join('')
                                                  : pet + desk.map(function (k) { return cards[k]; }).join('') + mobile.map(function (k) { return cards[k]; }).join('');
-    box.innerHTML = '<div class="dl-head"><h1>' + esc(L(T.title)) + '</h1><p>' + esc(L(T.sub)) + '</p></div>' + first + '<p class="dl-ver">' + esc(L(T.ver, { v: v })) + '</p>';
+    box.innerHTML = '<div class="dl-head"><h1>' + esc(L(T.title)) + '</h1><p>' + esc(L(T.sub)) + '</p></div>' + first;
   }
   function open() {
     if (B.show) B.show('download');
