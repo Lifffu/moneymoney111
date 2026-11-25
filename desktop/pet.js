@@ -440,6 +440,10 @@
     else if (mode === 'ask') { rot = Math.sin(sec * 2.4) * 3; sy = 1 + Math.sin(sec * 2.4) * .02; }
     else if (!moving) { sy = 1 + Math.sin(sec * 2.2) * .02; rot = Math.sin(sec * 1.1) * 1.5; }
     sx *= 1 + sq * .35; sy *= 1 - sq * .3;
+    // 扔得猛在空中翻跟头：绕身体中间转、往上提一点，整只留在窗口里（绕脚底转会甩出窗口被切掉）
+    var spinK = mode === 'fall' ? Math.min(1, Math.abs(spinA) / 40) : 0;
+    body.style.transformOrigin = spinK > 0 ? '50% 50%' : '50% 100%';
+    ty -= spinK * petH * .22;
     body.style.transform = 'translateY(' + ty.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + (sx * dir).toFixed(3) + ',' + sy.toFixed(3) + ')';
     limbs(sec, el, moving, f, wf);
     var air = area ? Math.max(0, floorY() - y) : 0;
