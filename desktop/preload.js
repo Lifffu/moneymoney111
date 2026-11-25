@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('pet', {
   solid: (on) => ipcRenderer.send('pet:solid', !!on),
   menu: () => ipcRenderer.send('pet:menu'),
   open: () => ipcRenderer.send('pet:open'),
+  log: (m) => ipcRenderer.send('pet:log', String(m).slice(0, 600)),   // 写进 budoudou.log，查问题用
   on: (ch, fn) => {
     const ok = ['pet:state', 'pet:feed', 'pet:wave', 'pet:away', 'pet:cursor', 'pet:stealEnd', 'pet:unlock', 'pet:visitWarn', 'pet:leave', 'pet:arrive', 'pet:kept'];
     if (ok.includes(ch)) ipcRenderer.on(ch, (_e, data) => fn(data));

@@ -19,7 +19,7 @@
   var FAST = /[?&]fast=1/.test(location.search);   // 开发测试用：所有等待时间缩短
   var nextTalk = now() + (FAST ? 3000 : rand(150, 330) * 1000), nextSpecial = now() + (FAST ? 6000 : rand(40, 90) * 1000);
   // 手脚动画（和网站乐园一样的网格变形，warp.js）：画好的 canvas 直接放进 #body，原图留着做点击判断
-  var WARP = window.BDD_WARP2D, warpCv = null, warpBad = false, warpChecked = 0, gest = null, breath = Math.random() * 6;
+  var WARP = window.BDD_WARP2D, warpCv = null, warpBad = false, warpChecked = 0, warpLogged = false, gest = null, breath = Math.random() * 6;
   var hitCanvas = document.createElement('canvas'), hitCtx = hitCanvas.getContext('2d', { willReadFrequently: true }), hitReady = false;
 
   var GREET = {
@@ -488,14 +488,17 @@
     }
     // 用 2D 画布画网格变形（不用 WebGL：有的 Windows 显卡在透明窗口里画 WebGL 会错位或画不出来）
     if (!warpCv) { warpCv = document.createElement('canvas'); warpCv.id = 'cv'; warpCv._c = warpCv.getContext('2d'); warpCv.style.display = 'none'; body.insertBefore(warpCv, img.nextSibling); }
-    var side = Math.round(petW * (1 + 2 * WARP.M)), px = Math.min(560, Math.round(side * Math.min(2, window.devicePixelRatio || 1)));
-    if (warpCv._side !== side) {
-      warpCv._side = side; warpCv.width = warpCv.height = px;
-      warpCv.style.width = warpCv.style.height = side + 'px';
-      warpCv.style.left = warpCv.style.bottom = (-Math.round(petW * WARP.M)) + 'px';
+    // 画布整个待在窗口里面（不往窗口外伸，Windows 上伸出去的部分会被裁掉）：
+    // 宽 = 窗口宽，高 = 布兜兜高 + 头顶留一点给举起的手；原图贴底、居中
+    var cw = Math.max(petW, W), ch = Math.min(H - 14, petH + Math.round(petW * .2)), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (warpCv._k !== cw + 'x' + ch + 'x' + dpr) {
+      warpCv._k = cw + 'x' + ch + 'x' + dpr; warpCv.width = Math.round(cw * dpr); warpCv.height = Math.round(ch * dpr);
+      warpCv.style.width = cw + 'px'; warpCv.style.height = ch + 'px';
+      warpCv.style.left = Math.round((petW - cw) / 2) + 'px'; warpCv.style.bottom = '0px';
     }
+    var unit = petW * dpr, org = [(warpCv.width - unit) / 2, warpCv.height - unit];
     var okDraw = false;
-    try { okDraw = WARP.draw(st.doll, warpCv._c, px, [armAng(L.aL, aL, true), armAng(L.aR, aR, false), fL, fR], [yL, yR]); } catch (err) { warpBad = true; }
+    try { okDraw = WARP.draw(st.doll, warpCv._c, 0, [armAng(L.aL, aL, true), armAng(L.aR, aR, false), fL, fR], [yL, yR], org, unit); } catch (err) { warpBad = true; }
     if (!okDraw) { warpCv.style.display = 'none'; img.style.opacity = 1; return; }
     // 保险：头几次画完检查一下画布上真的有东西，空的就一直用原图（桌宠绝不能消失）
     if (warpChecked < 3) {
@@ -503,10 +506,16 @@
       try {
         var tc = document.createElement('canvas'); tc.width = tc.height = 24; var tx = tc.getContext('2d'); tx.drawImage(warpCv, 0, 0, 24, 24);
         var d = tx.getImageData(0, 0, 24, 24).data, sum = 0; for (var q = 3; q < d.length; q += 4) sum += d[q];
-        if (sum < 255 * 20) { warpBad = true; warpCv.style.display = 'none'; img.style.opacity = 1; return; }
+        if (sum < 255 * 20) { if (api.log) api.log('warp empty, fallback to image'); warpBad = true; warpCv.style.display = 'none'; img.style.opacity = 1; return; }
       } catch (err) { warpBad = true; warpCv.style.display = 'none'; img.style.opacity = 1; return; }
     }
     warpCv.style.display = ''; img.style.opacity = 0;
+    if (!warpLogged && api.log) {   // 第一次画出来：把窗口、画布、布兜兜的位置写进日志，万一显示不对好查
+      warpLogged = true;
+      var rc = warpCv.getBoundingClientRect(), ri = img.getBoundingClientRect(), rb = body.getBoundingClientRect();
+      api.log('warp ok doll=' + st.doll + ' win=' + innerWidth + 'x' + innerHeight + ' dpr=' + window.devicePixelRatio + ' pet=' + petW + 'x' + petH +
+        ' cv=' + [rc.left, rc.top, rc.width, rc.height].map(Math.round) + ' img=' + [ri.left, ri.top, ri.width, ri.height].map(Math.round) + ' body=' + [rb.left, rb.top, rb.width, rb.height].map(Math.round) + ' mode=' + mode);
+    }
   }
 
   api.on('pet:state', applyState);

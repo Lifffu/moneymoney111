@@ -141,11 +141,13 @@
     return o;
   }
   var rad = Math.PI / 180, K4 = ['aL', 'aR', 'fL', 'fR'];
-  function draw(id, ctx, S, ang, ty) {
+  // org = 原图左上角在画布上的位置（像素），unit = 原图在画布上多宽（像素）；不给就按 S 见方、四周留 M
+  function draw(id, ctx, S, ang, ty, org, unit) {
     if (!LIMBS[id]) return false;
     var o = docs[id] || (docs[id] = build(id));
     if (!o.ready) return false;
-    var L = o.L, P = o.P, W = o.W, img = o.img, iw = img.naturalWidth, ih = img.naturalHeight, k = S / (1 + 2 * M);
+    var L = o.L, P = o.P, W = o.W, img = o.img, iw = img.naturalWidth, ih = img.naturalHeight, k = unit || S / (1 + 2 * M);
+    var ox = org ? org[0] : M * k, oy = org ? org[1] : M * k;
     var piv = [], cs = [], sn = [];
     for (var i = 0; i < 4; i++) { var e = L[K4[i]] || [0, 0, 1, 1, 0, 0]; piv.push([e[4], e[5]]); cs.push(0); sn.push(0); }
     // 每个网格点变形后的位置（屏幕像素）
@@ -157,9 +159,9 @@
         var a = (ang[i] || 0) * rad * w[i], c = Math.cos(a), s = Math.sin(a), dx = p[0] - piv[i][0], dy = p[1] - piv[i][1];
         qx += c * dx - s * dy - dx; qy += s * dx + c * dy - dy + (i >= 2 ? (ty[i - 2] || 0) * w[i] : 0);
       }
-      Q[j] = [(qx + M) * k, (qy + M) * k];
+      Q[j] = [ox + qx * k, oy + qy * k];
     }
-    ctx.clearRect(0, 0, S, S);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     function tri(t) {
       var A = P[t[1]], B = P[t[2]], C = P[t[3]], a2 = Q[t[1]], b2 = Q[t[2]], c2 = Q[t[3]];
       var u0 = A[0] * iw, v0 = A[1] * ih, u1 = B[0] * iw, v1 = B[1] * ih, u2 = C[0] * iw, v2 = C[1] * ih;
@@ -177,8 +179,8 @@
     while (n < cells.length && cells[n][0] < 0) tri(cells[n++]);           // 脚（在身体后面）
     // 不动的部分：一块画完
     ctx.save(); ctx.beginPath();
-    o.stat.forEach(function (r) { ctx.rect((r[0] + M) * k - .5, (r[1] + M) * k - .5, r[2] * k + 1, r[3] * k + 1); });
-    ctx.clip(); ctx.drawImage(img, M * k, M * k, k, k); ctx.restore();
+    o.stat.forEach(function (r) { ctx.rect(ox + r[0] * k - .5, oy + r[1] * k - .5, r[2] * k + 1, r[3] * k + 1); });
+    ctx.clip(); ctx.drawImage(img, ox, oy, k, k); ctx.restore();
     while (n < cells.length) tri(cells[n++]);                                // 手（在身体前面）
     return true;
   }

@@ -343,6 +343,7 @@ ipcMain.handle('pet:steal', (_e, on, ox, oy) => {
   return true;
 });
 ipcMain.on('pet:open', () => openClient());
+ipcMain.on('pet:log', (_e, m) => { let extra = ''; try { const b = win.getBounds(), d = screen.getDisplayMatching(b); extra = ' bounds=' + JSON.stringify(b) + ' work=' + JSON.stringify(d.workArea) + ' scale=' + d.scaleFactor; } catch { /* ignore */ } log('[pet] ' + m + extra); });
 
 // ---------- 客户端窗口：磨砂玻璃 + 网站 ----------
 function glassSupported() {
