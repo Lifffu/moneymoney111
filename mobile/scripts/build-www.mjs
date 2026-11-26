@@ -21,6 +21,7 @@ for (const f of FILES) {
   cpSync(join(site, f), join(www, f));
 }
 cpSync(join(site, 'images'), join(www, 'images'), { recursive: true });
+cpSync(join(site, 'game'), join(www, 'game'), { recursive: true });   // 布兜兜大作战：只打包进 App，不放网站
 cpSync(join(site, 'vendor'), join(www, 'vendor'), { recursive: true });
 cpSync(join(app, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js'), join(www, 'vendor/supabase.js'));
 

@@ -78,3 +78,4 @@ body { padding: 10px 12px 16px; }
 .wide small { grid-column: 2; font-weight: 600; font-size: 11px; opacity: .7; }
 .wide:hover { filter: brightness(1.04); } .wide:active { transform: scale(.98); }
 .wide.upd { margin: 0 0 10px; background: linear-gradient(135deg, rgba(160, 140, 255, .45), rgba(120, 210, 255, .45)); }
+.wide.game { margin: 0 0 10px; background: linear-gradient(135deg, rgba(138, 108, 255, .35), rgba(255, 122, 162, .35)); }

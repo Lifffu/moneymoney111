@@ -278,6 +278,7 @@ ipcMain.on('menu:act', (e, cmd, arg) => {
   else if (cmd === 'feed') { close(); const t = menuFor && !menuFor.main && !menuFor.win.isDestroyed() ? menuFor.win : null; if (t) t.webContents.send('pet:feed'); else send('pet:feed'); }
   else if (cmd === 'friend') toggleFriend(String(arg));
   else if (cmd === 'update') { close(); goUpdate(); }
+  else if (cmd === 'game') { close(); openGame(); }
   else if (cmd === 'share') { close(); shareCookie(); }
   else if (cmd === 'sendhome') { close(); if (menuFor && !menuFor.main) toggleFriend(menuFor.id); }
   else if (cmd === 'doll') { close(); setDoll(String(arg)); }
@@ -435,6 +436,26 @@ ipcMain.handle('pet:steal', (e, on, ox, oy) => {
 });
 ipcMain.on('pet:open', () => openClient());
 ipcMain.on('pet:log', (e, m) => { let extra = ''; try { const r = recOf(e.sender) || { win }, b = r.win.getBounds(), d = screen.getDisplayMatching(b); extra = ' bounds=' + JSON.stringify(b) + ' work=' + JSON.stringify(d.workArea) + ' scale=' + d.scaleFactor; } catch { /* ignore */ } log('[pet] ' + m + extra); });
+
+// ---------- 布兜兜大作战（自走棋）：程序自带的游戏窗口 ----------
+let gameWin = null;
+function openGame() {
+  if (gameWin && !gameWin.isDestroyed()) { if (gameWin.isMinimized()) gameWin.restore(); gameWin.show(); gameWin.focus(); return; }
+  const wa = workAreaFor();
+  const mu = Object.keys(S.bonds).filter((k) => S.bonds[k] >= 3).join(',');   // 平时分饼干已经和好的组合：进游戏不闹别扭
+  gameWin = new BrowserWindow({
+    width: Math.min(1240, wa.width - 60), height: Math.min(860, wa.height - 40), minWidth: 400, minHeight: 640, show: false, title: 'Budoudou',
+    icon: path.join(__dirname, 'assets', 'icon.png'), backgroundColor: '#e6dcff', autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  gameWin.setMenuBarVisibility(false);
+  gameWin.loadURL('app://pet/game/index.html?p=desk&img=' + encodeURIComponent('../assets/dolls/') + '&lang=' + S.lang + '&mu=' + encodeURIComponent(mu));
+  gameWin.once('ready-to-show', () => gameWin.show());
+  if (process.platform === 'darwin' && app.dock) app.dock.show();
+  gameWin.on('closed', () => { gameWin = null; if (process.platform === 'darwin' && app.dock && !(client && !client.isDestroyed())) app.dock.hide(); });
+  gameWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  gameWin.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://pet/game/')) e.preventDefault(); });
+}
 
 // ---------- 有没有新版本：网站上放一个 desktop-latest.json（发新版时改里面的 version） ----------
 let update = null;   // { version, url }

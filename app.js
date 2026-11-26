@@ -2582,6 +2582,12 @@
     // 一点就开玩：顶栏的游戏手柄、首页的游戏卡片
     document.addEventListener('click', function (e) { if (e.target.closest('[data-play-merge]') && window.Games) { closeMenu(); window.Games.open('merge'); } });
     document.addEventListener('click', function (e) { if (e.target.closest('[data-open-bakery]') && window.Bakery) { closeMenu(); window.Bakery.open(); } });
+    // 布兜兜大作战：只在手机 App 里有（游戏文件打包在 App 里，网站上没有）
+    if (window.BDD_NATIVE) $$('[data-open-brawl]').forEach(function (b) { b.hidden = false; });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-open-brawl]') || !window.BDD_NATIVE) return;
+      location.href = 'game/index.html?p=mobile&img=' + encodeURIComponent('../images/illus/') + '&lang=' + state.lang + '&back=' + encodeURIComponent('../index.html');
+    });
     $('#tap-close').addEventListener('click', hideTap);
     bindTapDoll();
     $('#sheet-box').addEventListener('click', onSheetClick);

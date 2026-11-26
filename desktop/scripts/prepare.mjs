@@ -12,6 +12,9 @@ const illus = path.join(root, 'images', 'illus');
 for (const f of fs.readdirSync(illus)) if (f.endsWith('.webp')) fs.copyFileSync(path.join(illus, f), path.join(out, 'assets', 'dolls', f));
 fs.copyFileSync(path.join(illus, 'limbs.js'), path.join(out, 'limbs.js'));
 fs.copyFileSync(path.join(root, 'warp.js'), path.join(out, 'warp.js'));
+// 布兜兜大作战（自走棋）：游戏文件跟着 exe 走，不放在网站上
+fs.rmSync(path.join(out, 'game'), { recursive: true, force: true });
+fs.cpSync(path.join(root, 'game'), path.join(out, 'game'), { recursive: true });
 // personas.ts 是自动生成的：export const PERSONAS = {...};
 const ts = fs.readFileSync(path.join(root, 'supabase', 'functions', '_shared', 'personas.ts'), 'utf8');
 const json = ts.slice(ts.indexOf('{'), ts.lastIndexOf('}') + 1);
