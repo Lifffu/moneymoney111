@@ -2,9 +2,8 @@
 (function (root) {
   var T = {
     zh: {
-      spin: '转一下', free: '免费', slotTitle: '幸运转转机', augTitle: '挑一个强化', augSub: '整局都有效', augs: '强化', pity: '连着 3 次没中，下次保底',
-      sym_coin: '金币 +5', sym_xp: '经验 +6', sym_gift: '随机道具', sym_helm: '转职头盔', sym_heart: '回血 +10', sym_wild: '万能 ✨ · 三个连线挑大强化',
-      aug_atk: '全队攻击 +15%', aug_hp: '全队血量 +20%', aug_as: '全队攻速 +15%', aug_shield: '开场每只护盾 160', aug_crit: '暴击率 +15%', aug_mana: '开场能量 +25', aug_gold: '每波多 2 金币', aug_friend: '好朋友加成翻倍', aug_nosulk: '再也不闹别扭',
+      spin: '抽海克斯', free: '免费', slotTitle: '海克斯转转机', augTitle: '选择海克斯强化', augSub: '整局生效', augs: '海克斯', pity: '保底', rrHex: '换一批', tier1: '白银', tier2: '黄金', tier3: '棱彩',
+      sym_coin: '金币线：+6 金币', sym_gift: '礼物线：随机道具或转职头盔', sym_silver: '白银海克斯：连成一线，挑一个白银强化', sym_gold: '黄金海克斯：连成一线，挑一个黄金强化', sym_prism: '棱彩海克斯：连成一线，挑一个最强的棱彩强化', sym_wild: '万能星：能当任何符号，三个连线给黄金海克斯',
       title: '布兜兜大作战', sub: '无限闯关 · 把噩梦团子赶出梦乡', start: '开始闯关', cont: '继续上一局', best: '最好成绩：第 {n} 波', rank: '排行榜', rooms: '好友房间', soon: '即将开放', back: '返回',
       wave: '第 {n} 波', boss: 'Boss 波', fight: '开打！', reroll: '刷新', buyxp: '升级', lv: '{n} 级', sell: '卖掉 +{n}', bench: '板凳', items: '道具', shop: '商店', slots: '{a}/{b} 只上场',
       win: '赢啦！', lose: '输了 -{n} ❤', drops: '捡到：', income: '+{n} 金币', over: '游戏结束', reached: '撑到了第 {n} 波', again: '再来一局', home: '回到标题',
@@ -14,9 +13,8 @@
       stats: '血 {hp} · 攻击 {atk} · 攻速 {as} · 射程 {rng} · 护甲 {arm}', ab: '技能', cost: '{n} 费'
     },
     en: {
-      spin: 'Spin', free: 'Free', slotTitle: 'Lucky machine', augTitle: 'Pick a boost', augSub: 'Lasts the whole run', augs: 'Boosts', pity: 'Three misses in a row: next spin is a sure hit',
-      sym_coin: 'Gold +5', sym_xp: 'XP +6', sym_gift: 'Random item', sym_helm: 'Trait helmet', sym_heart: 'Heal +10', sym_wild: 'Wild ✨ · three in a line: pick a big boost',
-      aug_atk: 'Team attack +15%', aug_hp: 'Team HP +20%', aug_as: 'Team attack speed +15%', aug_shield: '160 shield each at start', aug_crit: 'Crit chance +15%', aug_mana: 'Start with +25 mana', aug_gold: '+2 gold every wave', aug_friend: 'Friend bonus doubled', aug_nosulk: 'No more sulking',
+      spin: 'Hex Spin', free: 'Free', slotTitle: 'Hextech Machine', augTitle: 'Choose a Hextech Augment', augSub: 'Lasts the whole run', augs: 'Augments', pity: 'Sure hit', rrHex: 'Reroll', tier1: 'Silver', tier2: 'Gold', tier3: 'Prismatic',
+      sym_coin: 'Gold line: +6 gold', sym_gift: 'Gift line: a random item or class helmet', sym_silver: 'Silver hex: line them up to pick a Silver augment', sym_gold: 'Gold hex: line them up to pick a Gold augment', sym_prism: 'Prismatic hex: line them up for the strongest augments', sym_wild: 'Wild star: counts as anything; three in a line give a Gold augment',
       title: 'Budoudou Brawl', sub: 'Endless waves · chase the nightmare blobs out of dreamland', start: 'Start', cont: 'Continue', best: 'Best: wave {n}', rank: 'Leaderboard', rooms: 'Friend rooms', soon: 'Coming soon', back: 'Back',
       wave: 'Wave {n}', boss: 'Boss wave', fight: 'Fight!', reroll: 'Reroll', buyxp: 'Level up', lv: 'Lv {n}', sell: 'Sell +{n}', bench: 'Bench', items: 'Items', shop: 'Shop', slots: '{a}/{b} on board',
       win: 'You win!', lose: 'Lost -{n} ❤', drops: 'Found: ', income: '+{n} gold', over: 'Game over', reached: 'You made it to wave {n}', again: 'Play again', home: 'Title screen',
@@ -26,9 +24,8 @@
       stats: 'HP {hp} · ATK {atk} · AS {as} · Range {rng} · Armor {arm}', ab: 'Skill', cost: '{n} gold'
     },
     fr: {
-      spin: 'Tourner', free: 'Gratuit', slotTitle: 'Machine porte-bonheur', augTitle: 'Choisis un bonus', augSub: 'Pour toute la partie', augs: 'Bonus', pity: 'Trois ratés de suite : le prochain est garanti',
-      sym_coin: 'Or +5', sym_xp: 'XP +6', sym_gift: 'Objet au hasard', sym_helm: 'Casque de trait', sym_heart: 'Soin +10', sym_wild: 'Joker ✨ · trois alignés : un gros bonus',
-      aug_atk: 'Attaque d’équipe +15 %', aug_hp: 'PV d’équipe +20 %', aug_as: 'Vitesse d’équipe +15 %', aug_shield: 'Bouclier de 160 au départ', aug_crit: 'Critique +15 %', aug_mana: '+25 mana au départ', aug_gold: '+2 or à chaque vague', aug_friend: 'Bonus d’amitié doublé', aug_nosulk: 'Plus jamais de bouderie',
+      spin: 'Tirage hex', free: 'Gratuit', slotTitle: 'Machine Hextech', augTitle: 'Choisis une amélioration Hextech', augSub: 'Pour toute la partie', augs: 'Améliorations', pity: 'Garanti', rrHex: 'Relancer', tier1: 'Argent', tier2: 'Or', tier3: 'Prismatique',
+      sym_coin: 'Ligne d’or : +6 or', sym_gift: 'Ligne cadeau : un objet ou un casque', sym_silver: 'Hex argent : alignes-en trois pour une amélioration Argent', sym_gold: 'Hex or : alignes-en trois pour une amélioration Or', sym_prism: 'Hex prismatique : les améliorations les plus fortes', sym_wild: 'Étoile joker : remplace tout ; trois alignées donnent une amélioration Or',
       title: 'Budoudou Bagarre', sub: 'Vagues sans fin · chasse les boules de cauchemar du pays des rêves', start: 'Commencer', cont: 'Continuer', best: 'Record : vague {n}', rank: 'Classement', rooms: 'Salons entre amis', soon: 'Bientôt', back: 'Retour',
       wave: 'Vague {n}', boss: 'Vague boss', fight: 'Combat !', reroll: 'Relancer', buyxp: 'Niveau +', lv: 'Niv. {n}', sell: 'Vendre +{n}', bench: 'Banc', items: 'Objets', shop: 'Boutique', slots: '{a}/{b} sur le plateau',
       win: 'Gagné !', lose: 'Perdu -{n} ❤', drops: 'Trouvé : ', income: '+{n} or', over: 'Fin de partie', reached: 'Tu as tenu jusqu’à la vague {n}', again: 'Rejouer', home: 'Écran titre',
@@ -73,5 +70,30 @@
     blanket: { i: '🧣', zh: '小毛毯：护甲 +25', en: 'Little blanket: +25 armor', fr: 'Petite couverture : +25 armure' },
     peace: { i: '🍪', zh: '和好饼干：这一局不再闹别扭', en: 'Peace cookie: no more sulking this run', fr: 'Biscuit de paix : plus de bouderie pour cette partie' }
   };
-  root.BDD_GAME_TXT = { T: T, TR: TR, AB: AB, IT: IT };
+  var HX = {
+    claws: { zh: ['小利爪', '全队攻击 +10%'], en: ['Little Claws', 'Team attack +10%'], fr: ['Petites griffes', 'Attaque d’équipe +10 %'] },
+    stuffing: { zh: ['加厚棉花', '全队血量 +15%'], en: ['Extra Stuffing', 'Team HP +15%'], fr: ['Rembourrage', 'PV d’équipe +15 %'] },
+    jingle: { zh: ['叮当铃', '全队攻速 +10%'], en: ['Jingle Bell', 'Team attack speed +10%'], fr: ['Clochette', 'Vitesse d’attaque +10 %'] },
+    bubble: { zh: ['泡泡罩', '开场每只护盾 120'], en: ['Bubble Guard', '120 shield each at start'], fr: ['Bulle protectrice', 'Bouclier de 120 au départ'] },
+    pocket: { zh: ['零花钱', '马上拿 10 金币'], en: ['Pocket Money', 'Get 10 gold now'], fr: ['Argent de poche', 'Gagne 10 or tout de suite'] },
+    giftbag: { zh: ['礼物袋', '马上拿 1 个道具'], en: ['Gift Bag', 'Get 1 item now'], fr: ['Sac cadeau', 'Gagne 1 objet tout de suite'] },
+    thread: { zh: ['金丝缝线', '全队护甲 +20'], en: ['Golden Thread', 'Team armor +20'], fr: ['Fil d’or', 'Armure d’équipe +20'] },
+    spark: { zh: ['小火花', '开场能量 +20'], en: ['Little Spark', 'Start with +20 mana'], fr: ['Petite étincelle', '+20 mana au départ'] },
+    moonblade: { zh: ['月光刃', '攻击 +18%，暴击 +10%'], en: ['Moon Blade', 'Attack +18%, crit +10%'], fr: ['Lame de lune', 'Attaque +18 %, critique +10 %'] },
+    castle: { zh: ['棉花城堡', '全队血量 +30%'], en: ['Cotton Castle', 'Team HP +30%'], fr: ['Château de coton', 'PV d’équipe +30 %'] },
+    piggy: { zh: ['存钱罐', '每波多 3 金币'], en: ['Piggy Bank', '+3 gold every wave'], fr: ['Tirelire', '+3 or à chaque vague'] },
+    hands: { zh: ['手拉手', '好朋友加成翻倍'], en: ['Hand in Hand', 'Friend bonus doubled'], fr: ['Main dans la main', 'Bonus d’amitié doublé'] },
+    makeup: { zh: ['和好如初', '再也不闹别扭，攻速 +6%'], en: ['Best Friends Again', 'No more sulking, attack speed +6%'], fr: ['Réconciliés', 'Plus de bouderie, vitesse +6 %'] },
+    jobbox: { zh: ['转职礼盒', '马上拿 1 个头盔和 1 个道具'], en: ['Class Box', 'Get a helmet and an item now'], fr: ['Coffret de classe', 'Gagne un casque et un objet'] },
+    feather: { zh: ['轻飘飘', '全队闪避 +15%'], en: ['Featherlight', 'Team dodge +15%'], fr: ['Légère comme une plume', 'Esquive d’équipe +15 %'] },
+    sweets: { zh: ['糖果罐', '每秒回 2% 血'], en: ['Candy Jar', 'Regen 2% HP per second'], fr: ['Bocal de bonbons', 'Régénère 2 % PV par seconde'] },
+    frenzy: { zh: ['梦境狂潮', '攻击 +30%，攻速 +20%'], en: ['Dream Frenzy', 'Attack +30%, attack speed +20%'], fr: ['Frénésie du rêve', 'Attaque +30 %, vitesse +20 %'] },
+    immortal: { zh: ['不倒绒绒', '血量 +45%，开场护盾 250'], en: ['Unbreakable Fluff', 'HP +45%, 250 shield at start'], fr: ['Peluche invincible', 'PV +45 %, bouclier de 250'] },
+    vault: { zh: ['金库钥匙', '马上拿 20 金币，每波多 4 金币'], en: ['Vault Key', '20 gold now, +4 gold every wave'], fr: ['Clé du coffre', '20 or maintenant, +4 or par vague'] },
+    meteor: { zh: ['流星雨', '暴击 +25%，对半血敌人伤害 +25%'], en: ['Meteor Shower', 'Crit +25%, +25% damage to foes under half HP'], fr: ['Pluie d’étoiles filantes', 'Critique +25 %, +25 % de dégâts sous 50 % PV'] },
+    growup: { zh: ['一夜长大', '马上拿 24 经验'], en: ['Overnight Growth', 'Get 24 XP now'], fr: ['Grandir d’un coup', 'Gagne 24 XP tout de suite'] },
+    lullaby: { zh: ['甜梦摇篮曲', '打倒敌人回 30% 血，每秒回 3%'], en: ['Sweet Lullaby', 'Heal 30% on kill, regen 3% per second'], fr: ['Douce berceuse', 'Soigne 30 % par victime, régénère 3 %/s'] },
+    starfall: { zh: ['星落', '开场能量 +50，攻速 +15%'], en: ['Starfall', 'Start with +50 mana, attack speed +15%'], fr: ['Chute d’étoiles', '+50 mana au départ, vitesse +15 %'] }
+  };
+  root.BDD_GAME_TXT = { T: T, TR: TR, AB: AB, IT: IT, HX: HX };
 })(typeof window !== 'undefined' ? window : globalThis);

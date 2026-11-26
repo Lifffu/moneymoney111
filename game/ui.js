@@ -84,7 +84,8 @@
       '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div><div class="tb-stat gold">' + A.ICON.coin + '<b></b></div><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div>' +
         '<div class="tb-stat pop"><i>🧸</i><b></b></div><div class="tb-lv"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="pr"/></svg><b></b><small></small></div><div class="tb-augs"></div></header>' +
       // 左：转转机 + 道具 + 羁绊
-      '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-head"><b>' + esc(t('slotTitle')) + '</b><span class="mc-cost"></span></div>' +
+      '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t('slotTitle')) + '</b><span class="mc-cost"></span></div>' +
+        '<div class="mc-odds"><span class="o1">' + A.SYM.silver + '</span><span class="o2">' + A.SYM.gold + '</span><span class="o3">' + A.SYM.prism + '</span></div>' +
         '<div class="reels"></div><svg class="mc-lines" viewBox="0 0 300 300" preserveAspectRatio="none"></svg><button class="lever" data-a="spin"><i class="stick"></i><i class="knob"></i></button></div>' +
         '<button class="spin" data-a="spin"></button><div class="got"></div>' +
         '<div class="lab">' + esc(t('items')) + '</div><div class="items"></div>' +
@@ -160,7 +161,7 @@
     $('.tb-lv small', ui.g).textContent = run.level >= 9 ? 'MAX' : run.xp + '/' + G.XP_NEED[run.level];
     var p = run.level >= 9 ? 1 : run.xp / G.XP_NEED[run.level], C = 2 * Math.PI * 16, pr = $('.tb-lv .pr', ui.g);
     pr.style.strokeDasharray = C; pr.style.strokeDashoffset = C * (1 - p);
-    $('.tb-augs', ui.g).innerHTML = (run.augs || []).map(function (a) { return '<button class="augchip" data-augi="' + a + '" title="' + esc(t('aug_' + a)) + '">' + A.AUG_ICON[a] + '</button>'; }).join('');
+    $('.tb-augs', ui.g).innerHTML = (run.augs || []).filter(function (a) { return G.HEX[a]; }).map(function (a) { return '<button class="augchip" data-augi="' + a + '" title="' + esc(hexName(a) + ' · ' + hexDesc(a)) + '">' + A.augIcon(a, G.HEX[a].t) + '</button>'; }).join('');
     renderUnits(); renderBench(); renderItems(); renderShop(); renderTraits(); renderSlot(); renderAugPick(); renderPower();
     var n = run.board.length, max = G.slots(run);
     ui.cap.innerHTML = n ? '' : '<span>' + esc(t('hintDrag')) + '</span>';
@@ -240,12 +241,12 @@
   // ---------- 幸运转转机 ----------
   function renderSlot(spinning) {
     var cost = G.spinCost(run), last = run.slot, off = !!run.augOffer || run.gold < cost || phase !== 'plan';
-    ui.spinBtn.innerHTML = '<b>' + esc(t('spin')) + '</b><small>' + (cost ? A.ICON.coin + cost : esc(t('free'))) + '</small>';
+    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.SYM.prism + '</span><b>' + esc(t('spin')) + '</b><small>' + A.ICON.coin + cost + '</small>';
     ui.spinBtn.disabled = off; ui.lever.disabled = off;
     ui.spinBtn.classList.toggle('free', !cost);
-    $('.mc-cost', ui.g).textContent = run.pity >= 2 ? '✨' : '';
+    $('.mc-cost', ui.g).textContent = run.pity >= 2 ? t('pity') : '';
     if (spinning) return;
-    var g = last ? last.g : ['coin', 'xp', 'gift', 'heart', 'wild', 'helm', 'xp', 'coin', 'gift'];
+    var g = last ? last.g : ['silver', 'coin', 'gold', 'gift', 'wild', 'gift', 'gold', 'coin', 'prism'];
     ui.reels.querySelectorAll('.reel').forEach(function (n, i) { n.innerHTML = A.SYM[g[i]]; n.dataset.sym = g[i]; n.classList.toggle('dim', !last); });
     drawLines(last ? last.hits : []);
   }
@@ -284,15 +285,25 @@
     if (x[0] === 'xp') return '⬆ +' + x[1];
     if (x[0] === 'heart') return A.ICON.heart + '+' + x[1];
     if (x[0] === 'item') return itemIcon(x[1]);
-    if (x[0] === 'aug') return '✨';
+    if (x[0] === 'hex') return '<span class="gx t' + x[1] + '">' + A.SYM[['', 'silver', 'gold', 'prism'][x[1]]] + '</span>' + esc(t('tier' + x[1]));
     return '';
   }
+  function hexName(id) { var h = X.HX[id]; return h ? (h[lang] || h.zh)[0] : id; }
+  function hexDesc(id) { var h = X.HX[id]; return h ? (h[lang] || h.zh)[1] : ''; }
   function renderAugPick() {
     var ov = $('.augpick', ui.g);
     if (!run.augOffer) { if (ov) ov.remove(); return; }
-    if (ov) return;
-    ov = el('div', 'augpick', '<div class="ap-in panel"><div class="rib">' + esc(t('augTitle')) + '</div><p>' + esc(t('augSub')) + '</p><div class="ap-cards">' +
-      run.augOffer.map(function (a, i) { return '<button class="apc" data-aug="' + i + '"><span class="ai">' + A.AUG_ICON[a] + '</span><b>' + esc(t('aug_' + a)) + '</b></button>'; }).join('') + '</div></div>');
+    var key = run.augOffer.join(',');
+    if (ov && ov.dataset.k === key) return;
+    if (ov) ov.remove();
+    var tier = run.augTier || 1;
+    ov = el('div', 'augpick t' + tier, '<i class="ap-rays"></i><div class="ap-in"><div class="ap-head"><small>' + esc(t('tier' + tier)) + '</small><h2>' + esc(t('augTitle')) + '</h2><p>' + esc(t('augSub')) + '</p></div><div class="ap-cards">' +
+      run.augOffer.map(function (a, i) {
+        var tt = G.HEX[a].t;
+        return '<button class="apc t' + tt + '" data-aug="' + i + '" style="--i:' + i + '"><i class="apc-glow"></i><span class="ai">' + A.augIcon(a, tt) + '</span><em>' + esc(t('tier' + tt)) + '</em><b>' + esc(hexName(a)) + '</b><p>' + esc(hexDesc(a)) + '</p></button>';
+      }).join('') + '</div>' +
+      (run.augRr ? '<button class="ap-rr" data-augrr="1">' + A.ICON.reroll + '<span>' + esc(t('rrHex')) + '</span></button>' : '<i class="ap-rr gone"></i>') + '</div>');
+    ov.dataset.k = key;
     ui.g.appendChild(ov);
   }
 
@@ -301,9 +312,10 @@
     var b;
     if ((b = e.target.closest('[data-sp]'))) { speed = speed >= 3 ? 1 : speed + 1; b.textContent = speed + '×'; try { localStorage.setItem('bdd_brawl_speed', speed); } catch (er) { /* ignore */ } return; }
     if ((b = e.target.closest('[data-menu]'))) { showMenu(); return; }
-    if ((b = e.target.closest('[data-augi]'))) { tip(t('aug_' + b.dataset.augi)); return; }
+    if ((b = e.target.closest('[data-augi]'))) { tip(hexName(b.dataset.augi) + ' · ' + hexDesc(b.dataset.augi)); return; }
     if (phase !== 'plan') { if (e.target.closest('.u')) showInfo(e.target.closest('.u')); return; }
     if (dragJustEnded) return;
+    if ((b = e.target.closest('[data-augrr]'))) { if (G.act(run, 'augrr')) { persist(); renderAugPick(); } return; }
     if ((b = e.target.closest('[data-aug]'))) { if (G.act(run, 'aug', +b.dataset.aug)) { persist(); plan(); } return; }
     if ((b = e.target.closest('[data-buy]'))) { var id0 = run.shop[+b.dataset.buy]; if (G.act(run, 'buy', +b.dataset.buy)) { b.classList.add('bought'); setTimeout(function () { plan(); }, 150); } else toast(run.gold < G.UNITS[id0].cost ? '🪙 ×' : t('hintBench')); return; }
     if ((b = e.target.closest('[data-a]'))) {
