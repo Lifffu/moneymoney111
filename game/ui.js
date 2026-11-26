@@ -74,47 +74,55 @@
         '<button class="h-btn sp" data-sp></button><button class="h-btn" data-menu>' + A.ICON.menu + '</button>' +
       '</header>' +
       '<aside class="traits"></aside>' +
-      '<main class="arena"><div class="stage"><div class="board"><div class="cells"></div></div></div><div class="units"></div><div class="fx"></div><div class="hint"></div></main>' +
+      '<main class="arena"><div class="field"><i class="ground"></i><i class="divider"></i><div class="cells"></div><div class="units"></div><div class="fx"></div></div><div class="hint"></div><div class="augbar"></div></main>' +
+      '<section class="slotm"><div class="sm-frame"><div class="sm-top"><b>' + esc(t('slotTitle')) + '</b><span class="sm-pity"></span></div><div class="reels"></div><svg class="sm-lines" viewBox="0 0 300 300" preserveAspectRatio="none"></svg></div>' +
+        '<button class="sm-go" data-a="spin"></button><div class="sm-got"></div></section>' +
       '<section class="tray"><div class="bench"></div><div class="items"></div></section>' +
       '<footer class="shopbar"><button class="sb xp" data-a="xp"></button><div class="cards"></div><button class="sb rr" data-a="reroll"></button><button class="sb go" data-a="fight"></button><div class="sellzone"></div></footer>' +
       '<div class="info" hidden></div><div class="banner" hidden></div><div class="intro"></div><div class="toast"></div>';
     app.appendChild(g);
-    ui = { g: g, board: $('.board', g), cells: $('.cells', g), units: $('.units', g), fx: $('.fx', g), hint: $('.hint', g), bench: $('.bench', g), items: $('.items', g), cards: $('.cards', g), traits: $('.traits', g),
+    ui = { g: g, board: $('.field', g), cells: $('.cells', g), reels: $('.reels', g), smLines: $('.sm-lines', g), smGo: $('.sm-go', g), smGot: $('.sm-got', g), augbar: $('.augbar', g), units: $('.units', g), fx: $('.fx', g), hint: $('.hint', g), bench: $('.bench', g), items: $('.items', g), cards: $('.cards', g), traits: $('.traits', g),
            info: $('.info', g), banner: $('.banner', g), intro: $('.intro', g), toast: $('.toast', g), shopbar: $('.shopbar', g), sell: $('.sellzone', g) };
     var ch = '';
-    for (var r = 0; r < G.ROWS; r++) for (var c = 0; c < G.COLS; c++) ch += '<i class="cell' + (r >= G.MY_ROW0 ? ' mine' : ' foe') + ((r + c) % 2 ? ' alt' : '') + '" data-r="' + r + '" data-c="' + c + '"></i>';
-    ui.cells.innerHTML = ch;
+    for (var r = 0; r < G.ROWS; r++) for (var c = 0; c < G.COLS; c++) ch += '<i class="cell' + (c < G.MY_COLS ? ' mine' : ' foe') + ((r + c) % 2 ? ' alt' : '') + '" data-r="' + r + '" data-c="' + c + '"></i>';
+    var rl = ''; for (var k = 0; k < 9; k++) rl += '<i class="reel" data-k="' + k + '"></i>';
+    ui.cells.innerHTML = ch; ui.reels.innerHTML = rl;
     g.addEventListener('click', onClick);
     g.addEventListener('pointerdown', onDown);
     $('[data-sp]', g).textContent = speed + '×';
     window.addEventListener('resize', layout);
     layout(); requestAnimationFrame(layout); setTimeout(layout, 300);
   }
+  var GEO = null;
   function layout() {
     if (!ui.board) return;
-    var arena = $('.arena', ui.g), a = arena.getBoundingClientRect();
-    // 先按估算的大小放，再量一下透视以后棋盘实际占了多大，超出就按比例缩回来
-    var cell = Math.floor(Math.min(a.width / (G.COLS + .8), a.height / (G.ROWS * .84 + 1.2)));
-    cell = Math.max(30, Math.min(cell, 96));
-    ui.g.style.setProperty('--cell', cell + 'px');
-    var b = ui.board.getBoundingClientRect(), pad = cell * .45;
-    var k = Math.min(1, a.width / (b.width + pad * 2), a.height / (b.height + cell * 1.5));   // 底下留出云朵岛厚边的位置
-    if (k < .99) { cell = Math.max(28, Math.floor(cell * k)); ui.g.style.setProperty('--cell', cell + 'px'); }
+    var f = ui.board.getBoundingClientRect(), W = f.width, H = f.height;
+    // 每一条纵深越靠后越小（透视）：缩放 .8 → 1；格子宽 cw，行距 lh
+    var cw = Math.min(W / 8.4, H / (4 * .9 + 1.6)), lh = cw * .9;
+    lh = Math.max(lh, Math.min(cw * 1.2, (H - cw * 1.6) / 4.2));          // 竖着的空间多：纵深拉开一点，别挤在一起
+    var total = lh * 4 + cw * 1.25, top = Math.max(cw * 1.05, (H - total) / 2 + cw * 1.05);
+    GEO = { W: W, H: H, cw: cw, lh: lh, top: top };
+    ui.g.style.setProperty('--cell', Math.round(cw) + 'px');
+    ui.cells.querySelectorAll('.cell').forEach(function (n) {
+      var R = cellRect(+n.dataset.r, +n.dataset.c);
+      n.style.left = (R.x - R.w * .46) + 'px'; n.style.top = (R.bottom - lh * .86) + 'px'; n.style.width = (R.w * .92) + 'px'; n.style.height = (lh * .8) + 'px';
+    });
+    var d = ui.board.querySelector('.divider'); d.style.left = (W / 2) + 'px'; d.style.top = (top - lh * .9) + 'px'; d.style.height = (lh * 4 + lh * .4) + 'px';
+    var gr = ui.board.querySelector('.ground'); gr.style.top = (top - lh * 1.15) + 'px'; gr.style.height = (lh * 4.5) + 'px';
     placeAll(true);
   }
-  // 布兜兜不放在斜着的棋盘里面（浏览器 3D 叠放会把上半身切掉），而是画在上面一层：
-  // 每只按它那一格在屏幕上的实际位置摆，格子远一点就小一点，透视效果照样有
+  function laneScale(r) { return .8 + r * .067; }
   function cellRect(r, c) {
-    var cell = ui.cells.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]'); if (!cell) return null;
-    var a = $('.arena', ui.g).getBoundingClientRect(), b = cell.getBoundingClientRect();
-    return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, bottom: b.bottom - a.top, w: b.width };
+    if (!GEO) return null;
+    var k = laneScale(r), w = GEO.cw * k, x = GEO.W / 2 + (c - 3.5) * w, bottom = GEO.top + r * GEO.lh + GEO.lh * .2;
+    return { x: x, y: bottom - GEO.lh * .45, bottom: bottom, w: w };
   }
   function place(n, r, c, instant) {
     var R = cellRect(r, c); if (!R) return;
-    var w = R.w * 1.04;
+    var w = R.w * 1.06;
     if (instant) n.style.transition = 'none';
     n.style.width = w + 'px'; n.style.height = w + 'px';
-    n.style.left = (R.x - w / 2) + 'px'; n.style.top = (R.bottom - w * 1.02) + 'px';
+    n.style.left = (R.x - w / 2) + 'px'; n.style.top = (R.bottom - w * .95) + 'px';
     n.style.zIndex = 10 + r * 10;
     n.dataset.r = r; n.dataset.c = c;
     if (instant) { void n.offsetWidth; n.style.transition = ''; }
@@ -149,9 +157,67 @@
     $('.h-lv b', ui.g).textContent = run.level;
     var p = run.level >= 9 ? 1 : run.xp / G.XP_NEED[run.level], C = 2 * Math.PI * 16;
     var pr = $('.h-lv .pr', ui.g); pr.style.strokeDasharray = C; pr.style.strokeDashoffset = C * (1 - p);
-    renderUnits(); renderBench(); renderItems(); renderShop(); renderTraits();
+    renderUnits(); renderBench(); renderItems(); renderShop(); renderTraits(); renderSlot(); renderAugs();
     var n = run.board.length, max = G.slots(run);
     ui.hint.innerHTML = '<span class="cap' + (n >= max ? ' full' : '') + '">' + n + ' / ' + max + '</span>' + (n ? '' : '<span class="tip">' + esc(t('hintDrag')) + '</span>');
+  }
+  // ---------- 幸运转转机（老虎机抽强化） ----------
+  function renderSlot(spinning) {
+    var cost = G.spinCost(run), last = run.slot;
+    ui.smGo.innerHTML = '<b>' + esc(t('spin')) + '</b><small>' + (cost ? A.ICON.coin + cost : esc(t('free'))) + '</small>';
+    ui.smGo.disabled = !!run.augOffer || run.gold < cost || phase !== 'plan';
+    ui.smGo.classList.toggle('free', !cost);
+    $('.sm-pity', ui.g).textContent = run.pity >= 2 ? '✨ ' + t('pity') : '';
+    if (spinning) return;
+    var g = last ? last.g : ['coin', 'xp', 'gift', 'heart', 'wild', 'helm', 'xp', 'coin', 'gift'];
+    ui.reels.querySelectorAll('.reel').forEach(function (n, i) { n.innerHTML = A.SYM[g[i]]; n.dataset.sym = g[i]; n.classList.toggle('dim', !last); });
+    drawLines(last ? last.hits : []);
+  }
+  function drawLines(hits) {
+    var P = [[50, 50], [150, 50], [250, 50], [50, 150], [150, 150], [250, 150], [50, 250], [150, 250], [250, 250]];
+    ui.smLines.innerHTML = hits.map(function (h) { var L = G.LINES[h.line]; return '<polyline points="' + L.map(function (i) { return P[i].join(','); }).join(' ') + '"/>'; }).join('');
+    ui.reels.querySelectorAll('.reel').forEach(function (n) { n.classList.remove('win'); });
+    hits.forEach(function (h) { G.LINES[h.line].forEach(function (i) { ui.reels.children[i].classList.add('win'); }); });
+  }
+  function doSpin() {
+    if (!G.act(run, 'spin')) { if (run.gold < G.spinCost(run)) toast('🪙 ×'); return; }
+    persist();
+    var res = run.slot, reels = ui.reels.children, keys = G.SYMS, spinning = true;
+    phase = 'spinning'; renderSlot(true); ui.smGo.disabled = true; drawLines([]); ui.smGot.innerHTML = '';
+    for (var i = 0; i < 9; i++) reels[i].classList.add('rolling');
+    var iv = setInterval(function () { for (var i = 0; i < 9; i++) if (reels[i].classList.contains('rolling')) reels[i].innerHTML = A.SYM[keys[Math.floor(Math.random() * keys.length)]]; }, 70);
+    [0, 1, 2].forEach(function (col) {
+      setTimeout(function () {
+        for (var row = 0; row < 3; row++) { var k = row * 3 + col; reels[k].classList.remove('rolling', 'dim'); reels[k].innerHTML = A.SYM[res.g[k]]; reels[k].classList.add('stop'); }
+        if (col === 2) {
+          clearInterval(iv); spinning = false;
+          setTimeout(function () {
+            ui.reels.querySelectorAll('.stop').forEach(function (n) { n.classList.remove('stop'); });
+            drawLines(res.hits);
+            ui.smGot.innerHTML = res.got.map(function (x) { return '<span class="gotx">' + gotLabel(x) + '</span>'; }).join('');
+            phase = 'plan'; renderAll();
+          }, 180);
+        }
+      }, 520 + col * 260);
+    });
+  }
+  function gotLabel(x) {
+    if (x[0] === 'coin') return A.ICON.coin + '+' + x[1];
+    if (x[0] === 'xp') return '⬆ +' + x[1] + ' XP';
+    if (x[0] === 'heart') return A.ICON.heart + '+' + x[1];
+    if (x[0] === 'item') return itemIcon(x[1]);
+    if (x[0] === 'aug') return '✨';
+    return '';
+  }
+  // ---------- 大强化 ----------
+  function renderAugs() {
+    ui.augbar.innerHTML = (run.augs || []).map(function (a) { return '<button class="augchip" data-augi="' + a + '" title="' + esc(t('aug_' + a)) + '">' + A.AUG_ICON[a] + '</button>'; }).join('');
+    var ov = $('.augpick', ui.g);
+    if (!run.augOffer) { if (ov) ov.remove(); return; }
+    if (ov) return;
+    ov = el('div', 'augpick', '<div class="ap-in"><div class="rib">' + esc(t('augTitle')) + '</div><p>' + esc(t('augSub')) + '</p><div class="ap-cards">' +
+      run.augOffer.map(function (a, i) { return '<button class="apc" data-aug="' + i + '"><span class="ai">' + A.AUG_ICON[a] + '</span><b>' + esc(t('aug_' + a)) + '</b></button>'; }).join('') + '</div></div>');
+    ui.g.appendChild(ov);
   }
   function sprite(u, rel) {
     var d = G.UNITS[u.id];
@@ -216,6 +282,8 @@
     var b;
     if ((b = e.target.closest('[data-sp]'))) { speed = speed >= 3 ? 1 : speed + 1; b.textContent = speed + '×'; try { localStorage.setItem('bdd_brawl_speed', speed); } catch (er) { /* ignore */ } return; }
     if ((b = e.target.closest('[data-menu]'))) { showMenu(); return; }
+    if ((b = e.target.closest('[data-aug]'))) { if (G.act(run, 'aug', +b.dataset.aug)) { persist(); plan(); } return; }
+    if ((b = e.target.closest('[data-augi]'))) { tip(t('aug_' + b.dataset.augi)); return; }
     if (phase !== 'plan') { if (e.target.closest('.u')) showInfo(e.target.closest('.u')); return; }
     if (dragJustEnded) return;
     if ((b = e.target.closest('[data-buy]'))) { var id0 = run.shop[+b.dataset.buy]; if (G.act(run, 'buy', +b.dataset.buy)) { b.classList.add('bought'); setTimeout(function () { plan(); }, 160); } else toast(run.gold < G.UNITS[id0].cost ? '🪙 ×' : t('hintBench')); return; }
@@ -223,8 +291,10 @@
       var a = b.dataset.a;
       if (a === 'xp') { if (G.act(run, 'xp')) { plan(); $('.h-lv', ui.g).classList.remove('pulse'); void ui.g.offsetWidth; $('.h-lv', ui.g).classList.add('pulse'); } return; }
       if (a === 'reroll') { if (G.act(run, 'reroll')) { plan(); ui.cards.classList.remove('roll'); void ui.cards.offsetWidth; ui.cards.classList.add('roll'); } return; }
-      if (a === 'fight') { doFight(); return; }
+      if (a === 'fight') { if (run.augOffer) { renderAugs(); return; } doFight(); return; }
+      if (a === 'spin') { doSpin(); return; }
     }
+    if ((b = e.target.closest('.reel'))) { tip(t('sym_' + b.dataset.sym)); return; }
     if ((b = e.target.closest('[data-tr]'))) { tip(L(X.TR[b.dataset.tr].d)); return; }
     if ((b = e.target.closest('[data-rel]'))) { tip(t(b.dataset.rel)); return; }
     if ((b = e.target.closest('[data-it]'))) { tip(itemDesc(run.items[+b.dataset.it])); return; }
@@ -330,6 +400,7 @@
     phase = 'battle';
     ui.info.hidden = true;
     ui.g.classList.add('fighting');
+    renderSlot();
     play(res);
   }
   function play(res) {
@@ -362,7 +433,7 @@
     f.n.querySelector('.hpb').style.width = (hp / tot * 100) + '%';
     var sh = f.n.querySelector('.shb'); sh.style.left = (hp / tot * 100) + '%'; sh.style.width = (f.shield / tot * 100) + '%';
   }
-  function cellXY(r, c) { var R = cellRect(r, c) || { x: 0, y: 0, w: 40 }; return { x: R.x, y: R.y - R.w * .35 }; }
+  function cellXY(r, c) { var R = cellRect(r, c) || { x: 0, y: 0, w: 40 }; return { x: R.x, y: R.bottom - R.w * .55 }; }
   function float(f, text, cls) {   // 数字飘在布兜兜身上（跟着立起来的那层，不会被透视压扁）
     var n = el('span', 'num ' + (cls || ''), text);
     n.style.setProperty('--jx', (Math.random() * 30 - 15).toFixed(0) + '%');

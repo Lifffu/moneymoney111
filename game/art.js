@@ -38,5 +38,15 @@
     sword: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4H20v5.5L10 19.5 4.5 14z"/><path d="M7 17l-3 3M8.5 13l2.5 2.5"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>'
   };
-  root.BDD_GAME_ART = { traitSvg: traitSvg, foe: foe, ICON: ICON };
+  // 老虎机上的图案
+  var SYM = {
+    coin: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#ffcf4a" stroke="#a8700e" stroke-width="2.5"/><circle cx="24" cy="24" r="11" fill="none" stroke="#e0a21c" stroke-width="2.5"/><path d="M19 20l5-3 5 3" stroke="#fff6c9" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="17" cy="15" rx="4" ry="2.5" fill="#fff" opacity=".6" transform="rotate(-30 17 15)"/></svg>',
+    xp: '<svg viewBox="0 0 48 48"><path d="M24 5l5.5 11.5 12.5 1.8-9 8.8 2.1 12.5L24 33.7 12.9 39.6 15 27.1 6 18.3l12.5-1.8z" fill="#7fd3ff" stroke="#2a78b8" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 30V17M19 22l5-5 5 5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    gift: '<svg viewBox="0 0 48 48"><rect x="8" y="19" width="32" height="22" rx="4" fill="#ff8fb3" stroke="#b83a64" stroke-width="2.5"/><rect x="6" y="13" width="36" height="9" rx="3" fill="#ffb3cb" stroke="#b83a64" stroke-width="2.5"/><path d="M24 13v28" stroke="#ffd45e" stroke-width="5"/><path d="M24 13c-4-7-12-6-10-1 2 4 10 1 10 1zM24 13c4-7 12-6 10-1-2 4-10 1-10 1z" fill="#ffd45e" stroke="#a8700e" stroke-width="2"/></svg>',
+    helm: '<svg viewBox="0 0 48 48"><path d="M8 30c0-11 7-19 16-19s16 8 16 19z" fill="#ffd45e" stroke="#a8700e" stroke-width="2.5"/><rect x="6" y="29" width="36" height="7" rx="3.5" fill="#f5a623" stroke="#a8700e" stroke-width="2.5"/><path d="M24 11V6" stroke="#a8700e" stroke-width="2.5"/><circle cx="24" cy="5" r="3" fill="#ff6f91"/><ellipse cx="17" cy="20" rx="3.5" ry="2" fill="#fff" opacity=".6" transform="rotate(-35 17 20)"/></svg>',
+    heart: '<svg viewBox="0 0 48 48"><path d="M24 41S7 31 7 18.5A9 9 0 0 1 24 13a9 9 0 0 1 17 5.5C41 31 24 41 24 41z" fill="#ff6f91" stroke="#b8304f" stroke-width="2.5"/><ellipse cx="16" cy="18" rx="3.5" ry="2.2" fill="#fff" opacity=".7"/></svg>',
+    wild: '<svg viewBox="0 0 48 48"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#ff8fb3"/><stop offset="1" stop-color="#9b84ff"/></linearGradient></defs><path d="M24 3l4.5 16.5L45 24l-16.5 4.5L24 45l-4.5-16.5L3 24l16.5-4.5z" fill="url(#wg)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="37" cy="10" r="3" fill="#fff"/><circle cx="10" cy="37" r="2" fill="#fff"/></svg>'
+  };
+  var AUG_ICON = { atk: '⚔️', hp: '🧸', as: '🔔', shield: '🛡️', crit: '💥', mana: '🔮', gold: '🪙', friend: '💞', nosulk: '🕊️' };
+  root.BDD_GAME_ART = { traitSvg: traitSvg, foe: foe, ICON: ICON, SYM: SYM, AUG_ICON: AUG_ICON };
 })(typeof window !== 'undefined' ? window : globalThis);

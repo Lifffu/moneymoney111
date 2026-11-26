@@ -2,6 +2,9 @@
 (function (root) {
   var T = {
     zh: {
+      spin: '转一下', free: '免费', slotTitle: '幸运转转机', augTitle: '挑一个强化', augSub: '整局都有效', augs: '强化', pity: '连着 3 次没中，下次保底',
+      sym_coin: '金币 +5', sym_xp: '经验 +6', sym_gift: '随机道具', sym_helm: '转职头盔', sym_heart: '回血 +10', sym_wild: '万能 ✨ · 三个连线挑大强化',
+      aug_atk: '全队攻击 +15%', aug_hp: '全队血量 +20%', aug_as: '全队攻速 +15%', aug_shield: '开场每只护盾 160', aug_crit: '暴击率 +15%', aug_mana: '开场能量 +25', aug_gold: '每波多 2 金币', aug_friend: '好朋友加成翻倍', aug_nosulk: '再也不闹别扭',
       title: '布兜兜大作战', sub: '无限闯关 · 把噩梦团子赶出梦乡', start: '开始闯关', cont: '继续上一局', best: '最好成绩：第 {n} 波', rank: '排行榜', rooms: '好友房间', soon: '即将开放', back: '返回',
       wave: '第 {n} 波', boss: 'Boss 波', fight: '开打！', reroll: '刷新', buyxp: '升级', lv: '{n} 级', sell: '卖掉 +{n}', bench: '板凳', items: '道具', shop: '商店', slots: '{a}/{b} 只上场',
       win: '赢啦！', lose: '输了 -{n} ❤', drops: '捡到：', income: '+{n} 金币', over: '游戏结束', reached: '撑到了第 {n} 波', again: '再来一局', home: '回到标题',
@@ -11,6 +14,9 @@
       stats: '血 {hp} · 攻击 {atk} · 攻速 {as} · 射程 {rng} · 护甲 {arm}', ab: '技能', cost: '{n} 费'
     },
     en: {
+      spin: 'Spin', free: 'Free', slotTitle: 'Lucky machine', augTitle: 'Pick a boost', augSub: 'Lasts the whole run', augs: 'Boosts', pity: 'Three misses in a row: next spin is a sure hit',
+      sym_coin: 'Gold +5', sym_xp: 'XP +6', sym_gift: 'Random item', sym_helm: 'Trait helmet', sym_heart: 'Heal +10', sym_wild: 'Wild ✨ · three in a line: pick a big boost',
+      aug_atk: 'Team attack +15%', aug_hp: 'Team HP +20%', aug_as: 'Team attack speed +15%', aug_shield: '160 shield each at start', aug_crit: 'Crit chance +15%', aug_mana: 'Start with +25 mana', aug_gold: '+2 gold every wave', aug_friend: 'Friend bonus doubled', aug_nosulk: 'No more sulking',
       title: 'Budoudou Brawl', sub: 'Endless waves · chase the nightmare blobs out of dreamland', start: 'Start', cont: 'Continue', best: 'Best: wave {n}', rank: 'Leaderboard', rooms: 'Friend rooms', soon: 'Coming soon', back: 'Back',
       wave: 'Wave {n}', boss: 'Boss wave', fight: 'Fight!', reroll: 'Reroll', buyxp: 'Level up', lv: 'Lv {n}', sell: 'Sell +{n}', bench: 'Bench', items: 'Items', shop: 'Shop', slots: '{a}/{b} on board',
       win: 'You win!', lose: 'Lost -{n} ❤', drops: 'Found: ', income: '+{n} gold', over: 'Game over', reached: 'You made it to wave {n}', again: 'Play again', home: 'Title screen',
@@ -20,6 +26,9 @@
       stats: 'HP {hp} · ATK {atk} · AS {as} · Range {rng} · Armor {arm}', ab: 'Skill', cost: '{n} gold'
     },
     fr: {
+      spin: 'Tourner', free: 'Gratuit', slotTitle: 'Machine porte-bonheur', augTitle: 'Choisis un bonus', augSub: 'Pour toute la partie', augs: 'Bonus', pity: 'Trois ratés de suite : le prochain est garanti',
+      sym_coin: 'Or +5', sym_xp: 'XP +6', sym_gift: 'Objet au hasard', sym_helm: 'Casque de trait', sym_heart: 'Soin +10', sym_wild: 'Joker ✨ · trois alignés : un gros bonus',
+      aug_atk: 'Attaque d’équipe +15 %', aug_hp: 'PV d’équipe +20 %', aug_as: 'Vitesse d’équipe +15 %', aug_shield: 'Bouclier de 160 au départ', aug_crit: 'Critique +15 %', aug_mana: '+25 mana au départ', aug_gold: '+2 or à chaque vague', aug_friend: 'Bonus d’amitié doublé', aug_nosulk: 'Plus jamais de bouderie',
       title: 'Budoudou Bagarre', sub: 'Vagues sans fin · chasse les boules de cauchemar du pays des rêves', start: 'Commencer', cont: 'Continuer', best: 'Record : vague {n}', rank: 'Classement', rooms: 'Salons entre amis', soon: 'Bientôt', back: 'Retour',
       wave: 'Vague {n}', boss: 'Vague boss', fight: 'Combat !', reroll: 'Relancer', buyxp: 'Niveau +', lv: 'Niv. {n}', sell: 'Vendre +{n}', bench: 'Banc', items: 'Objets', shop: 'Boutique', slots: '{a}/{b} sur le plateau',
       win: 'Gagné !', lose: 'Perdu -{n} ❤', drops: 'Trouvé : ', income: '+{n} or', over: 'Fin de partie', reached: 'Tu as tenu jusqu’à la vague {n}', again: 'Rejouer', home: 'Écran titre',

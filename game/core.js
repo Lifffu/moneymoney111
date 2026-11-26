@@ -75,8 +75,70 @@
   var ODDS = [null, [100, 0, 0, 0, 0], [100, 0, 0, 0, 0], [75, 25, 0, 0, 0], [55, 30, 15, 0, 0], [45, 33, 20, 2, 0], [30, 40, 25, 5, 0], [19, 30, 35, 15, 1], [18, 25, 32, 22, 3], [10, 20, 25, 35, 10]];
   var BY_COST = [null, [], [], [], [], []];
   IDS.forEach(function (id) { BY_COST[UNITS[id].cost].push(id); });
-  var ROWS = 8, COLS = 7, MY_ROW0 = 4;   // 战场 8 行 7 列：上面 4 行是敌人，下面 4 行是自己（第 4 行最靠前）
+  var ROWS = 4, COLS = 8, MY_COLS = 4;   // 横版战场：4 条纵深 × 8 列；左边 4 列是自己（第 3 列最靠前），右边 4 列是敌人
   var BENCH = 9, SHOP = 5, MAX_ITEMS = 3, START_HP = 100;
+
+  // ---------- 老虎机（抽强化）：3×3，8 条线；✨ 是万能的，三个 ✨ 连线就能挑一个整局生效的大强化 ----------
+  var SYMS = ['coin', 'xp', 'gift', 'helm', 'heart', 'wild'], SYM_W = [26, 22, 18, 9, 15, 10];
+  var LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  var AUGS = {
+    atk:    { atk: .15 },        // 全队攻击 +15%
+    hp:     { hp: .2 },          // 全队血量 +20%
+    as:     { as: .15 },         // 全队攻速 +15%
+    shield: { shield: 160 },     // 开场护盾
+    crit:   { crit: .15 },       // 暴击 +15%
+    mana:   { mana0: 25 },       // 开场能量
+    gold:   { income: 2 },       // 每波多 2 金币
+    friend: { friend: true },    // 好朋友加成翻倍
+    nosulk: { nosulk: true }     // 不再闹别扭
+  };
+  var AUG_IDS = Object.keys(AUGS);
+  function spinCost(run) { return run.spins === 0 ? 0 : run.spins + 1; }
+  function pickSym(R, noWild) {
+    var tot = 0, i; for (i = 0; i < SYMS.length; i++) if (!(noWild && SYMS[i] === 'wild')) tot += SYM_W[i];
+    var x = R() * tot;
+    for (i = 0; i < SYMS.length; i++) { if (noWild && SYMS[i] === 'wild') continue; if (x < SYM_W[i]) return SYMS[i]; x -= SYM_W[i]; }
+    return SYMS[0];
+  }
+  function lineSym(g, L) {   // 这条线连成了什么（没连成返回 null）
+    var a = g[L[0]], b = g[L[1]], c = g[L[2]], k = null;
+    [a, b, c].forEach(function (x) { if (x !== 'wild') k = k || x; });
+    if (!k) return 'wild';
+    return [a, b, c].every(function (x) { return x === 'wild' || x === k; }) ? k : null;
+  }
+  function spin(run) {
+    if (run.augOffer) return false;   // 先挑完上一次的大强化
+    var cost = spinCost(run); if (run.gold < cost) return false;
+    run.gold -= cost; run.spins++;
+    var R = run.R, g = [];
+    for (var i = 0; i < 9; i++) g.push(pickSym(R));
+    var hits = [];
+    LINES.forEach(function (L, li) { var k = lineSym(g, L); if (k) hits.push({ line: li, sym: k }); });
+    if (!hits.length && run.pity >= 2) {   // 连着 3 次没出线：保底出一条
+      var li = Math.floor(R() * LINES.length), k = pickSym(R, true);
+      LINES[li].forEach(function (x) { g[x] = k; });
+      hits = []; LINES.forEach(function (L, j) { var kk = lineSym(g, L); if (kk) hits.push({ line: j, sym: kk }); });
+    }
+    run.pity = hits.length ? 0 : run.pity + 1;
+    var got = [];
+    hits.forEach(function (h) {
+      if (h.sym === 'coin') { run.gold += 5; got.push(['coin', 5]); }
+      else if (h.sym === 'xp') { addXp(run, 6); got.push(['xp', 6]); }
+      else if (h.sym === 'gift') { var it = BASIC[Math.floor(R() * BASIC.length)]; run.items.push(it); got.push(['item', it]); }
+      else if (h.sym === 'helm') { var hm = 'helm_' + HELMETS[Math.floor(R() * HELMETS.length)]; run.items.push(hm); got.push(['item', hm]); }
+      else if (h.sym === 'heart') { var before = run.hp; run.hp = Math.min(START_HP, run.hp + 10); got.push(['heart', run.hp - before]); }
+      else if (h.sym === 'wild') {
+        if (run.augOffer) { run.gold += 5; got.push(['coin', 5]); return; }
+        var pool = AUG_IDS.filter(function (a) { return run.augs.indexOf(a) < 0; }), offer = [];
+        while (pool.length && offer.length < 3) offer.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+        if (offer.length) { run.augOffer = offer; got.push(['aug', offer.length]); } else { run.gold += 8; got.push(['coin', 8]); }
+      }
+    });
+    run.slot = { g: g, hits: hits, got: got };
+    return true;
+  }
+  function augSum(run, key) { var n = 0; run.augs.forEach(function (a) { var x = AUGS[a][key]; if (typeof x === 'number') n += x; }); return n; }
+  function hasAug(run, a) { return run.augs.indexOf(a) > -1; }
 
   // ---------- 关系（好朋友 / 合不来），由外面传进来，默认用 pet-traits.js ----------
   var relBase = function (a, b) { var T = root.BDD_TRAITS; return T && T.rel ? T.rel(a, b) : 0; };
@@ -86,11 +148,12 @@
     opts = opts || {};
     var R = rng(seed);
     var run = { v: 1, seed: seed >>> 0, wave: 1, hp: START_HP, gold: 3, level: 1, xp: 0, streak: 0, best: 0, over: false,
-                bench: [], board: [], items: [], shop: [], uid: 1, peace: {}, madeUp: (opts.madeUp || []).slice(), log: [], R: R, lastResult: null };
+                bench: [], board: [], items: [], shop: [], uid: 1, peace: {}, madeUp: (opts.madeUp || []).slice(), log: [], R: R, lastResult: null,
+                spins: 0, slot: null, pity: 0, augs: [], augOffer: null };
     for (var i = 0; i < BENCH; i++) run.bench.push(null);
     // 开局送一只 1 费的，直接放在场上
     var first = mk(run, BY_COST[1][Math.floor(R() * BY_COST[1].length)], 1);
-    first.r = MY_ROW0 + 1; first.c = 3; run.board.push(first);
+    first.r = 1; first.c = 2; run.board.push(first);
     rollShop(run);
     return run;
   }
@@ -168,7 +231,7 @@
         return true;
       }
       var r = to.r | 0, c = to.c | 0;
-      if (r < MY_ROW0 || r >= ROWS || c < 0 || c >= COLS) return false;
+      if (r < 0 || r >= ROWS || c < 0 || c >= MY_COLS) return false;
       var occ = run.board.filter(function (u) { return u.r === r && u.c === c && u.uid !== uid; })[0];
       if (f.where === 'board') {
         if (occ) { occ.r = f.u.r; occ.c = f.u.c; }
@@ -179,6 +242,8 @@
       else { if (run.board.length >= slots(run)) return false; run.bench[f.i] = null; }
       f.u.r = r; f.u.c = c; run.board.push(f.u); return true;
     },
+    spin: function (run) { return spin(run); },
+    aug: function (run, i) { if (!run.augOffer || !run.augOffer[i]) return false; run.augs.push(run.augOffer[i]); run.augOffer = null; return true; },
     reroll: function (run) { if (run.gold < 2) return false; run.gold -= 2; rollShop(run); return true; },
     xp: function (run) { if (run.gold < 4 || run.level >= 9) return false; run.gold -= 4; addXp(run, 4); return true; },
     equip: function (run, itemIdx, uid) {
@@ -229,7 +294,7 @@
       var a = units[i].id, b = units[j].id; if (a === b) continue;
       var k = pairKey(a, b), r = relBase(a, b);
       if (r > 0 && !friends.some(function (p) { return p.k === k; })) friends.push({ k: k, a: a, b: b });
-      if (r < 0 && !run.peace[k] && run.madeUp.indexOf(k) < 0 && !sulks.some(function (p) { return p.k === k; })) sulks.push({ k: k, a: a, b: b });
+      if (r < 0 && !run.peace[k] && run.madeUp.indexOf(k) < 0 && !(run.augs && run.augs.indexOf('nosulk') > -1) && !sulks.some(function (p) { return p.k === k; })) sulks.push({ k: k, a: a, b: b });
       if (r < 0 && (run.peace[k] || run.madeUp.indexOf(k) > -1) && !friends.some(function (p) { return p.k === k; })) friends.push({ k: k, a: a, b: b, madeUp: true });   // 和好了的也算好朋友
     }
     return { friends: friends, sulks: sulks };
@@ -275,10 +340,10 @@
     for (var i = 0; i < n; i++) { var x = R(); list.push(wave >= 6 && x < .25 ? 'big' : x < .6 ? 'blob' : 'spike'); }
     if (boss) list.push('king');
     var sc = powi(1.13, wave - 1), cells = [], out = [];
-    for (var r = 0; r < 4; r++) for (var c = 0; c < COLS; c++) cells.push([r, c]);
+    for (var r = 0; r < ROWS; r++) for (var c = MY_COLS; c < COLS; c++) cells.push([r, c]);
     list.forEach(function (k, j) {
-      var front = k === 'spike' ? [0, 1] : [2, 3], pick = null, tries = 0;
-      while (!pick && tries++ < 40) { var rr = front[Math.floor(R() * 2)], cc = Math.floor(R() * COLS); if (!out.some(function (o) { return o.r === rr && o.c === cc; })) pick = [rr, cc]; }
+      var cols = k === 'spike' ? [6, 7] : k === 'king' ? [6, 7] : [4, 5], pick = null, tries = 0;   // 远程的在后排
+      while (!pick && tries++ < 40) { var cc = cols[Math.floor(R() * 2)], rr = Math.floor(R() * ROWS); if (!out.some(function (o) { return o.r === rr && o.c === cc; })) pick = [rr, cc]; }
       if (!pick) pick = cells.filter(function (p) { return !out.some(function (o) { return o.r === p[0] && o.c === p[1]; }); })[0];
       var d = FOES[k];
       out.push({ uid: 900000 + j, id: 'foe_' + k, kind: k, star: 1, side: 1, r: pick[0], c: pick[1], hpMax: d.hp * sc, atk: d.atk * sc, as: d.as, rng: d.rng, arm: d.arm, manaMax: d.mana || 0, mana: 0, ab: d.ab || null, ap: 1 + (wave - 1) * .04,
@@ -293,7 +358,10 @@
     var R = rng(seed), act = activeTraits(mine), rel = relations(run, mine);
     var fs = mine.map(function (u) { return buildFighter(u, 0, u.r, u.c); });
     applyTraits(fs, act);
-    rel.friends.forEach(function (p) { fs.forEach(function (f) { if (f.id === p.a || f.id === p.b) { if (!f.friend) f.atk *= 1.12; f.friend = true; } }); });
+    var A = run.augs || [], aSum = function (k) { var n = 0; A.forEach(function (a) { var x = AUGS[a] && AUGS[a][k]; if (typeof x === 'number') n += x; }); return n; };
+    fs.forEach(function (f) { f.atk *= 1 + aSum('atk'); f.hpMax *= 1 + aSum('hp'); f.as *= 1 + aSum('as'); f.shield += aSum('shield'); f.crit += aSum('crit'); f.mana += aSum('mana0'); });
+    var fb = A.indexOf('friend') > -1 ? 1.24 : 1.12;
+    rel.friends.forEach(function (p) { fs.forEach(function (f) { if (f.id === p.a || f.id === p.b) { if (!f.friend) f.atk *= fb; f.friend = true; } }); });
     rel.sulks.forEach(function (p) { fs.forEach(function (f) { if (f.id === p.a || f.id === p.b) { if (!f.sulk) f.as *= .75; f.sulk = true; } }); });
     fs.forEach(function (f) { f.hp = f.hpMax; });
     foes.forEach(function (f) { f.hp = f.hpMax; });
@@ -401,11 +469,20 @@
     drops.forEach(function (d) { run.items.push(d); });
     res.drops = drops;
     var st = run.streak > 0 ? run.streak : -run.streak;
-    var income = 5 + Math.min(5, Math.floor(run.gold / 10)) + (res.win ? 1 : 0) + (st >= 5 ? 2 : st >= 3 ? 1 : 0);
+    var income = 5 + Math.min(5, Math.floor(run.gold / 10)) + (res.win ? 1 : 0) + (st >= 5 ? 2 : st >= 3 ? 1 : 0) + augSum(run, 'income');
     res.income = income;
     if (res.win) run.best = run.wave;
     if (run.hp <= 0) { run.hp = 0; run.over = true; }
-    else { run.gold += income; addXp(run, 2); run.wave++; rollShop(run); }
+    else {
+      run.gold += income; addXp(run, 2); run.wave++; rollShop(run); run.spins = 0; run.slot = null;
+      // 固定节奏的大强化：第 3、7、12 波开始时，之后每 6 波一次（老虎机连出三个 ✨ 也能拿）
+      var w = run.wave;
+      if (!run.augOffer && (w === 3 || w === 7 || w === 12 || (w > 12 && (w - 12) % 6 === 0))) {
+        var pool = Object.keys(AUGS).filter(function (a) { return run.augs.indexOf(a) < 0; }), offer = [];
+        while (pool.length && offer.length < 3) offer.push(pool.splice(Math.floor(run.R() * pool.length), 1)[0]);
+        if (offer.length) run.augOffer = offer;
+      }
+    }
     run.lastResult = { win: res.win, wave: run.wave, lose: res.lose || 0, drops: drops, income: income };
     return res;
   }
@@ -424,7 +501,7 @@
   function save(run) { var o = {}; Object.keys(run).forEach(function (k) { if (k !== 'R') o[k] = run[k]; }); o.rs = run.R.state(); return JSON.parse(JSON.stringify(o)); }
   function load(o) { var run = JSON.parse(JSON.stringify(o)); run.R = rng(o.rs >>> 0); delete run.rs; return run; }
 
-  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_ROW0: MY_ROW0, BENCH: BENCH, START_HP: START_HP, DT: DT,
+  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, LINES: LINES, AUGS: AUGS, spinCost: spinCost, START_HP: START_HP, DT: DT,
     newRun: newRun, act: act, fight: fight, battle: battle, waveFoes: waveFoes, replay: replay, save: save, load: load, activeTraits: activeTraits, relations: relations, unitTraits: unitTraits, sellValue: sellValue, slots: slots, pairKey: pairKey,
     setRel: function (fn) { relBase = fn; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
