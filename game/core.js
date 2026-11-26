@@ -78,53 +78,69 @@
   var ROWS = 4, COLS = 8, MY_COLS = 4;   // 横版战场：4 条纵深 × 8 列；左边 4 列是自己（第 3 列最靠前），右边 4 列是敌人
   var BENCH = 9, SHOP = 5, MAX_ITEMS = 3, START_HP = 100;
 
-  // ---------- 海克斯转转机：3×3，8 条线。连出银 / 金 / 彩色海克斯，就从那一档里挑一个整局生效的海克斯强化 ----------
-  var SYMS = ['coin', 'gift', 'silver', 'gold', 'prism', 'wild'], SYM_W = [30, 24, 18, 10, 4, 8];
-  var LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-  // t = 档位（1 银 2 金 3 彩）；其余是效果：战斗里全队生效的加成，now 是选了立刻到手的东西
+  // ---------- 海克斯转转机：3×3 九格，数一样的有几个：3 个银、4 个绿、5 个蓝、6 个橙、7 个红、8 个彩、9 个金 ----------
+  var SYMS = ['candy', 'heart', 'coin', 'gift', 'moon', 'star'], SYM_W = [4, 3, 2, 2, 1, 1];
+  var TIERS = 7, TIER_MUL = [1, 1.6, 2.4, 3.4, 4.8, 6.5, 9];   // 档位越高，同一个海克斯的数值越大
+  // 每个海克斯在白银档的数值；高档按 TIER_MUL 放大。now = 选了立刻到手
   var HEX = {
-    claws:    { t: 1, atk: .1 },
-    stuffing: { t: 1, hp: .15 },
-    jingle:   { t: 1, as: .1 },
-    bubble:   { t: 1, shield: 120 },
-    pocket:   { t: 1, now: { gold: 10 } },
-    giftbag:  { t: 1, now: { item: 1 } },
-    thread:   { t: 1, arm: 20 },
-    spark:    { t: 1, mana0: 20 },
-    moonblade:{ t: 2, atk: .18, crit: .1 },
-    castle:   { t: 2, hp: .3 },
-    piggy:    { t: 2, income: 3 },
-    hands:    { t: 2, friend: true },
-    makeup:   { t: 2, nosulk: true, as: .06 },
-    jobbox:   { t: 2, now: { helm: 1, item: 1 } },
-    feather:  { t: 2, dodge: .15 },
-    sweets:   { t: 2, regen: .02 },
-    frenzy:   { t: 3, atk: .3, as: .2 },
-    immortal: { t: 3, hp: .45, shield: 250 },
-    vault:    { t: 3, income: 4, now: { gold: 20 } },
-    meteor:   { t: 3, crit: .25, exec: .25 },
-    growup:   { t: 3, now: { xp: 24 } },
-    lullaby:  { t: 3, onKill: .3, regen: .03 },
-    starfall: { t: 3, mana0: 50, as: .15 }
+    claws:    { atk: .06 },
+    stuffing: { hp: .08 },
+    jingle:   { as: .06 },
+    bubble:   { shield: 60 },
+    pocket:   { now: { gold: 4 } },
+    giftbag:  { now: { item: 1 } },
+    thread:   { arm: 10 },
+    spark:    { mana0: 10 },
+    moonblade:{ atk: .04, crit: .04 },
+    castle:   { hp: .06, shield: 30 },
+    piggy:    { income: 1 },
+    hands:    { friend: true, atk: .03 },
+    makeup:   { nosulk: true, as: .03 },
+    jobbox:   { now: { helm: 1 } },
+    feather:  { dodge: .04 },
+    sweets:   { regen: .006 },
+    frenzy:   { atk: .05, as: .04 },
+    immortal: { hp: .06, shield: 40 },
+    vault:    { income: 1, now: { gold: 3 } },
+    meteor:   { crit: .04, exec: .05 },
+    growup:   { now: { xp: 4 } },
+    lullaby:  { onKill: .06, regen: .004 },
+    starfall: { mana0: 8, as: .03 }
   };
   var HEX_IDS = Object.keys(HEX);
-  function spinCost(run) { return 5 + run.spins * 3; }   // 5、8、11……每波重新算
-  function pickSym(R, noWild) {
-    var tot = 0, i; for (i = 0; i < SYMS.length; i++) if (!(noWild && SYMS[i] === 'wild')) tot += SYM_W[i];
+  function scaleVal(k, v, t) {
+    var m = TIER_MUL[t - 1] || 1;
+    if (k === 'item' || k === 'helm') return Math.max(1, Math.round(v * m / 2));
+    if (k === 'regen') return Math.round(v * m * 1000) / 1000;
+    if (v < 1) return Math.round(v * m * 100) / 100;
+    return Math.round(v * m);
+  }
+  function hexVals(id, t) {   // 某个海克斯在 t 档的实际数值
+    var h = HEX[id], o = {}; if (!h) return o;
+    Object.keys(h).forEach(function (k) {
+      if (k === 'now') { o.now = {}; Object.keys(h.now).forEach(function (n) { o.now[n] = scaleVal(n, h.now[n], t); }); }
+      else o[k] = typeof h[k] === 'number' ? scaleVal(k, h[k], t) : h[k];
+    });
+    return o;
+  }
+  function augParse(a) { var i = a.indexOf(':'); return i < 0 ? null : { id: a.slice(0, i), t: +a.slice(i + 1) }; }
+  function spinCost(run) { return 6 + run.spins * 4; }   // 6、10、14……每波重新算
+  function pickSym(R) {
+    var tot = 0, i; for (i = 0; i < SYMS.length; i++) tot += SYM_W[i];
     var x = R() * tot;
-    for (i = 0; i < SYMS.length; i++) { if (noWild && SYMS[i] === 'wild') continue; if (x < SYM_W[i]) return SYMS[i]; x -= SYM_W[i]; }
+    for (i = 0; i < SYMS.length; i++) { if (x < SYM_W[i]) return SYMS[i]; x -= SYM_W[i]; }
     return SYMS[0];
   }
-  function lineSym(g, L) {   // 这条线连成了什么（没连成返回 null）
-    var a = g[L[0]], b = g[L[1]], c = g[L[2]], k = null;
-    [a, b, c].forEach(function (x) { if (x !== 'wild') k = k || x; });
-    if (!k) return 'wild';
-    return [a, b, c].every(function (x) { return x === 'wild' || x === k; }) ? k : null;
+  function countBest(g) {   // 最多的那种符号和个数（一样多时算更稀有的）
+    var best = null, n = 0;
+    SYMS.forEach(function (k) { var c = g.filter(function (x) { return x === k; }).length; if (c >= n && c > 0) { best = k; n = c; } });
+    return { sym: best, n: n };
   }
-  var TIER_OF = { silver: 1, gold: 2, prism: 3, wild: 2 };
-  function hexOffer(run, tier) {
-    var pool = HEX_IDS.filter(function (a) { return HEX[a].t === tier && run.augs.indexOf(a) < 0; }), offer = [];
-    if (pool.length < 3) pool = pool.concat(HEX_IDS.filter(function (a) { return HEX[a].t !== tier && run.augs.indexOf(a) < 0 && pool.indexOf(a) < 0; }));
+  function owned(run, id) { for (var i = 0; i < run.augs.length; i++) { var p = augParse(run.augs[i]); if (p && p.id === id) return p.t; } return 0; }
+  function hexOffer(run, tier, exclude) {
+    exclude = exclude || [];
+    var pool = HEX_IDS.filter(function (a) { return !owned(run, a) && exclude.indexOf(a) < 0; }), offer = [];
+    if (pool.length < 3) pool = pool.concat(HEX_IDS.filter(function (a) { var o = owned(run, a); return o && o < tier && exclude.indexOf(a) < 0; }));   // 都拿过了：可以升档
     while (pool.length && offer.length < 3) offer.push(pool.splice(Math.floor(run.R() * pool.length), 1)[0]);
     if (!offer.length) return false;
     run.augOffer = offer; run.augTier = tier; run.augRr = 1; return true;
@@ -133,30 +149,24 @@
     if (run.augOffer) return false;   // 先挑完上一次的海克斯
     var cost = spinCost(run); if (run.gold < cost) return false;
     run.gold -= cost; run.spins++;
-    var R = run.R, g = [];
-    for (var i = 0; i < 9; i++) g.push(pickSym(R));
-    var hits = [];
-    LINES.forEach(function (L, li) { var k = lineSym(g, L); if (k) hits.push({ line: li, sym: k }); });
-    if (!hits.length && run.pity >= 2) {   // 连着 3 次没出线：保底出一条
-      var li = Math.floor(R() * LINES.length), k = pickSym(R, true);
-      LINES[li].forEach(function (x) { g[x] = k; });
-      hits = []; LINES.forEach(function (L, j) { var kk = lineSym(g, L); if (kk) hits.push({ line: j, sym: kk }); });
+    var R = run.R, g = [], i;
+    for (i = 0; i < 9; i++) g.push(pickSym(R));
+    if ((run.luck || 0) >= 4) {   // 幸运值满了：这一转至少 5 个一样（蓝色起步）
+      var k = pickSym(R), cells = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      for (i = 0; i < 5; i++) g[cells.splice(Math.floor(R() * cells.length), 1)[0]] = k;
     }
-    run.pity = hits.length ? 0 : run.pity + 1;
-    var got = [], best = 0;
-    hits.forEach(function (h) { if (TIER_OF[h.sym] > best) best = TIER_OF[h.sym]; });
-    var used = false;
-    hits.forEach(function (h) {
-      if (h.sym === 'coin') { run.gold += 6; got.push(['coin', 6]); }
-      else if (h.sym === 'gift') { var it = R() < .3 ? 'helm_' + HELMETS[Math.floor(R() * HELMETS.length)] : BASIC[Math.floor(R() * BASIC.length)]; run.items.push(it); got.push(['item', it]); }
-      else if (!used && TIER_OF[h.sym] === best) { used = true; if (hexOffer(run, best)) got.push(['hex', best]); else { run.gold += 8; got.push(['coin', 8]); } }
-      else { run.gold += 4; got.push(['coin', 4]); }   // 同一转里多出来的海克斯线换成金币
-    });
-    run.slot = { g: g, hits: hits, got: got };
+    var b = countBest(g), tier = b.n >= 3 ? b.n - 2 : 0, got = [];
+    run.luck = tier >= 3 ? 0 : Math.min(4, (run.luck || 0) + 1);
+    if (tier) { if (hexOffer(run, tier)) got.push(['hex', tier, b.n]); else { run.gold += 2 + tier * 2; got.push(['coin', 2 + tier * 2]); } }
+    run.slot = { g: g, sym: b.sym, n: b.n, tier: tier, got: got };
     return true;
   }
-  function augSum(run, key) { var n = 0; (run.augs || []).forEach(function (a) { var x = HEX[a] && HEX[a][key]; if (typeof x === 'number') n += x; }); return n; }
-  function hasAug(run, flag) { return (run.augs || []).some(function (a) { return HEX[a] && HEX[a][flag]; }); }
+  function augSum(run, key) {
+    var n = 0;
+    (run.augs || []).forEach(function (a) { var p = augParse(a); if (!p) return; var v = hexVals(p.id, p.t)[key]; if (typeof v === 'number') n += v; });
+    return n;
+  }
+  function hasAug(run, flag) { return (run.augs || []).some(function (a) { var p = augParse(a); return p && HEX[p.id] && HEX[p.id][flag]; }); }
 
   // ---------- 关系（好朋友 / 合不来），由外面传进来，默认用 pet-traits.js ----------
   var relBase = function (a, b) { var T = root.BDD_TRAITS; return T && T.rel ? T.rel(a, b) : 0; };
@@ -167,7 +177,7 @@
     var R = rng(seed);
     var run = { v: 1, seed: seed >>> 0, wave: 1, hp: START_HP, gold: 3, level: 1, xp: 0, streak: 0, best: 0, over: false,
                 bench: [], board: [], items: [], shop: [], uid: 1, peace: {}, madeUp: (opts.madeUp || []).slice(), log: [], R: R, lastResult: null,
-                spins: 0, slot: null, pity: 0, augs: [], augOffer: null, augTier: 0, augRr: 0 };
+                spins: 0, slot: null, pity: 0, augs: [], augOffer: null, augTier: 0, augRr: 0, luck: 0 };
     for (var i = 0; i < BENCH; i++) run.bench.push(null);
     // 开局送一只 1 费的，直接放在场上
     var first = mk(run, BY_COST[1][Math.floor(R() * BY_COST[1].length)], 1);
@@ -263,15 +273,16 @@
     spin: function (run) { return spin(run); },
     aug: function (run, i) {
       if (!run.augOffer || !run.augOffer[i]) return false;
-      var id = run.augOffer[i], h = HEX[id], now = h.now || {}, R = run.R;
-      run.augs.push(id); run.augOffer = null; run.augTier = 0; run.augRr = 0;
+      var id = run.augOffer[i], t = run.augTier || 1, v = hexVals(id, t), now = v.now || {}, R = run.R, k;
+      run.augs = run.augs.filter(function (a) { var p = augParse(a); return !p || p.id !== id; });   // 升档：换掉低档的
+      run.augs.push(id + ':' + t); run.augOffer = null; run.augTier = 0; run.augRr = 0;
       if (now.gold) run.gold += now.gold;
       if (now.xp) addXp(run, now.xp);
-      for (var k = 0; k < (now.item || 0); k++) run.items.push(BASIC[Math.floor(R() * BASIC.length)]);
+      for (k = 0; k < (now.item || 0); k++) run.items.push(BASIC[Math.floor(R() * BASIC.length)]);
       for (k = 0; k < (now.helm || 0); k++) run.items.push('helm_' + HELMETS[Math.floor(R() * HELMETS.length)]);
       return true;
     },
-    augrr: function (run) { if (!run.augOffer || !run.augRr) return false; var tier = run.augTier || 1, old = run.augOffer; run.augOffer = null; run.augs = run.augs.concat(old); var ok = hexOffer(run, tier); run.augs = run.augs.slice(0, run.augs.length - old.length); if (!ok) run.augOffer = old; run.augRr = 0; return true; },
+    augrr: function (run) { if (!run.augOffer || !run.augRr) return false; var old = run.augOffer, t = run.augTier; if (!hexOffer(run, t, old)) { run.augOffer = old; run.augTier = t; } run.augRr = 0; return true; },
     reroll: function (run) { if (run.gold < 2) return false; run.gold -= 2; rollShop(run); return true; },
     xp: function (run) { if (run.gold < 4 || run.level >= 9) return false; run.gold -= 4; addXp(run, 4); return true; },
     equip: function (run, itemIdx, uid) {
@@ -389,7 +400,7 @@
     var aSum = function (k) { return augSum(run, k); };
     fs.forEach(function (f) {
       f.atk *= 1 + aSum('atk'); f.hpMax *= 1 + aSum('hp'); f.as *= 1 + aSum('as'); f.shield += aSum('shield'); f.crit += aSum('crit'); f.mana += aSum('mana0');
-      f.arm += aSum('arm'); f.dodge += aSum('dodge'); f.regen += aSum('regen'); f.exec += aSum('exec'); f.onKillHeal += aSum('onKill');
+      f.arm += aSum('arm'); f.dodge = Math.min(.6, f.dodge + aSum('dodge')); f.regen += aSum('regen'); f.exec += aSum('exec'); f.onKillHeal += aSum('onKill');
     });
     var fb = hasAug(run, 'friend') ? 1.24 : 1.12;
     rel.friends.forEach(function (p) { fs.forEach(function (f) { if (f.id === p.a || f.id === p.b) { if (!f.friend) f.atk *= fb; f.friend = true; } }); });
@@ -506,8 +517,8 @@
     if (run.hp <= 0) { run.hp = 0; run.over = true; }
     else {
       run.gold += income; addXp(run, 2); run.wave++; rollShop(run); run.spins = 0; run.slot = null;
-      // 固定节奏的海克斯：第 3 波银、第 7 波金、第 12 波彩，之后每 6 波金彩轮流（转转机也能抽）
-      var w = run.wave, tier = w === 3 ? 1 : w === 7 ? 2 : w === 12 ? 3 : (w > 12 && (w - 12) % 6 === 0) ? ((w - 12) / 6 % 2 ? 2 : 3) : 0;
+      // 固定节奏的海克斯：第 3 波绿、第 7 波蓝、第 12 波橙，之后每 6 波橙红轮流（主要还是靠转转机抽）
+      var w = run.wave, tier = w === 3 ? 2 : w === 7 ? 3 : w === 12 ? 4 : (w > 12 && (w - 12) % 6 === 0) ? ((w - 12) / 6 % 2 ? 4 : 5) : 0;
       if (!run.augOffer && tier) hexOffer(run, tier);
     }
     run.lastResult = { win: res.win, wave: run.wave, lose: res.lose || 0, drops: drops, income: income };
@@ -529,13 +540,13 @@
   function load(o) {
     var run = JSON.parse(JSON.stringify(o)); run.R = rng(o.rs >>> 0); delete run.rs;
     // 老存档里的旧强化 / 旧符号换掉
-    run.augs = (run.augs || []).filter(function (a) { return HEX[a]; });
-    if (run.augOffer) { run.augOffer = run.augOffer.filter(function (a) { return HEX[a]; }); if (!run.augOffer.length) run.augOffer = null; }
-    if (run.slot && run.slot.g.some(function (k) { return SYMS.indexOf(k) < 0; })) run.slot = null;
+    run.augs = (run.augs || []).map(function (a) { if (augParse(a)) return a; return HEX[a] ? a + ':2' : null; })   // 1.4.4 存档里没有档位：按绿色算.filter(function (a) { var p = a && augParse(a); return p && HEX[p.id]; });
+    if (run.augOffer) { run.augOffer = run.augOffer.filter(function (a) { return HEX[a]; }); if (!run.augOffer.length) run.augOffer = null; else if (!run.augTier || run.augTier > TIERS) run.augTier = 1; }
+    if (run.slot && (!run.slot.g || run.slot.g.some(function (k) { return SYMS.indexOf(k) < 0; }) || run.slot.hits)) run.slot = null;
     return run;
   }
 
-  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, LINES: LINES, HEX: HEX, AUGS: HEX, spinCost: spinCost, START_HP: START_HP, DT: DT,
+  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, START_HP: START_HP, DT: DT,
     newRun: newRun, act: act, fight: fight, battle: battle, waveFoes: waveFoes, replay: replay, save: save, load: load, activeTraits: activeTraits, relations: relations, unitTraits: unitTraits, sellValue: sellValue, slots: slots, pairKey: pairKey,
     setRel: function (fn) { relBase = fn; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

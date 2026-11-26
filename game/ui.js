@@ -84,9 +84,9 @@
       '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div><div class="tb-stat gold">' + A.ICON.coin + '<b></b></div><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div>' +
         '<div class="tb-stat pop"><i>🧸</i><b></b></div><div class="tb-lv"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="pr"/></svg><b></b><small></small></div><div class="tb-augs"></div></header>' +
       // 左：转转机 + 道具 + 羁绊
-      '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t('slotTitle')) + '</b><span class="mc-cost"></span></div>' +
-        '<div class="mc-odds"><span class="o1">' + A.SYM.silver + '</span><span class="o2">' + A.SYM.gold + '</span><span class="o3">' + A.SYM.prism + '</span></div>' +
-        '<div class="reels"></div><svg class="mc-lines" viewBox="0 0 300 300" preserveAspectRatio="none"></svg><button class="lever" data-a="spin"><i class="stick"></i><i class="knob"></i></button></div>' +
+      '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t('slotTitle')) + '</b><span class="mc-luck"></span></div>' +
+        '<button class="mc-odds" data-help="1">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<span class="pay t' + k + '">' + A.hex(k, 'rune') + '<i>' + (k + 2) + '</i></span>'; }).join('') + '</button>' +
+        '<div class="reels"></div><div class="mc-flash"></div><button class="lever" data-a="spin"><i class="stick"></i><i class="knob"></i></button></div>' +
         '<button class="spin" data-a="spin"></button><div class="got"></div>' +
         '<div class="lab">' + esc(t('items')) + '</div><div class="items"></div>' +
         '<div class="lab">' + esc(t('traits')) + '</div><div class="traits"></div></aside>' +
@@ -103,7 +103,7 @@
       '<div class="info" hidden></div><div class="banner" hidden></div><div class="intro"></div><div class="toast"></div></div>';
     var g = $('.game', stage);
     ui = { g: g, bf: $('.bf', g), cells: $('.cells', g), units: $('.units', g), fx: $('.fx', g), cap: $('.cap', g), slots: $('.bench .slots', g), items: $('.items', g), cards: $('.cards', g), traits: $('.traits', g),
-           reels: $('.reels', g), lines: $('.mc-lines', g), spinBtn: $('.spin', g), lever: $('.lever', g), got: $('.got', g), info: $('.info', g), banner: $('.banner', g), intro: $('.intro', g), toast: $('.toast', g), shop: $('.shop', g), sell: $('.sellzone', g), power: $('.power', g) };
+           reels: $('.reels', g), spinBtn: $('.spin', g), lever: $('.lever', g), got: $('.got', g), info: $('.info', g), banner: $('.banner', g), intro: $('.intro', g), toast: $('.toast', g), shop: $('.shop', g), sell: $('.sellzone', g), power: $('.power', g) };
     var ch = '';
     for (var r = 0; r < G.ROWS; r++) for (var c = 0; c < G.COLS; c++) {
       var R = cellRect(r, c);
@@ -161,7 +161,7 @@
     $('.tb-lv small', ui.g).textContent = run.level >= 9 ? 'MAX' : run.xp + '/' + G.XP_NEED[run.level];
     var p = run.level >= 9 ? 1 : run.xp / G.XP_NEED[run.level], C = 2 * Math.PI * 16, pr = $('.tb-lv .pr', ui.g);
     pr.style.strokeDasharray = C; pr.style.strokeDashoffset = C * (1 - p);
-    $('.tb-augs', ui.g).innerHTML = (run.augs || []).filter(function (a) { return G.HEX[a]; }).map(function (a) { return '<button class="augchip" data-augi="' + a + '" title="' + esc(hexName(a) + ' · ' + hexDesc(a)) + '">' + A.augIcon(a, G.HEX[a].t) + '</button>'; }).join('');
+    $('.tb-augs', ui.g).innerHTML = (run.augs || []).map(G.augParse).filter(function (p) { return p && G.HEX[p.id]; }).map(function (p) { return '<button class="augchip t' + p.t + '" data-augi="' + p.id + ':' + p.t + '" title="' + esc(hexName(p.id) + ' · ' + hexDesc(p.id, p.t)) + '">' + A.augIcon(p.id, p.t) + '</button>'; }).join('');
     renderUnits(); renderBench(); renderItems(); renderShop(); renderTraits(); renderSlot(); renderAugPick(); renderPower();
     var n = run.board.length, max = G.slots(run);
     ui.cap.innerHTML = n ? '' : '<span>' + esc(t('hintDrag')) + '</span>';
@@ -241,27 +241,27 @@
   // ---------- 幸运转转机 ----------
   function renderSlot(spinning) {
     var cost = G.spinCost(run), last = run.slot, off = !!run.augOffer || run.gold < cost || phase !== 'plan';
-    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.SYM.prism + '</span><b>' + esc(t('spin')) + '</b><small>' + A.ICON.coin + cost + '</small>';
+    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.hex(7, 'rune') + '</span><b>' + esc(t('spin')) + '</b><small>' + A.ICON.coin + cost + '</small>';
     ui.spinBtn.disabled = off; ui.lever.disabled = off;
     ui.spinBtn.classList.toggle('free', !cost);
-    $('.mc-cost', ui.g).textContent = run.pity >= 2 ? t('pity') : '';
+    var lk = run.luck || 0; $('.mc-luck', ui.g).innerHTML = [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < lk ? 'on' : '') + '"></i>'; }).join(''); $('.mc-luck', ui.g).title = t('luck');
     if (spinning) return;
-    var g = last ? last.g : ['silver', 'coin', 'gold', 'gift', 'wild', 'gift', 'gold', 'coin', 'prism'];
+    var g = last ? last.g : ['candy', 'coin', 'heart', 'gift', 'star', 'candy', 'moon', 'heart', 'candy'];
     ui.reels.querySelectorAll('.reel').forEach(function (n, i) { n.innerHTML = A.SYM[g[i]]; n.dataset.sym = g[i]; n.classList.toggle('dim', !last); });
-    drawLines(last ? last.hits : []);
+    markWin(last);
   }
-  function drawLines(hits) {
-    var P = [[50, 50], [150, 50], [250, 50], [50, 150], [150, 150], [250, 150], [50, 250], [150, 250], [250, 250]];
-    ui.lines.innerHTML = hits.map(function (h) { return '<polyline points="' + G.LINES[h.line].map(function (i) { return P[i].join(','); }).join(' ') + '"/>'; }).join('');
-    ui.reels.querySelectorAll('.reel').forEach(function (n) { n.classList.remove('win'); });
-    hits.forEach(function (h) { G.LINES[h.line].forEach(function (i) { ui.reels.children[i].classList.add('win'); }); });
+  function markWin(res) {
+    var cells = ui.reels.querySelectorAll('.reel');
+    cells.forEach(function (n) { n.className = n.className.replace(/\s?(win|t\d)/g, ''); });
+    if (!res || !res.tier) return;
+    cells.forEach(function (n, i) { if (res.g[i] === res.sym) n.classList.add('win', 't' + res.tier); });
   }
   function doSpin() {
     if (phase !== 'plan') return;
     if (!G.act(run, 'spin')) { if (run.gold < G.spinCost(run)) toast('🪙 ×'); return; }
     persist();
     var res = run.slot, reels = ui.reels.children, keys = G.SYMS;
-    phase = 'spinning'; renderSlot(true); drawLines([]); ui.got.innerHTML = '';
+    phase = 'spinning'; renderSlot(true); markWin(null); ui.got.innerHTML = '';
     ui.lever.classList.remove('pull'); void ui.lever.offsetWidth; ui.lever.classList.add('pull');
     for (var i = 0; i < 9; i++) reels[i].classList.add('rolling');
     var iv = setInterval(function () { for (var i = 0; i < 9; i++) if (reels[i].classList.contains('rolling')) reels[i].innerHTML = A.SYM[keys[Math.floor(Math.random() * keys.length)]]; }, 70);
@@ -272,9 +272,11 @@
           clearInterval(iv);
           setTimeout(function () {
             ui.reels.querySelectorAll('.stop').forEach(function (n) { n.classList.remove('stop'); });
-            drawLines(res.hits);
+            markWin(res);
+            if (res.tier >= 4) { var fl = $('.mc-flash', ui.g); fl.className = 'mc-flash t' + res.tier; void fl.offsetWidth; fl.classList.add('on'); }
             ui.got.innerHTML = res.got.map(function (x) { return '<span class="gotx">' + gotLabel(x) + '</span>'; }).join('') || '<span class="miss">…</span>';
-            phase = 'plan'; renderAll();
+            holdPick = !!run.augOffer; phase = 'plan'; renderAll();
+            if (holdPick) setTimeout(function () { holdPick = false; renderAugPick(); }, res.tier >= 4 ? 1500 : 1000);
           }, 180);
         }
       }, 480 + col * 240);
@@ -285,13 +287,20 @@
     if (x[0] === 'xp') return '⬆ +' + x[1];
     if (x[0] === 'heart') return A.ICON.heart + '+' + x[1];
     if (x[0] === 'item') return itemIcon(x[1]);
-    if (x[0] === 'hex') return '<span class="gx t' + x[1] + '">' + A.SYM[['', 'silver', 'gold', 'prism'][x[1]]] + '</span>' + esc(t('tier' + x[1]));
+    if (x[0] === 'hex') return '<span class="gx">' + A.hex(x[1], 'rune') + '</span><span class="gt t' + x[1] + '">' + x[2] + '× · ' + esc(t('tier' + x[1])) + '</span>';
     return '';
   }
   function hexName(id) { var h = X.HX[id]; return h ? (h[lang] || h.zh)[0] : id; }
-  function hexDesc(id) { var h = X.HX[id]; return h ? (h[lang] || h.zh)[1] : ''; }
+  function hexDesc(id, tier) {
+    var v = G.hexVals(id, tier || 1), out = [], pct = { atk: 1, hp: 1, as: 1, crit: 1, dodge: 1, exec: 1, onKill: 1, regen: 1 };
+    var put = function (k, x) { if (x === true) out.push(t('d_' + k)); else if (typeof x === 'number') out.push(t('d_' + k, { v: pct[k] ? +(x * 100).toFixed(1) : x })); };
+    Object.keys(v).forEach(function (k) { if (k === 'now') Object.keys(v.now).forEach(function (n) { put(n, v.now[n]); }); else put(k, v[k]); });
+    return out.join(lang === 'zh' ? '，' : ' · ');
+  }
+  var holdPick = false;   // 刚转完先让人看清中了几个，再弹出三选一
   function renderAugPick() {
     var ov = $('.augpick', ui.g);
+    if (holdPick && !ov) return;
     if (!run.augOffer) { if (ov) ov.remove(); return; }
     var key = run.augOffer.join(',');
     if (ov && ov.dataset.k === key) return;
@@ -299,8 +308,8 @@
     var tier = run.augTier || 1;
     ov = el('div', 'augpick t' + tier, '<i class="ap-rays"></i><div class="ap-in"><div class="ap-head"><small>' + esc(t('tier' + tier)) + '</small><h2>' + esc(t('augTitle')) + '</h2><p>' + esc(t('augSub')) + '</p></div><div class="ap-cards">' +
       run.augOffer.map(function (a, i) {
-        var tt = G.HEX[a].t;
-        return '<button class="apc t' + tt + '" data-aug="' + i + '" style="--i:' + i + '"><i class="apc-glow"></i><span class="ai">' + A.augIcon(a, tt) + '</span><em>' + esc(t('tier' + tt)) + '</em><b>' + esc(hexName(a)) + '</b><p>' + esc(hexDesc(a)) + '</p></button>';
+        var tt = tier, up = (run.augs || []).some(function (x) { var p = G.augParse(x); return p && p.id === a; });
+        return '<button class="apc t' + tt + '" data-aug="' + i + '" style="--i:' + i + '"><i class="apc-glow"></i><span class="ai">' + A.augIcon(a, tt) + '</span><em>' + esc(t('tier' + tt)) + (up ? ' · ' + esc(t('upHex')) : '') + '</em><b>' + esc(hexName(a)) + '</b><p>' + esc(hexDesc(a, tt)) + '</p></button>';
       }).join('') + '</div>' +
       (run.augRr ? '<button class="ap-rr" data-augrr="1">' + A.ICON.reroll + '<span>' + esc(t('rrHex')) + '</span></button>' : '<i class="ap-rr gone"></i>') + '</div>');
     ov.dataset.k = key;
@@ -312,7 +321,8 @@
     var b;
     if ((b = e.target.closest('[data-sp]'))) { speed = speed >= 3 ? 1 : speed + 1; b.textContent = speed + '×'; try { localStorage.setItem('bdd_brawl_speed', speed); } catch (er) { /* ignore */ } return; }
     if ((b = e.target.closest('[data-menu]'))) { showMenu(); return; }
-    if ((b = e.target.closest('[data-augi]'))) { tip(hexName(b.dataset.augi) + ' · ' + hexDesc(b.dataset.augi)); return; }
+    if ((b = e.target.closest('[data-augi]'))) { var pp = G.augParse(b.dataset.augi); tip(t('tier' + pp.t) + ' · ' + hexName(pp.id) + ' · ' + hexDesc(pp.id, pp.t)); return; }
+    if ((b = e.target.closest('[data-help]'))) { tip(t('slotHelp')); return; }
     if (phase !== 'plan') { if (e.target.closest('.u')) showInfo(e.target.closest('.u')); return; }
     if (dragJustEnded) return;
     if ((b = e.target.closest('[data-augrr]'))) { if (G.act(run, 'augrr')) { persist(); renderAugPick(); } return; }

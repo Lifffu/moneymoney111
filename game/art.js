@@ -39,12 +39,18 @@
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>'
   };
   // ---------- 海克斯：金属六边形宝石（银 / 金 / 棱彩），中间是发光的纹章 ----------
+  // 7 档：银 绿 蓝 橙 红 彩 金
   var TIER_GRAD = {
     1: ['#ffffff', '#c9d1e8', '#8a95b8', '#eef1fb', '#7b86a8'],
-    2: ['#fff6c8', '#ffd45e', '#c98a12', '#ffe9a0', '#9a6608'],
-    3: ['#ffe1f4', '#a8f0ff', '#c4b0ff', '#fff3b0', '#ff9fd6']
+    2: ['#e9fff2', '#74e8ac', '#1f8a55', '#bdf6d6', '#0f5c38'],
+    3: ['#eaf6ff', '#72c3ff', '#1f5fb8', '#c2e4ff', '#0f3a7a'],
+    4: ['#fff2da', '#ffb54f', '#c2620c', '#ffdba6', '#7a3a04'],
+    5: ['#ffe3e8', '#ff6f84', '#b81f3a', '#ffb7c2', '#6e0a1e'],
+    6: ['#ffe1f4', '#a8f0ff', '#c4b0ff', '#fff3b0', '#ff9fd6'],
+    7: ['#fffdf0', '#ffe066', '#d99a00', '#fff6b8', '#8a5a00']
   };
-  var TIER_INK = { 1: '#eef2ff', 2: '#ffe7a3', 3: '#ffffff' };
+  var TIER_IN = { 1: '#3a3f78', 2: '#1d5a4a', 3: '#1f3f86', 4: '#6a3410', 5: '#6a1426', 6: '#5b3fa8', 7: '#6e4a06' };
+  var TIER_INK = { 1: '#eef2ff', 2: '#c8ffe0', 3: '#d4ecff', 4: '#ffe1b0', 5: '#ffd0d8', 6: '#ffffff', 7: '#fff6c8' };
   var GLYPH = {
     rune: 'M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5zM12 7.5v9M8.1 9.75l7.8 4.5M15.9 9.75l-7.8 4.5',
     claws: 'M6.5 4c2.2 4.5 2.2 10.5 0 16M12 3c2.4 5 2.4 13 0 18M17.5 4c2.2 4.5 2.2 10.5 0 16',
@@ -75,7 +81,7 @@
     var g = TIER_GRAD[tier] || TIER_GRAD[1], id = 'hx' + tier, ink = TIER_INK[tier] || '#fff';
     return '<svg class="hexgem t' + tier + '" viewBox="0 0 100 100"><defs>' +
       '<linearGradient id="' + id + 'o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g[0] + '"/><stop offset=".3" stop-color="' + g[1] + '"/><stop offset=".55" stop-color="' + g[2] + '"/><stop offset=".78" stop-color="' + g[3] + '"/><stop offset="1" stop-color="' + g[4] + '"/></linearGradient>' +
-      '<radialGradient id="' + id + 'i" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="' + (tier === 3 ? '#5b3fa8' : tier === 2 ? '#5a2f6e' : '#3a3f78') + '"/><stop offset="1" stop-color="#0e0822"/></radialGradient></defs>' +
+      '<radialGradient id="' + id + 'i" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="' + (TIER_IN[tier] || TIER_IN[1]) + '"/><stop offset="1" stop-color="#0e0822"/></radialGradient></defs>' +
       '<polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" fill="url(#' + id + 'o)"/>' +
       '<polygon points="50,3 91,26.5 50,50 9,26.5" fill="#fff" opacity=".22"/>' +
       '<polygon points="50,13 82,31.5 82,68.5 50,87 18,68.5 18,31.5" fill="url(#' + id + 'i)" stroke="rgba(0,0,0,.45)" stroke-width="1.5"/>' +
@@ -84,7 +90,15 @@
       '<path d="' + (GLYPH[glyph] || GLYPH.rune) + '"/></g></svg>';
   }
   var SYM = {
-    silver: hex(1, 'rune'), gold: hex(2, 'rune'), prism: hex(3, 'rune'),
+    candy: '<svg viewBox="0 0 100 100"><defs><radialGradient id="cd" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff0f7"/><stop offset=".45" stop-color="#ff8fc4"/><stop offset="1" stop-color="#b8306e"/></radialGradient></defs>' +
+      '<path d="M30 50L8 34v32zM70 50l22-16v32z" fill="#ffb3d6" stroke="#8a1f50" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="50" r="23" fill="url(#cd)" stroke="#8a1f50" stroke-width="2.5"/>' +
+      '<path d="M36 40c8 2 18 12 22 24M44 31c8 4 14 14 15 24" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".75"/><ellipse cx="42" cy="38" rx="6" ry="3.5" fill="#fff" opacity=".8"/></svg>',
+    heart: '<svg viewBox="0 0 100 100"><defs><linearGradient id="ht" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd0dc"/><stop offset=".4" stop-color="#ff4f7a"/><stop offset="1" stop-color="#8a0a2e"/></linearGradient></defs>' +
+      '<path d="M50 86S12 64 12 37a19 19 0 0 1 38-6 19 19 0 0 1 38 6c0 27-38 49-38 49z" fill="url(#ht)" stroke="#5a0620" stroke-width="3"/>' +
+      '<path d="M50 31L36 46l14 36 14-36zM12 37h76" stroke="#fff" stroke-width="1.5" fill="none" opacity=".35"/><ellipse cx="30" cy="34" rx="8" ry="5" fill="#fff" opacity=".7" transform="rotate(-30 30 34)"/></svg>',
+    moon: '<svg viewBox="0 0 100 100"><defs><radialGradient id="mn" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fffbe6"/><stop offset=".5" stop-color="#ffe08a"/><stop offset="1" stop-color="#c98a12"/></radialGradient><radialGradient id="mg"><stop offset="0" stop-color="#fff3b0" stop-opacity=".6"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>' +
+      '<circle cx="50" cy="50" r="46" fill="url(#mg)"/><path d="M62 12a38 38 0 1 0 26 52 30 30 0 0 1-26-52z" fill="url(#mn)" stroke="#8a5a08" stroke-width="2.5"/>' +
+      '<circle cx="36" cy="44" r="4" fill="#e0a21c" opacity=".5"/><circle cx="46" cy="66" r="6" fill="#e0a21c" opacity=".45"/><path d="M78 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/></svg>',
     coin: '<svg viewBox="0 0 100 100"><defs><radialGradient id="cn" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffcf4a"/><stop offset="1" stop-color="#a8700e"/></radialGradient></defs>' +
       '<circle cx="50" cy="50" r="40" fill="url(#cn)" stroke="#6b4206" stroke-width="3"/><circle cx="50" cy="50" r="31" fill="none" stroke="#fff3c0" stroke-width="2" stroke-dasharray="2 5" opacity=".8"/>' +
       '<circle cx="50" cy="50" r="25" fill="#e8a91f" stroke="#8a5a08" stroke-width="2"/><path d="M50 33l5 10.5 11.5 1.5-8.4 8 2.1 11.4L50 58.8 39.8 64.4 41.9 53l-8.4-8L45 43.5z" fill="#fff3c0" stroke="#8a5a08" stroke-width="1.5" stroke-linejoin="round"/>' +
@@ -93,7 +107,7 @@
       '<rect x="17" y="42" width="66" height="44" rx="5" fill="url(#gb)" stroke="#1d0f40" stroke-width="2.5"/><rect x="12" y="30" width="76" height="16" rx="4" fill="#9d63e8" stroke="#1d0f40" stroke-width="2.5"/>' +
       '<rect x="44" y="30" width="12" height="56" fill="url(#gr)"/><path d="M50 30c-6-14-24-14-20-3 3 5 13 4 20 3zM50 30c6-14 24-14 20-3-3 5-13 4-20 3z" fill="url(#gr)" stroke="#8a5a08" stroke-width="2"/>' +
       '<rect x="20" y="33" width="20" height="4" rx="2" fill="#fff" opacity=".35"/></svg>',
-    wild: '<svg viewBox="0 0 100 100"><defs><linearGradient id="wl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#ffb3dd"/><stop offset=".7" stop-color="#a8f0ff"/><stop offset="1" stop-color="#c4b0ff"/></linearGradient><radialGradient id="wg2"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
+    star: '<svg viewBox="0 0 100 100"><defs><linearGradient id="wl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#ffb3dd"/><stop offset=".7" stop-color="#a8f0ff"/><stop offset="1" stop-color="#c4b0ff"/></linearGradient><radialGradient id="wg2"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
       '<circle cx="50" cy="50" r="40" fill="url(#wg2)" opacity=".5"/><path d="M50 6l9 33 33 11-33 11-9 33-9-33L8 50l33-11z" fill="url(#wl)" stroke="#5b3fa8" stroke-width="2.5" stroke-linejoin="round"/>' +
       '<path d="M50 22l4.5 23.5L78 50l-23.5 4.5L50 78l-4.5-23.5L22 50l23.5-4.5z" fill="#fff" opacity=".55"/><circle cx="50" cy="50" r="6" fill="#fff"/></svg>'
   };
