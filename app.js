@@ -98,6 +98,9 @@
     if (typeof renderNick === 'function') renderNick();
     if (state.page === 'profile' && typeof renderProfile === 'function') renderProfile();
     if (state.page === 'download' && window.Download) window.Download.render();
+    // 用 JS 画出来的块也要跟着换语言（比如首页「把布兜兜装进手机」）
+    if (typeof renderHomeApp === 'function') renderHomeApp();
+    if (typeof renderAppCard === 'function') renderAppCard();
   }
 
   // 刷新所有固定文字
