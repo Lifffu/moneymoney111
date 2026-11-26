@@ -444,8 +444,10 @@ function openGame() {
   const wa = workAreaFor();
   const mu = Object.keys(S.bonds).filter((k) => S.bonds[k] >= 3).join(',');   // 平时分饼干已经和好的组合：进游戏不闹别扭
   gameWin = new BrowserWindow({
-    width: Math.min(1240, wa.width - 60), height: Math.min(860, wa.height - 40), minWidth: 400, minHeight: 640, show: false, title: 'Budoudou',
-    icon: path.join(__dirname, 'assets', 'icon.png'), backgroundColor: '#e6dcff', autoHideMenuBar: true,
+    // 游戏是横屏 16:9 的舞台，窗口也按横屏开
+    width: Math.round(Math.min(1280, wa.width - 60, (wa.height - 60) * 16 / 9)), height: Math.round(Math.min(1280, wa.width - 60, (wa.height - 60) * 16 / 9) * 9 / 16), useContentSize: true,
+    minWidth: 800, minHeight: 450, show: false, title: 'Budoudou',
+    icon: path.join(__dirname, 'assets', 'icon.png'), backgroundColor: '#0d0820', autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   gameWin.setMenuBarVisibility(false);

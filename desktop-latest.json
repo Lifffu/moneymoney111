@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
-  "win": "https://download.budoudou.ca/Budoudou-Setup.exe?v=142",
-  "macArm": "https://download.budoudou.ca/Budoudou-Mac-Apple.zip?v=142",
-  "macIntel": "https://download.budoudou.ca/Budoudou-Mac-Intel.zip?v=142"
+  "version": "1.4.3",
+  "win": "https://download.budoudou.ca/Budoudou-Setup.exe?v=143",
+  "macArm": "https://download.budoudou.ca/Budoudou-Mac-Apple.zip?v=143",
+  "macIntel": "https://download.budoudou.ca/Budoudou-Mac-Intel.zip?v=143"
 }

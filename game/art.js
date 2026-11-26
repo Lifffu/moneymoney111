@@ -48,5 +48,35 @@
     wild: '<svg viewBox="0 0 48 48"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#ff8fb3"/><stop offset="1" stop-color="#9b84ff"/></linearGradient></defs><path d="M24 3l4.5 16.5L45 24l-16.5 4.5L24 45l-4.5-16.5L3 24l16.5-4.5z" fill="url(#wg)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="37" cy="10" r="3" fill="#fff"/><circle cx="10" cy="37" r="2" fill="#fff"/></svg>'
   };
   var AUG_ICON = { atk: '⚔️', hp: '🧸', as: '🔔', shield: '🛡️', crit: '💥', mana: '🔮', gold: '🪙', friend: '💞', nosulk: '🕊️' };
-  root.BDD_GAME_ART = { traitSvg: traitSvg, foe: foe, ICON: ICON, SYM: SYM, AUG_ICON: AUG_ICON };
+  // 战场背景：夜晚的梦境森林（远山、棒棒糖树、发光蘑菇、萤火虫），900×448
+  function scene() {
+    var trees = '', i, x, h, c = ['#3d2f7c', '#523f96', '#2f2568'];
+    for (i = 0; i < 9; i++) { x = 20 + i * 108 + (i % 2) * 30; h = 90 + (i * 37) % 60; trees += '<g transform="translate(' + x + ' ' + (238 - h) + ')"><rect x="-4" y="' + (h * .55) + '" width="8" height="' + (h * .5) + '" rx="3" fill="#2d2456"/><circle cx="0" cy="' + (h * .4) + '" r="' + (h * .34) + '" fill="' + c[i % 3] + '"/><circle cx="' + (-h * .12) + '" cy="' + (h * .3) + '" r="' + (h * .12) + '" fill="#fff" opacity=".07"/></g>'; }
+    var shrooms = '';
+    [[60, 420, 1], [180, 436, .8], [760, 428, 1.1], [850, 412, .9], [470, 440, .7]].forEach(function (m) { shrooms += '<g transform="translate(' + m[0] + ' ' + m[1] + ') scale(' + m[2] + ')"><rect x="-3" y="-10" width="6" height="12" rx="3" fill="#f3e6ff"/><path d="M-14 -9a14 11 0 0 1 28 0z" fill="#ff8fb3"/><circle cx="-5" cy="-14" r="2.4" fill="#fff"/><circle cx="5" cy="-12" r="1.8" fill="#fff"/><ellipse cx="0" cy="-10" rx="22" ry="14" fill="#ff8fb3" opacity=".18"/></g>'; });
+    var flies = '';
+    for (i = 0; i < 18; i++) flies += '<circle class="fly" style="--d:' + (i * .37 % 3).toFixed(2) + 's" cx="' + ((i * 97) % 880 + 10) + '" cy="' + (60 + (i * 53) % 330) + '" r="' + (1.4 + (i % 3) * .6) + '" fill="#fff3b0"/>';
+    var grass = '';
+    for (i = 0; i < 40; i++) { x = (i * 23.3) % 900; grass += '<path d="M' + x + ' ' + (448) + 'q2 -10 4 0q2 -14 4 0" fill="#7a63c9" opacity=".5"/>'; }
+    return '<svg class="scene" viewBox="0 0 900 448" preserveAspectRatio="xMidYMid slice"><defs>' +
+      '<linearGradient id="scSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140f36"/><stop offset=".5" stop-color="#3a2a78"/><stop offset=".8" stop-color="#8a4f9e"/><stop offset="1" stop-color="#d77aa6"/></linearGradient>' +
+      '<radialGradient id="scMoon" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d8"/><stop offset=".5" stop-color="#ffe7a3" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="scGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d4bb0"/><stop offset=".4" stop-color="#3f3290"/><stop offset="1" stop-color="#22195a"/></linearGradient>' +
+      '<radialGradient id="scPath" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b9a2ff" stop-opacity=".35"/><stop offset=".7" stop-color="#8f78d8" stop-opacity=".12"/><stop offset="1" stop-color="#8f78d8" stop-opacity="0"/></radialGradient><radialGradient id="scGlowL" cx="0" cy="50%" r="60%"><stop offset="0" stop-color="#ffd2ea" stop-opacity=".55"/><stop offset="1" stop-color="#ffd2ea" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="scGlowR" cx="100%" cy="50%" r="60%"><stop offset="0" stop-color="#ff4f7a" stop-opacity=".35"/><stop offset="1" stop-color="#ff4f7a" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="900" height="448" fill="url(#scSky)"/><circle cx="700" cy="70" r="90" fill="url(#scMoon)"/><circle cx="700" cy="70" r="26" fill="#fff3cf"/>' +
+      '<path d="M0 210 Q120 150 240 196 T480 186 T720 176 T900 196 V448 H0z" fill="#2c2358"/>' +
+      '<path d="M0 236 Q160 196 320 228 T640 218 T900 230 V448 H0z" fill="#352b69"/>' + trees +
+      '<path d="M0 262 Q225 236 450 250 T900 258 V448 H0z" fill="url(#scGround)"/>' +
+      '<ellipse cx="450" cy="335" rx="440" ry="100" fill="url(#scPath)"/><ellipse cx="450" cy="262" rx="460" ry="10" fill="#ffd6f0" opacity=".25"/>' + grass + shrooms +
+      '<rect width="900" height="448" fill="url(#scGlowL)"/><rect width="900" height="448" fill="url(#scGlowR)"/>' + flies + '</svg>';
+  }
+  // 左边的梦之门、右边的噩梦漩涡
+  var PORTAL = {
+    dream: '<svg viewBox="0 0 80 120"><path d="M8 118V44a32 32 0 0 1 64 0v74z" fill="#3a2a6e" stroke="#ffd45e" stroke-width="4"/><path d="M18 118V48a22 22 0 0 1 44 0v70z" fill="url(#pdg)"/><defs><radialGradient id="pdg" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#fff6d8"/><stop offset=".6" stop-color="#ffb3d1"/><stop offset="1" stop-color="#9b84ff"/></radialGradient></defs><circle cx="40" cy="22" r="6" fill="#ffd45e"/></svg>',
+    nightmare: '<svg viewBox="0 0 100 100"><defs><radialGradient id="pnm" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#0d0620"/><stop offset=".55" stop-color="#3a1460"/><stop offset=".8" stop-color="#ff4f7a" stop-opacity=".6"/><stop offset="1" stop-color="#ff4f7a" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#pnm)"/><path class="swirl" d="M50 22a28 28 0 1 1-26 18M50 34a16 16 0 1 1-14 10" stroke="#c78bff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/></svg>'
+  };
+  // 老虎机顶上的月亮徽章
+  var CREST = '<svg viewBox="0 0 160 60"><path d="M10 50 Q80 -6 150 50" stroke="#a8700e" stroke-width="5" fill="none"/><path d="M14 50 Q80 0 146 50" stroke="#ffd45e" stroke-width="3" fill="none"/><circle cx="80" cy="26" r="22" fill="#2b1d55" stroke="#ffd45e" stroke-width="3"/><path d="M88 12a15 15 0 1 0 6 26 12 12 0 0 1-6-26z" fill="#ffe9a8"/><circle cx="70" cy="18" r="2" fill="#fff"/><circle cx="62" cy="30" r="1.4" fill="#fff"/><path d="M40 40l4-8 4 8-4 4zM112 40l4-8 4 8-4 4z" fill="#ff8fb3"/></svg>';
+  root.BDD_GAME_ART = { traitSvg: traitSvg, foe: foe, ICON: ICON, SYM: SYM, AUG_ICON: AUG_ICON, scene: scene, PORTAL: PORTAL, CREST: CREST };
 })(typeof window !== 'undefined' ? window : globalThis);
