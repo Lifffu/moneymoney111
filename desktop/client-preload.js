@@ -11,4 +11,7 @@ contextBridge.exposeInMainWorld('budoudouDesktop', {
   setOwned: (ids) => ipcRenderer.send('client:owned', Array.isArray(ids) ? ids.filter((x) => typeof x === 'string').slice(0, 50) : []),
   petOnDesktop: (id) => ipcRenderer.send('client:pet', String(id || '')),
   retry: () => ipcRenderer.send('client:retry'),
+  // 布兜兜之间分过几次饼干（和好进度）：网站乐园和桌面共用一份
+  getBonds: () => ipcRenderer.invoke('client:getBonds'),
+  setBonds: (m) => ipcRenderer.send('client:bonds', m && typeof m === 'object' ? m : {}),
 });

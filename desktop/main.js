@@ -50,6 +50,7 @@ function loadSettings() {
     unlocked: Array.isArray(s.unlocked) ? s.unlocked.filter((x) => SECRETS.includes(x)) : [],
     owned: Array.isArray(s.owned) ? s.owned.filter((x) => REGULAR.includes(x) || SECRETS.includes(x)) : [],   // 网站告诉我们：你拥有（拆到过）哪些
     clientSeen: !!s.clientSeen,
+    updateAsked: typeof s.updateAsked === 'string' ? s.updateAsked : '',
     together: Array.isArray(s.together) ? s.together.filter((x) => REGULAR.includes(x) || SECRETS.includes(x)).slice(0, MAX_FRIENDS) : [],   // 一起放在桌面上的其他布兜兜
     bonds: s.bonds && typeof s.bonds === 'object' ? s.bonds : {},          // 两只一起分过几次饼干
   };
@@ -207,6 +208,7 @@ function menuState() {
   const t = menuFor && !menuFor.main && comps.find((c) => c.win === menuFor.win) ? menuFor.id : null;
   const onDesk = 1 + comps.length;
   return {
+    update: !!update,
     target: t, targetName: t ? dollName(t) : '', together: S.together.slice(), maxFriends: MAX_FRIENDS, canShare: onDesk >= 2 && !hidden && !gone,
     pairs: comps.map((c) => ({ id: c.id, rel: relOf(shown(), c.id), n: S.bonds[pairKey(shown(), c.id)] || 0 })),
     lang: S.lang, doll: shown(), home: S.doll, visitUntil: visit ? visit.until : 0, size: S.size, mute: S.mute, chatty: S.chatty, mischief: S.mischief,
@@ -275,6 +277,7 @@ ipcMain.on('menu:act', (e, cmd, arg) => {
   if (cmd === 'open') { close(); openClient(); }
   else if (cmd === 'feed') { close(); const t = menuFor && !menuFor.main && !menuFor.win.isDestroyed() ? menuFor.win : null; if (t) t.webContents.send('pet:feed'); else send('pet:feed'); }
   else if (cmd === 'friend') toggleFriend(String(arg));
+  else if (cmd === 'update') { close(); goUpdate(); }
   else if (cmd === 'share') { close(); shareCookie(); }
   else if (cmd === 'sendhome') { close(); if (menuFor && !menuFor.main) toggleFriend(menuFor.id); }
   else if (cmd === 'doll') { close(); setDoll(String(arg)); }
@@ -433,6 +436,29 @@ ipcMain.handle('pet:steal', (e, on, ox, oy) => {
 ipcMain.on('pet:open', () => openClient());
 ipcMain.on('pet:log', (e, m) => { let extra = ''; try { const r = recOf(e.sender) || { win }, b = r.win.getBounds(), d = screen.getDisplayMatching(b); extra = ' bounds=' + JSON.stringify(b) + ' work=' + JSON.stringify(d.workArea) + ' scale=' + d.scaleFactor; } catch { /* ignore */ } log('[pet] ' + m + extra); });
 
+// ---------- 有没有新版本：网站上放一个 desktop-latest.json（发新版时改里面的 version） ----------
+let update = null;   // { version, url }
+const newer = (a, b) => { const p = (v) => String(v).split('.').map((n) => +n || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkUpdate() {
+  try {
+    const r = await net.fetch(SITE + '/desktop-latest.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const have = (!app.isPackaged && process.env.BDD_VER) || app.getVersion();   // 开发测试时可以假装是旧版本
+    if (!j || !newer(j.version, have)) return;
+    const url = process.platform === 'darwin' ? (process.arch === 'arm64' ? j.macArm : j.macIntel) : j.win;
+    if (!/^https:\/\//.test(String(url || ''))) return;
+    const fresh = !update || update.version !== j.version;
+    update = { version: String(j.version), url: String(url) };
+    sendMenu();
+    // 同一个新版本一天最多问一次
+    const today = new Date().toDateString();
+    if (fresh && S.updateAsked !== j.version + '|' + today) { S.updateAsked = j.version + '|' + today; saveSettings(); setTimeout(() => send('pet:update'), 8000); }
+  } catch (e) { log('update check ' + e); }
+}
+function goUpdate() { if (update) shell.openExternal(update.url); }
+ipcMain.on('pet:updateGo', () => goUpdate());
+
 // ---------- 客户端窗口：磨砂玻璃 + 网站 ----------
 function glassSupported() {
   if (process.platform === 'darwin') return true;
@@ -493,6 +519,17 @@ ipcMain.on('client:pet', (e, id) => {   // 在网站上点「放到桌面上」
   if (!client || e.sender !== client.webContents) return;
   if (REGULAR.includes(id) || owns(id)) { setDoll(id); if (hidden) toggleHidden(); send('pet:wave'); }
 });
+ipcMain.handle('client:getBonds', (e) => (client && e.sender === client.webContents ? S.bonds : {}));
+ipcMain.on('client:bonds', (e, m) => {   // 网站那边分了饼干：合进来（每一对取次数多的那个）
+  if (!client || e.sender !== client.webContents || !m || typeof m !== 'object') return;
+  let changed = false;
+  Object.keys(m).slice(0, 400).forEach((k) => {
+    const [a, b] = k.split('|'), n = Math.min(99, Math.max(0, +m[k] | 0));
+    if (!(REGULAR.includes(a) || SECRETS.includes(a)) || !(REGULAR.includes(b) || SECRETS.includes(b))) return;
+    if (n > (S.bonds[k] || 0)) { S.bonds[k] = n; changed = true; }
+  });
+  if (changed) { saveSettings(); refresh(); }
+});
 ipcMain.on('client:retry', (e) => { if (client && e.sender === client.webContents) client.loadURL(SITE + '/'); });
 
 app.whenReady().then(() => {
@@ -531,7 +568,8 @@ app.whenReady().then(() => {
   }, 3000);
   // 鼠标在哪：布兜兜会看着它、跟着它，或者（生气的时候）躲开它
   setInterval(() => { if (win && !hidden) { const c = screen.getCursorScreenPoint(); sendAll('pet:cursor', c); } }, 120);
-  if (!S.clientSeen) setTimeout(() => openClient(), 2500);   // 第一次打开：顺便打开客户端，告诉用户可以登录
+  if (!S.clientSeen) setTimeout(() => openClient(), 2500);
+  setTimeout(checkUpdate, 20000); setInterval(checkUpdate, 6 * 3600 * 1000);   // 开机 20 秒后看一次，之后每 6 小时   // 第一次打开：顺便打开客户端，告诉用户可以登录
 });
 app.on('second-instance', () => { if (gone) startVisit(REGULAR[Math.floor(Math.random() * REGULAR.length)]); else if (hidden) toggleHidden(); else send('pet:wave'); openClient(); });
 app.on('window-all-closed', () => app.quit());

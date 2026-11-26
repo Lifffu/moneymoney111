@@ -245,9 +245,9 @@
   }
 
   // ---------- 主动聊天 ----------
-  function startTalk() {
-    if (asking || !st || st.mute || !st.chatty) return;
-    asking = TR.talk(st.doll, lang());
+  function startTalk(custom) {
+    if (asking || !st || (!custom && (st.mute || !st.chatty))) return;
+    asking = custom || TR.talk(st.doll, lang());
     var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     bubble.innerHTML = esc(asking.q) + '<div class="opts">' + asking.a.map(function (a, i) { return '<button type="button" data-a="' + i + '">' + esc(a.t) + '</button>'; }).join('') + '</div>';
     bubble.classList.add('on', 'ask'); bubbleT = 30; lastSay = now();
@@ -258,6 +258,7 @@
   function answer(i) {
     var a = asking && asking.a[i]; if (!a) return;
     asking = null; hideBubble(); setSolid(false);
+    if (a.go) { api.update(); setMode('happy', 1.2); vy = -240; hearts(4); say(a.r, 3000, true); return; }   // 「现在更新」：打开下载
     say(a.r, 3800, true);
     if (a.m === 'happy') { setMode('happy', 1.3); vy = -240; hearts(4); }
     else if (a.m === 'calm') setMode('sit', rand(4, 7));
@@ -562,6 +563,17 @@
     }
   }
 
+  // 有新版本：问一下要不要现在更新（不显示版本号）
+  var UPD = {
+    zh: { q: '布兜兜有新版本啦～要更新吗？', yes: '现在更新', no: '等会儿', r: '下载好以后打开它，装在原来的上面就行～', later: '好哦，菜单里随时能更新' },
+    en: { q: 'There’s a new Budoudou version~ Update?', yes: 'Update now', no: 'Later', r: 'Open it when it’s downloaded and install over the old one~', later: 'Okay, you can update from the menu anytime' },
+    fr: { q: 'Une nouvelle version de Budoudou est là~ On met à jour ?', yes: 'Mettre à jour', no: 'Plus tard', r: 'Ouvre-la une fois téléchargée et installe par-dessus~', later: 'D’accord, c’est possible depuis le menu' }
+  };
+  api.on('pet:update', function () {
+    var u = UPD[lang()] || UPD.fr;
+    var tryAsk = function () { if (asking || drag || mode === 'sleep' || leaving) { setTimeout(tryAsk, 20000); return; } startTalk({ q: u.q, a: [{ t: u.yes, r: u.r, go: true }, { t: u.no, r: u.later, m: 'calm' }] }); };
+    tryAsk();
+  });
   api.on('pet:others', function (list) { others = Array.isArray(list) ? list : []; });
   api.on('pet:meet', function (m) {      // 分饼干：走到两只中间
     if (!m || !area) return;

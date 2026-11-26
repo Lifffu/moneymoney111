@@ -45,3 +45,14 @@ npm run dist:mac               # → dist/Budoudou-Mac-Apple.zip / Budoudou-Mac-
 ```bash
 npm start
 ```
+
+
+## 发新版本（三步）
+
+1. `desktop/package.json` 里把 `version` 加一（比如 1.3.3 → 1.3.4），然后 `npm run dist:win` 和 `npm run dist:mac`。
+2. 把 `dist/` 里的 `Budoudou-Setup.exe`、`Budoudou-Mac-Apple.zip`、`Budoudou-Mac-Intel.zip` 传到 R2，同名覆盖。
+3. 网站这边改两处再部署：
+   - `desktop-latest.json`：`version` 改成新版本号，三个链接后面的 `?v=` 换个新值；
+   - `config.js` 的 `downloads` 里三个链接的 `?v=` 换成同一个新值。
+
+装着旧版的人：桌宠会自己冒泡问「有新版本啦～要更新吗？」（同一个版本一天最多问一次），右键菜单顶上也会出现「有新版本啦」。

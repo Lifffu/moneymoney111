@@ -1174,7 +1174,47 @@
         (n > 1 ? '<span class="own-count">×' + n + '</span>' : '') +
         '<b>' + esc(L(sec.name)) + '</b><small>' + esc(L(sec.title)) + '</small></div>';
     }).join('');
+    renderBonds();
   }
+  /* ---- 布兜兜的友谊：合不来的几对分饼干和好了没有（乐园和桌宠里分的都算） ---- */
+  var BT = {
+    title: { zh: '布兜兜的友谊', en: 'Budoudou friendships', fr: 'Les amitiés Budoudou' },
+    sub: { zh: '有的布兜兜天生合不来（比如猫和狗），见面就躲开。在乐园或桌面上让它们分饼干，分 3 次就和好。', en: 'Some Budoudou don’t get along (like cats and dogs) and avoid each other. Have them share cookies in the playground or on your desktop: three times and they make up.', fr: 'Certains Budoudou ne s’entendent pas (comme chats et chiens) et s’évitent. Fais-leur partager des biscuits au parc ou sur ton bureau : trois fois et ils se réconcilient.' },
+    made: { zh: '已和好 {n} / {t} 对', en: '{n} / {t} pairs made up', fr: '{n} / {t} paires réconciliées' },
+    none: { zh: '你的布兜兜里还没有合不来的，大家相处得很好。', en: 'None of your Budoudou are rivals: everyone gets along.', fr: 'Aucun de tes Budoudou n’est rival : tout le monde s’entend bien.' },
+    friends: { zh: '好朋友 {n} 对', en: '{n} friendships', fr: '{n} amitiés' },
+    done: { zh: '和好了', en: 'Made up', fr: 'Réconciliés' },
+    go: { zh: '去乐园分饼干', en: 'Share cookies in the playground', fr: 'Partager des biscuits au parc' },
+    badge: { zh: '和平小使者', en: 'Little peacemaker', fr: 'Petit·e pacificateur·rice' },
+    badgeSub: { zh: '让所有合不来的布兜兜都和好了', en: 'Every rival pair made up', fr: 'Toutes les paires rivales réconciliées' },
+    lockedSub: { zh: '让所有合不来的都和好，就能拿到这个徽章', en: 'Make every rival pair friends to earn this badge', fr: 'Réconcilie toutes les paires rivales pour gagner ce badge' }
+  };
+  function bt(k, v) { var s = L(BT[k]); Object.keys(v || {}).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); }); return s; }
+  function face(id) { return '<img src="images/illus/' + id + '.webp" onerror="this.onerror=null;this.src=\'images/cutouts-realistic/' + id + '.webp\'" alt="">'; }
+  function renderBonds() {
+    var host = $('#col-bonds'), FR = window.BDD_BONDS; if (!host || !FR) return;
+    if (!renderBonds.sub) { renderBonds.sub = true; FR.onChange(function () { if (state.user) renderBonds(); }); }   // friends.js 在 app.js 后面才加载：第一次画的时候再订阅
+    var ids = Object.keys(state.owned || {}).filter(function (id) { return state.owned[id] > 0; });
+    var sm = FR.summary(ids), all = sm.total > 0 && sm.made === sm.total;
+    var h = '<section class="bond-card' + (all ? ' all' : '') + '"><div class="bond-head"><div><h3>' + esc(bt('title')) + '</h3><p>' + esc(bt('sub')) + '</p></div>' +
+      '<div class="bond-badge' + (all ? ' on' : '') + '" title="' + esc(all ? bt('badgeSub') : bt('lockedSub')) + '"><span>🕊️</span><b>' + esc(bt('badge')) + '</b><small>' + esc(all ? bt('badgeSub') : bt('lockedSub')) + '</small></div></div>';
+    if (!sm.total) h += '<p class="bond-none">' + esc(bt('none')) + (sm.friends ? ' · ' + esc(bt('friends', { n: sm.friends })) : '') + '</p>';
+    else {
+      h += '<div class="bond-prog"><b>' + esc(bt('made', { n: sm.made, t: sm.total })) + '</b>' + (sm.friends ? '<span>' + esc(bt('friends', { n: sm.friends })) + '</span>' : '') +
+        '<div class="dim-bar"><div class="dim-fill" style="left:0;width:' + (sm.made / sm.total * 100) + '%"></div></div></div>';
+      h += '<ul class="bond-list">' + sm.rivals.map(function (r) {
+        var pips = ''; for (var i = 0; i < r.need; i++) pips += '<i class="' + (i < r.n ? 'on' : '') + '">🍪</i>';
+        return '<li class="' + (r.made ? 'made' : '') + '"><span class="bf">' + face(r.a) + '</span><span class="bmid">' + (r.made ? '♥' : '✕') + '</span><span class="bf">' + face(r.b) + '</span>' +
+          '<span class="bname">' + esc(L((DOLLS[r.a] || SECRETS[r.a]).name)) + ' · ' + esc(L((DOLLS[r.b] || SECRETS[r.b]).name)) + '</span>' +
+          (r.made ? '<em>' + esc(bt('done')) + '</em>' : '<span class="pips">' + pips + '</span>') + '</li>';
+      }).join('') + '</ul>';
+      if (!all) h += '<button class="btn btn-primary bond-go" type="button" data-bond-go>' + esc(bt('go')) + '</button>';
+    }
+    host.innerHTML = h + '</section>';
+    // 第一次集齐：庆祝一下（每台设备一次）
+    if (all) { try { if (localStorage.getItem('budoudou_peace') !== '1') { localStorage.setItem('budoudou_peace', '1'); var b = host.querySelector('.bond-badge'), r2 = b.getBoundingClientRect(); floatUp(document.body, r2.left + r2.width / 2, r2.top + 20, 14, { icon: 'i-heart', mix: true, color: ['#ff8fab', '#ffd84d', '#9be3c3'] }); } } catch (e) { /* ignore */ } }
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-bond-go]')) openPlay(); });
 
   /* ---------------- NFC 激活 ---------------- */
   function revealBox() {

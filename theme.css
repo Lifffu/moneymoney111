@@ -2089,3 +2089,27 @@ html.lux .logo-word { filter: drop-shadow(0 1px 0 var(--lx-edge)) drop-shadow(0 
 @media (min-width: 900px) and (min-height: 560px) {
   .gm.bk .bk-row { flex-wrap: wrap; overflow: visible; justify-content: center; gap: 22px 26px; padding: 34px 20px 0; }
 }
+
+/* ===== 图鉴：布兜兜的友谊（合不来的几对和好了没有） ===== */
+.bond-card { margin: 26px 0 8px; padding: 20px 20px 18px; border-radius: 26px; background: linear-gradient(135deg, rgba(255, 255, 255, .78), rgba(255, 240, 246, .72)); box-shadow: 0 6px 0 rgba(31, 42, 72, .06), 0 18px 40px -24px rgba(120, 90, 160, .35); }
+.bond-card.all { background: linear-gradient(135deg, rgba(255, 250, 230, .9), rgba(232, 246, 238, .85)); }
+.bond-head { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; }
+.bond-head h3 { margin: 0 0 6px; font-family: var(--f-display); font-size: 22px; }
+.bond-head p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+.bond-badge { display: grid; justify-items: center; gap: 2px; width: 128px; padding: 10px 8px; border-radius: 20px; text-align: center; background: rgba(31, 42, 72, .05); filter: grayscale(1); opacity: .6; }
+.bond-badge span { font-size: 34px; line-height: 1; }
+.bond-badge b { font-size: 13px; } .bond-badge small { font-size: 11px; color: var(--ink-soft); line-height: 1.3; }
+.bond-badge.on { filter: none; opacity: 1; background: linear-gradient(135deg, #fff3c4, #ffe0ea); box-shadow: 0 0 0 2px #ffd84d, 0 8px 20px -8px rgba(255, 180, 60, .6); animation: hgBob 2.6s ease-in-out infinite; }
+.bond-none { margin: 14px 0 0; font-weight: 700; color: var(--ink-soft); }
+.bond-prog { margin: 16px 0 10px; } .bond-prog b { font-size: 17px; } .bond-prog span { margin-left: 10px; font-size: 13px; color: var(--pink-dark); font-weight: 800; }
+.bond-prog .dim-bar { margin-top: 8px; }
+.bond-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.bond-list li { display: grid; grid-template-columns: 44px 22px 44px 1fr auto; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, .8); box-shadow: 0 2px 0 rgba(31, 42, 72, .05); }
+.bond-list li.made { background: linear-gradient(135deg, rgba(255, 236, 244, .95), rgba(236, 250, 240, .95)); }
+.bond-list .bf img { width: 44px; height: 44px; object-fit: contain; display: block; }
+.bond-list .bmid { text-align: center; font-weight: 900; color: #8a6f62; } .bond-list li.made .bmid { color: #ff6f9a; }
+.bond-list .bname { font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bond-list .pips { display: flex; gap: 2px; } .bond-list .pips i { font-style: normal; font-size: 14px; filter: grayscale(1); opacity: .35; } .bond-list .pips i.on { filter: none; opacity: 1; }
+.bond-list em { font-style: normal; font-size: 12px; font-weight: 900; color: #3a8a4a; }
+.bond-go { margin-top: 14px; }
+@media (max-width: 560px) { .bond-head { grid-template-columns: 1fr; } .bond-badge { width: auto; grid-template-columns: auto 1fr; justify-items: start; text-align: left; } .bond-badge span { grid-row: 1 / 3; } }

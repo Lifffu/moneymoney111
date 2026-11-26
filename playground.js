@@ -309,6 +309,12 @@
     var partner = B.DOLLS[a.id] && B.DOLLS[a.id].partner, mate = null;
     if (partner) actors.forEach(function (b) { if (b !== a && b.id === partner && !busy(b)) mate = b; });
     var social = a.quirk === 'loner' ? .05 : a.tr.social;
+    // 好朋友（天生合得来，或者分饼干和好了的）：走过去找它
+    if (!visitor && FR && r < .14) {
+      var pal = null;
+      actors.forEach(function (b) { if (b !== a && !busy(b) && b.mode !== 'sleep' && FR.rel(a.id, b.id) > 0 && dist(a, b) > .2 && (!pal || Math.random() < .5)) pal = b; });
+      if (pal) { walkTo(a, { x: pal.x + (a.x < pal.x ? -.08 : .08), d: pal.d }, 1, function () { palHi(a, pal); }); return; }
+    }
     if (mate && r < .1 + social * .12 && dist(a, mate) > .18) { walkTo(a, { x: mate.x + (a.x < mate.x ? -.09 : .09), d: mate.d }, 1, function () { chat(a, mate); }); return; }
     if (r < climbs(a) * (isSecret(a) ? .45 : .3)) { walkTo(a, randomSpot(a, true), isSecret(a) ? .8 : 1); return; }
     // 隐藏款在宝座上：多待一会儿
@@ -330,6 +336,67 @@
     walkTo(a, { x: p.x + dir * (p.r + .05), d: a.d }, .8);
   }
   function dist(a, b) { var dx = a.x - b.x, dd = (a.d - b.d) * .6; return Math.sqrt(dx * dx + dd * dd); }
+  /* ---------- 谁和谁合得来（friends.js）：好朋友凑一起，合不来的（猫和狗）躲开，分饼干能和好 ---------- */
+  var FR = window.BDD_BONDS;
+  function nm(id) { return B.ALL[id] ? B.L(B.ALL[id].name) : id; }
+  function palHi(a, b) {
+    if (busy(a) || busy(b) || b.mode === 'sleep' || dist(a, b) > .16) return;
+    a.face = b.x > a.x ? 1 : -1; b.face = a.x > b.x ? 1 : -1;
+    hearts(a, 4); hop(a, 150); say(a, window.BDD_TRAITS.say('friend', B.state.lang || 'fr', { name: nm(b.id) }), 2400);
+    setTimeout(function () { if (!busy(b) && b.mode !== 'sleep') { hearts(b, 3); hop(b, 140); } }, 700);
+  }
+  function rivalTick(a, dt) {
+    if (!FR || visitor || theater || a.sharing || (a.rivalT = (a.rivalT || 0) - dt) > 0) return;
+    a.rivalT = .4;
+    if (busy(a) || !(a.mode === 'idle' || a.mode === 'walk') || !onGround(a) || a.mode === 'sleep') return;
+    var near = null;
+    actors.forEach(function (b) { if (b !== a && !b.sharing && b.mode !== 'held' && FR.rel(a.id, b.id) < 0 && dist(a, b) < .11 && (!near || dist(a, b) < dist(a, near))) near = b; });
+    if (!near) return;
+    a.rivalT = rand(5, 8);   // 哼一声走开，过一会儿才会再在意
+    var dir = a.x < near.x ? -1 : 1;
+    a.face = -dir; a.sqV += 2;
+    say(a, ptSay('rival'), 1800);
+    setTimeout(function () { if (!busy(a) && a.mode !== 'sleep') walkTo(a, { x: clamp(a.x + dir * rand(.18, .28), .05, .95), d: clamp(a.d + rand(-.1, .1), .05, .98) }, 1.4); }, 350);
+  }
+  // 分一块饼干：挑一对（先挑合不来的），走到一起面对面吃；合不来的分 3 次就和好
+  function shareCookie() {
+    if (!FR) return;
+    if (visitor || !B.state.user) { toast(t('playLogin')); return; }
+    var free = actors.filter(function (a) { return a.code && !busy(a) && a.mode !== 'sleep' && !a.sharing; });
+    if (free.length < 2) { toast(L(SH_UI.need)); return; }
+    var best = null;
+    for (var i = 0; i < free.length; i++) for (var j = i + 1; j < free.length; j++) {
+      var r = FR.rel(free[i].id, free[j].id), score = (r < 0 ? 0 : r === 0 ? 1 : 2) + Math.random() * .5;
+      if (!best || score < best.score) best = { a: free[i], b: free[j], score: score };
+    }
+    var a = best.a, b = best.b, mx = clamp((a.x + b.x) / 2, .12, .88), md = clamp((a.d + b.d) / 2, .3, .95), arrived = 0;
+    var left = a.x <= b.x ? a : b, right = left === a ? b : a;
+    a.sharing = b.sharing = true;
+    toast(shL(SH_UI.go, { a: nm(a.id), b: nm(b.id) }));
+    var meet = function () {
+      if (++arrived < 2) return;
+      left.face = 1; right.face = -1;
+      [left, right].forEach(function (x) { x.mode = 'eat'; x.t = 2.4; x.target = null; crumbs(x); });
+      say(left, ptSay('share'), 2000); SFX.nom();
+      setTimeout(function () {
+        var res = FR.share(a.id, b.id);
+        a.sharing = b.sharing = false;
+        if (res.madeUp) { [a, b].forEach(function (x) { hearts(x, 10, 'i-star'); hop(x, 260); }); say(right, window.BDD_TRAITS.say('madeUp', B.state.lang || 'fr', { name: nm(left.id) }), 3200); toast(shL(SH_UI.made, { a: nm(a.id), b: nm(b.id) }), 3600); }
+        else if (res.rival) { hearts(right, 2); say(right, window.BDD_TRAITS.say('bondUp', B.state.lang || 'fr', { name: nm(left.id) }) + ' ' + res.n + '/' + res.need, 3000); }
+        else { [a, b].forEach(function (x) { hearts(x, 5); }); say(right, window.BDD_TRAITS.say('friend', B.state.lang || 'fr', { name: nm(left.id) }), 2600); }
+      }, 2600);
+    };
+    walkTo(left, { x: mx - .05, d: md }, 1.3, meet);
+    walkTo(right, { x: mx + .05, d: md }, 1.3, meet);
+    setTimeout(function () { if (a.sharing && arrived < 2) { a.sharing = b.sharing = false; } }, 15000);   // 走不到一起（被拎走了之类）：算了
+  }
+  function shL(o, v) { var x = L(o); Object.keys(v || {}).forEach(function (k) { x = x.split('{' + k + '}').join(v[k]); }); return x; }
+  var SH_UI = {
+    btn: { zh: '分饼干', en: 'Share a cookie', fr: 'Partager un biscuit' },
+    go: { zh: '{a} 和 {b}，来分一块饼干吧', en: '{a} and {b}, share a cookie', fr: '{a} et {b}, partagez un biscuit' },
+    made: { zh: '{a} 和 {b} 和好啦！', en: '{a} and {b} made up!', fr: '{a} et {b} se sont réconciliés !' },
+    need: { zh: '乐园里至少要有两只醒着的布兜兜', en: 'You need at least two awake Budoudou here', fr: 'Il faut au moins deux Budoudou réveillés' }
+  };
   function chat(a, b) {
     if (!b || busy(a) || busy(b) || b.mode === 'sleep' || (b.mode === 'walk' && b.onArrive)) return;
     if ((a.quirk === 'loner' || b.quirk === 'loner') && Math.random() < .7) return;
@@ -391,6 +458,7 @@
     }
     if (a.bubbleT > 0) { a.bubbleT -= dt; if (a.bubbleT <= 0) { a.bub.classList.remove('on'); if (askA === a) { askA = null; a.bub.classList.remove('ask'); if (a.mode === 'idle') a.t = rand(.5, 1.5); } } }
     if (a.grudge) grudgeTick(a);
+    rivalTick(a, dt);
     if (a.actT > 0) { a.actT -= dt; if (a.actT <= 0) a.act = null; }
     if (a.dizzy > 0) { a.dizzy -= dt; }
     a.el.classList.toggle('dizzy', a.dizzy > 0);
@@ -1675,7 +1743,8 @@
     var host = $('#play-acts'); if (!host) return;
     var html = '<button class="play-act hot" type="button" data-act="merge">' + ACT_ICON.games + B.esc(t('gmMerge')) + '</button>' +
       '<button class="play-act" type="button" data-act="bakery">🧁 ' + B.esc(t('actBakery')) + '</button>' +
-      '<button class="play-act" type="button" data-act="games">' + B.esc(t('actMore')) + '</button>';
+      '<button class="play-act" type="button" data-act="games">' + B.esc(t('actMore')) + '</button>' +
+      (!visitor && actors.length >= 2 ? '<button class="play-act" type="button" data-act="share">🍪 ' + B.esc(L(SH_UI.btn)) + '</button>' : '');
     if (typeof theaterButton === 'function') html += theaterButton();
     if (typeof eventChip === 'function') html += eventChip();
     host.innerHTML = html;
@@ -1688,6 +1757,7 @@
         if (k === 'bakery' && window.Bakery) window.Bakery.open();
         if (k === 'games' && window.Games) window.Games.open();
         if (k === 'theater' && typeof openTheaters === 'function') openTheaters();
+        if (k === 'share') shareCookie();
         if (k === 'event' && typeof eventTap === 'function') eventTap();
       });
     }
