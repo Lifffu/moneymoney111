@@ -354,3 +354,15 @@ svg { display: block; }
 @keyframes mflash { 0% { opacity: 0; } 12% { opacity: 1; } 30% { opacity: .5; } 45% { opacity: 1; } 100% { opacity: 0; } }
 .gotx .gt { font-weight: 800; color: var(--tc); }
 .augchip.t7 svg, .augchip.t6 svg { filter: drop-shadow(0 0 4px var(--tc)); }
+
+/* ---------- 金币 / 海克斯币 ---------- */
+.tb-stat.tok b { color: #d9c2ff; } button.tb-stat { cursor: help; }
+.loot { position: absolute; z-index: 90; display: flex; align-items: center; gap: 3px; transform: translate(-50%, -50%); font-weight: 800; font-size: 24px; color: #ffe08a; white-space: nowrap; pointer-events: none;
+  -webkit-text-stroke: 3px #3a2204; paint-order: stroke fill; animation: loot 1.3s cubic-bezier(.2, .8, .3, 1) forwards; }
+.loot svg { width: 26px; height: 26px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+.loot.k-big { font-size: 28px; } .loot.k-chief, .loot.k-king { font-size: 34px; } .loot.k-chief svg, .loot.k-king svg { width: 34px; height: 34px; }
+@keyframes loot { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.5); } 15% { opacity: 1; transform: translate(-50%, -80%) scale(1.15); } 70% { opacity: 1; transform: translate(-50%, -120%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(.9); } }
+.bn-in .inc .tk { display: inline-flex; align-items: center; gap: 3px; margin-left: 12px; color: #d9c2ff; }
+.bn-in .kl { margin: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
+.u.k-chief .foe-svg { left: -32%; width: 165%; height: 165%; filter: drop-shadow(0 0 12px rgba(255, 179, 71, .7)); }
+.u.k-chief .spr .bar { top: -62%; left: -16%; right: -16%; height: 7px; }

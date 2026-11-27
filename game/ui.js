@@ -56,7 +56,7 @@
     var cast = ['bunny', 'panda', 'secret_sheep', 'siamese', 'dog'];
     stage.innerHTML = '<div class="title">' + A.scene() +
       '<div class="t-cast">' + cast.map(function (id, i) { return '<img src="' + img(id) + '" style="--i:' + i + '" alt="">'; }).join('') + '</div>' +
-      '<div class="t-foes">' + A.foe('blob') + A.foe('spike') + A.foe('big') + A.foe('king') + '</div>' +
+      '<div class="t-foes">' + A.foe('blob') + A.foe('spike') + A.foe('big') + A.foe('chief') + A.foe('king') + '</div>' +
       '<div class="t-panel panel"><div class="logo"><span class="l1">' + esc(t('title')) + '</span><span class="l2">' + esc(t('sub')) + '</span></div>' +
       (saved && !saved.over ? '<button class="btn-gold" data-a="cont"><b>' + esc(t('cont')) + '</b><small>' + esc(t('wave', { n: saved.wave })) + '</small></button>' : '') +
       '<button class="' + (saved && !saved.over ? 'btn-plum' : 'btn-gold') + '" data-a="new"><b>' + esc(t('start')) + '</b></button>' +
@@ -81,7 +81,7 @@
     stage.innerHTML =
       '<div class="game">' +
       // 顶栏
-      '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div><div class="tb-stat gold">' + A.ICON.coin + '<b></b></div><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div>' +
+      '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div><div class="tb-stat gold">' + A.ICON.coin + '<b></b></div><button class="tb-stat tok" data-tok="1">' + A.ICON.token + '<b></b></button><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div>' +
         '<div class="tb-stat pop"><i>🧸</i><b></b></div><div class="tb-lv"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="pr"/></svg><b></b><small></small></div><div class="tb-augs"></div></header>' +
       // 左：转转机 + 道具 + 羁绊
       '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t('slotTitle')) + '</b><span class="mc-luck"></span></div>' +
@@ -145,16 +145,17 @@
     if (intro) waveIntro();
   }
   function waveIntro() {
-    var boss = run.wave % 5 === 0;
+    var boss = G.bossOf(run.wave);
     ui.intro.className = 'intro on' + (boss ? ' boss' : '');
-    ui.intro.innerHTML = '<div><small>' + esc(boss ? t('boss') : t('title')) + '</small><b>' + esc(t('wave', { n: run.wave })) + '</b></div>';
+    ui.intro.innerHTML = '<div><small>' + esc(boss ? t(boss === 'king' ? 'bigBoss' : 'miniBoss') : t('title')) + '</small><b>' + esc(t('wave', { n: run.wave })) + '</b></div>';
     clearTimeout(waveIntro.t); waveIntro.t = setTimeout(function () { ui.intro.className = 'intro'; }, 1500);
   }
   function renderAll() {
-    var boss = run.wave % 5 === 0, toBoss = 5 - (run.wave % 5);
-    $('.tb-wave small', ui.g).textContent = boss ? '👑 ' + t('boss') : ({ zh: '再过 ' + toBoss + ' 波 Boss', en: 'Boss in ' + toBoss, fr: 'Boss dans ' + toBoss })[lang];
+    var boss = G.bossOf(run.wave), toBoss = 5 - (run.wave % 5);
+    $('.tb-wave small', ui.g).textContent = boss ? '👑 ' + t(boss === 'king' ? 'bigBoss' : 'miniBoss') : t('bossIn', { n: toBoss });
     $('.tb-wave b', ui.g).textContent = t('wave', { n: run.wave });
     $('.gold b', ui.g).textContent = run.gold;
+    $('.tok b', ui.g).textContent = run.tokens || 0;
     $('.hp b', ui.g).textContent = run.hp;
     $('.pop b', ui.g).textContent = run.board.length + '/' + G.slots(run);
     $('.tb-lv b', ui.g).textContent = run.level;
@@ -240,8 +241,8 @@
 
   // ---------- 幸运转转机 ----------
   function renderSlot(spinning) {
-    var cost = G.spinCost(run), last = run.slot, off = !!run.augOffer || run.gold < cost || phase !== 'plan';
-    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.hex(7, 'rune') + '</span><b>' + esc(t('spin')) + '</b><small>' + A.ICON.coin + cost + '</small>';
+    var cost = G.spinCost(run), last = run.slot, off = !!run.augOffer || (run.tokens || 0) < cost || phase !== 'plan';
+    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.hex(7, 'rune') + '</span><b>' + esc(t('spin')) + '</b><small>' + A.ICON.token + cost + '</small>';
     ui.spinBtn.disabled = off; ui.lever.disabled = off;
     ui.spinBtn.classList.toggle('free', !cost);
     var lk = run.luck || 0; $('.mc-luck', ui.g).innerHTML = [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < lk ? 'on' : '') + '"></i>'; }).join(''); $('.mc-luck', ui.g).title = t('luck');
@@ -258,7 +259,7 @@
   }
   function doSpin() {
     if (phase !== 'plan') return;
-    if (!G.act(run, 'spin')) { if (run.gold < G.spinCost(run)) toast('🪙 ×'); return; }
+    if (!G.act(run, 'spin')) { if ((run.tokens || 0) < G.spinCost(run)) tip(t('tokNeed')); return; }
     persist();
     var res = run.slot, reels = ui.reels.children, keys = G.SYMS;
     phase = 'spinning'; renderSlot(true); markWin(null); ui.got.innerHTML = '';
@@ -323,6 +324,7 @@
     if ((b = e.target.closest('[data-menu]'))) { showMenu(); return; }
     if ((b = e.target.closest('[data-augi]'))) { var pp = G.augParse(b.dataset.augi); tip(t('tier' + pp.t) + ' · ' + hexName(pp.id) + ' · ' + hexDesc(pp.id, pp.t)); return; }
     if ((b = e.target.closest('[data-help]'))) { tip(t('slotHelp')); return; }
+    if ((b = e.target.closest('[data-tok]'))) { tip(t('tokHelp')); return; }
     if (phase !== 'plan') { if (e.target.closest('.u')) showInfo(e.target.closest('.u')); return; }
     if (dragJustEnded) return;
     if ((b = e.target.closest('[data-augrr]'))) { if (G.act(run, 'augrr')) { persist(); renderAugPick(); } return; }
@@ -477,6 +479,11 @@
   }
   function cellXY(r, c) { var R = cellRect(r, c); return { x: R.x, y: R.bottom - R.w * .55 }; }
   function float(f, text, cls) { var n = el('span', 'num ' + (cls || ''), text); n.style.setProperty('--jx', (Math.random() * 30 - 15).toFixed(0) + '%'); f.s.appendChild(n); setTimeout(function () { n.remove(); }, 900); }
+  function loot(f) {   // 打倒的怪：金币（Boss 还有海克斯币）从它身上蹦出来
+    var kind = f.id.slice(4), g = G.KILL_GOLD[kind] || 1, p = cellXY(f.r, f.c);
+    var n = el('span', 'loot k-' + kind, A.ICON.coin + '+' + g + (kind === 'king' ? ' ' + A.ICON.token + '+3' : kind === 'chief' ? ' ' + A.ICON.token + '+2' : ''));
+    n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; ui.fx.appendChild(n); setTimeout(function () { n.remove(); }, 1300);
+  }
   function burst(f, cls) { var n = el('i', 'burst ' + (cls || '')); f.s.appendChild(n); setTimeout(function () { n.remove(); }, 500); }
   function handle(e) {
     var k = e[1], f = fighters[e[2]];
@@ -500,12 +507,13 @@
     else if (k === 'dodge') float(f, 'miss', 'miss');
     else if (k === 'stun') { f.n.classList.add('stunned'); setTimeout(function () { f.n.classList.remove('stunned'); }, e[3] * 1000 / speed); }
     else if (k === 'cast' || k === 'buff') { f.n.classList.remove('casting'); void f.n.offsetWidth; f.n.classList.add('casting'); }
-    else if (k === 'die') { f.n.classList.add('dead'); f.hp = 0; livePower(); }
+    else if (k === 'die') { f.n.classList.add('dead'); f.hp = 0; livePower(); if (f.side === 1) loot(f); }
   }
   function finish(res) {
     ui.banner.innerHTML = '<div class="bn-in ' + (res.win ? 'win' : 'lose') + '"><div class="rib">' + esc(res.win ? t('win') : t('lose', { n: res.lose })) + '</div>' +
       (res.drops.length ? '<p class="drops">' + esc(t('drops')) + res.drops.map(function (d) { return '<span class="drop">' + itemIcon(d) + '</span>'; }).join('') + '</p>' : '') +
-      (run.over ? '' : '<p class="inc">' + A.ICON.coin + '+' + res.income + '</p>') + '</div>';
+      (run.over ? '' : '<p class="inc">' + A.ICON.coin + '+' + res.income + (res.tokens ? '<span class="tk">' + A.ICON.token + '+' + res.tokens + '</span>' : '') + '</p>') +
+      (run.over ? '' : '<p class="kl">' + esc(t('killLine', { a: res.kills.blob + res.kills.spike, b: res.kills.big, c: res.kills.chief + res.kills.king })) + '</p>') + '</div>';
     ui.banner.hidden = false;
     if (res.win) confetti();
     if (run.over) { setTimeout(gameOver, 1400); return; }

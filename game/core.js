@@ -124,7 +124,7 @@
     return o;
   }
   function augParse(a) { var i = a.indexOf(':'); return i < 0 ? null : { id: a.slice(0, i), t: +a.slice(i + 1) }; }
-  function spinCost(run) { return 6 + run.spins * 4; }   // 6、10、14……每波重新算
+  function spinCost() { return 1; }   // 一转一枚海克斯币（只有 Boss 掉）
   function pickSym(R) {
     var tot = 0, i; for (i = 0; i < SYMS.length; i++) tot += SYM_W[i];
     var x = R() * tot;
@@ -147,8 +147,8 @@
   }
   function spin(run) {
     if (run.augOffer) return false;   // 先挑完上一次的海克斯
-    var cost = spinCost(run); if (run.gold < cost) return false;
-    run.gold -= cost; run.spins++;
+    var cost = spinCost(run); if ((run.tokens || 0) < cost) return false;
+    run.tokens -= cost; run.spins++;
     var R = run.R, g = [], i;
     for (i = 0; i < 9; i++) g.push(pickSym(R));
     if ((run.luck || 0) >= 4) {   // 幸运值满了：这一转至少 5 个一样（蓝色起步）
@@ -175,7 +175,7 @@
   function newRun(seed, opts) {
     opts = opts || {};
     var R = rng(seed);
-    var run = { v: 1, seed: seed >>> 0, wave: 1, hp: START_HP, gold: 3, level: 1, xp: 0, streak: 0, best: 0, over: false,
+    var run = { v: 1, seed: seed >>> 0, wave: 1, hp: START_HP, gold: 6, tokens: 0, level: 1, xp: 0, streak: 0, best: 0, over: false,
                 bench: [], board: [], items: [], shop: [], uid: 1, peace: {}, madeUp: (opts.madeUp || []).slice(), log: [], R: R, lastResult: null,
                 spins: 0, slot: null, pity: 0, augs: [], augOffer: null, augTier: 0, augRr: 0, luck: 0 };
     for (var i = 0; i < BENCH; i++) run.bench.push(null);
@@ -368,20 +368,24 @@
   }
   // 噩梦团子：第 n 波
   var FOES = {
-    blob:  { hp: 380, atk: 30, as: .7, rng: 1, arm: 10, mana: 0 },
-    spike: { hp: 260, atk: 36, as: .7, rng: 3, arm: 5,  mana: 0 },
-    big:   { hp: 850, atk: 44, as: .55, rng: 1, arm: 35, mana: 0 },
+    blob:  { hp: 300, atk: 27, as: .7, rng: 1, arm: 10, mana: 0 },    // 小怪
+    spike: { hp: 210, atk: 32, as: .7, rng: 3, arm: 5,  mana: 0 },    // 小怪（远程）
+    big:   { hp: 850, atk: 44, as: .55, rng: 1, arm: 35, mana: 0 },   // 精英
+    chief: { hp: 1500, atk: 62, as: .6, rng: 1, arm: 30, mana: 90, ab: 'kingSlam' },   // 小 Boss
     king:  { hp: 2600, atk: 80, as: .6, rng: 1, arm: 40, mana: 100, ab: 'kingSlam' }
   };
+  // 打倒一个给多少金币：小怪 1、精英 2、小 Boss 3、大 Boss 4（金币只从这里来）
+  var KILL_GOLD = { blob: 1, spike: 1, big: 2, chief: 3, king: 4 };
+  function bossOf(wave) { return wave % 10 === 0 ? 'king' : wave % 5 === 0 ? 'chief' : null; }   // 每 5 波小 Boss，每 10 波大 Boss
   function waveFoes(wave) {
-    var R = rng(9973 * wave + 17), list = [], boss = wave % 5 === 0;
-    var n = Math.min(10, 2 + Math.floor(wave / 2)) - (boss ? 2 : 0);
-    for (var i = 0; i < n; i++) { var x = R(); list.push(wave >= 6 && x < .25 ? 'big' : x < .6 ? 'blob' : 'spike'); }
-    if (boss) list.push('king');
+    var R = rng(9973 * wave + 17), list = [], boss = bossOf(wave);
+    var n = Math.min(10, 3 + Math.floor(wave / 2)) - (boss ? 2 : 0), eliteP = wave >= 3 ? Math.min(.35, .1 + wave * .015) : 0;
+    for (var i = 0; i < n; i++) { var x = R(); list.push(x < eliteP ? 'big' : x < .62 ? 'blob' : 'spike'); }
+    if (boss) list.push(boss);
     var sc = powi(1.13, wave - 1), cells = [], out = [];
     for (var r = 0; r < ROWS; r++) for (var c = MY_COLS; c < COLS; c++) cells.push([r, c]);
     list.forEach(function (k, j) {
-      var cols = k === 'spike' ? [6, 7] : k === 'king' ? [6, 7] : [4, 5], pick = null, tries = 0;   // 远程的在后排
+      var cols = k === 'spike' || k === 'king' || k === 'chief' ? [6, 7] : [4, 5], pick = null, tries = 0;   // 远程的在后排
       while (!pick && tries++ < 40) { var cc = cols[Math.floor(R() * 2)], rr = Math.floor(R() * ROWS); if (!out.some(function (o) { return o.r === rr && o.c === cc; })) pick = [rr, cc]; }
       if (!pick) pick = cells.filter(function (p) { return !out.some(function (o) { return o.r === p[0] && o.c === p[1]; }); })[0];
       var d = FOES[k];
@@ -496,12 +500,19 @@
     if (!run.board.length) return null;
     run.log.push([run.wave, 'fight', null, null]);
     var foes = waveFoes(run.wave), res = battle(run, run.board, foes, (run.seed ^ Math.imul(run.wave, 2654435761)) >>> 0);
-    var drops = [];
+    var drops = [], R = run.R, killGold = 0, tokens = 0, kills = { blob: 0, spike: 0, big: 0, chief: 0, king: 0 };
+    var helm = function () { return 'helm_' + HELMETS[Math.floor(R() * HELMETS.length)]; }, basic = function () { return BASIC[Math.floor(R() * BASIC.length)]; };
+    // 打倒的怪：给金币；精英和 Boss 爆奖励；Boss 掉海克斯币（转转机要用）
+    foes.forEach(function (f) {
+      if (f.alive) return;
+      kills[f.kind]++; killGold += KILL_GOLD[f.kind] || 1;
+      if (f.kind === 'big') drops.push(R() < .7 ? basic() : helm());
+      else if (f.kind === 'chief') { tokens += 2; drops.push(helm()); }
+      else if (f.kind === 'king') { tokens += 3; drops.push(helm()); drops.push(basic()); }
+    });
+    run.tokens = (run.tokens || 0) + tokens;
     if (res.win) {
       run.streak = run.streak > 0 ? run.streak + 1 : 1;
-      var R = run.R;
-      if (run.wave % 5 === 0) { drops.push('helm_' + HELMETS[Math.floor(R() * HELMETS.length)]); drops.push(BASIC[Math.floor(R() * BASIC.length)]); }
-      else if (R() < .35) drops.push(BASIC[Math.floor(R() * BASIC.length)]);
       if (relations(run, run.board).sulks.length && R() < .3) drops.push('peace');
     } else {
       run.streak = run.streak < 0 ? run.streak - 1 : -1;
@@ -510,9 +521,8 @@
     }
     drops.forEach(function (d) { run.items.push(d); });
     res.drops = drops;
-    var st = run.streak > 0 ? run.streak : -run.streak;
-    var income = 5 + Math.min(5, Math.floor(run.gold / 10)) + (res.win ? 1 : 0) + (st >= 5 ? 2 : st >= 3 ? 1 : 0) + augSum(run, 'income');
-    res.income = income;
+    var income = killGold + augSum(run, 'income');   // 存钱罐之类的海克斯每波额外给
+    res.income = income; res.killGold = killGold; res.tokens = tokens; res.kills = kills;
     if (res.win) run.best = run.wave;
     if (run.hp <= 0) { run.hp = 0; run.over = true; }
     else {
@@ -521,7 +531,7 @@
       var w = run.wave, tier = w === 3 ? 2 : w === 7 ? 3 : w === 12 ? 4 : (w > 12 && (w - 12) % 6 === 0) ? ((w - 12) / 6 % 2 ? 4 : 5) : 0;
       if (!run.augOffer && tier) hexOffer(run, tier);
     }
-    run.lastResult = { win: res.win, wave: run.wave, lose: res.lose || 0, drops: drops, income: income };
+    run.lastResult = { win: res.win, wave: run.wave, lose: res.lose || 0, drops: drops, income: income, tokens: tokens };
     return res;
   }
   // ---------- 服务器验证：拿种子 + 操作表从头重放，算出真正到了第几波 ----------
@@ -539,6 +549,7 @@
   function save(run) { var o = {}; Object.keys(run).forEach(function (k) { if (k !== 'R') o[k] = run[k]; }); o.rs = run.R.state(); return JSON.parse(JSON.stringify(o)); }
   function load(o) {
     var run = JSON.parse(JSON.stringify(o)); run.R = rng(o.rs >>> 0); delete run.rs;
+    if (typeof run.tokens !== 'number') run.tokens = 0;
     // 老存档里的旧强化 / 旧符号换掉
     run.augs = (run.augs || []).map(function (a) { if (augParse(a)) return a; return HEX[a] ? a + ':2' : null; })   // 1.4.4 存档里没有档位：按绿色算.filter(function (a) { var p = a && augParse(a); return p && HEX[p.id]; });
     if (run.augOffer) { run.augOffer = run.augOffer.filter(function (a) { return HEX[a]; }); if (!run.augOffer.length) run.augOffer = null; else if (!run.augTier || run.augTier > TIERS) run.augTier = 1; }
@@ -546,7 +557,7 @@
     return run;
   }
 
-  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, START_HP: START_HP, DT: DT,
+  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, KILL_GOLD: KILL_GOLD, bossOf: bossOf, START_HP: START_HP, DT: DT,
     newRun: newRun, act: act, fight: fight, battle: battle, waveFoes: waveFoes, replay: replay, save: save, load: load, activeTraits: activeTraits, relations: relations, unitTraits: unitTraits, sellValue: sellValue, slots: slots, pairKey: pairKey,
     setRel: function (fn) { relBase = fn; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
