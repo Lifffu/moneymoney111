@@ -94,7 +94,7 @@
         '<div class="tb-stat pop"><i>🧸</i><b></b></div><div class="tb-lv"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="pr"/></svg><b></b><small></small></div><div class="tb-augs"></div></header>' +
       // 左：转转机 + 道具 + 羁绊
       '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t('slotTitle')) + '</b><span class="mc-luck"></span></div>' +
-        '<button class="mc-odds" data-help="1">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<span class="pay t' + k + '">' + A.hex(k, 'rune') + '<i>' + (k + 2) + '</i></span>'; }).join('') + '</button>' +
+        '<div class="mc-roster" data-help="1"></div><button class="mc-odds" data-help="1">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<span class="pay t' + k + '">' + A.hex(k, 'rune') + '<i>' + (k + 2) + '</i></span>'; }).join('') + '</button>' +
         '<div class="reels"></div><div class="mc-flash"></div><button class="lever" data-a="spin"><i class="stick"></i><i class="knob"></i></button></div>' +
         '<button class="spin" data-a="spin"></button><div class="got"></div>' +
         '<div class="lab">' + esc(t('items')) + '</div><div class="items"></div>' +
@@ -249,35 +249,51 @@
   }
 
   // ---------- 幸运转转机 ----------
+  function reelFace(id) { var d = G.UNITS[id]; return '<span class="rf ' + COST[d ? d.cost : 1] + '"><img src="' + img(id) + '" alt="" draggable="false"></span>'; }
   function renderSlot(spinning) {
-    var cost = G.spinCost(run), last = run.slot, off = !!run.augOffer || (run.tokens || 0) < cost || phase !== 'plan';
-    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.hex(7, 'rune') + '</span><b>' + esc(t('spin')) + '</b><small>' + A.ICON.token + cost + '</small>';
+    var free = run.freeSpin > 0, last = run.slot, off = !!run.augOffer || (!free && (run.tokens || 0) < 1) || phase !== 'plan';
+    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.hex(7, 'rune') + '</span><b>' + esc(t('spin')) + '</b><small>' + (free ? esc(t('freeN', { n: run.freeSpin })) : A.ICON.token + '1') + '</small>';
     ui.spinBtn.disabled = off; ui.lever.disabled = off;
-    ui.spinBtn.classList.toggle('free', !cost);
+    ui.spinBtn.classList.toggle('free', free);
     var lk = run.luck || 0; $('.mc-luck', ui.g).innerHTML = [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < lk ? 'on' : '') + '"></i>'; }).join(''); $('.mc-luck', ui.g).title = t('luck');
+    $('.mc-roster', ui.g).innerHTML = (run.reel || []).map(function (id) { return '<span class="ro" title="' + esc(nm(id)) + '">' + reelFace(id) + '</span>'; }).join('');
     if (spinning) return;
-    var g = last ? last.g : ['candy', 'coin', 'heart', 'gift', 'star', 'candy', 'moon', 'heart', 'candy'];
-    ui.reels.querySelectorAll('.reel').forEach(function (n, i) { n.innerHTML = A.SYM[g[i]]; n.dataset.sym = g[i]; n.classList.toggle('dim', !last); });
+    var reel = run.reel || [], g = last ? last.g : [0, 2, 1, 3, 5, 0, 4, 1, 0].map(function (k) { return reel[k] || reel[0]; });
+    ui.reels.querySelectorAll('.reel').forEach(function (n, i) { n.innerHTML = reelFace(g[i]); n.dataset.sym = g[i]; n.classList.toggle('dim', !last); });
     markWin(last);
   }
   function markWin(res) {
     var cells = ui.reels.querySelectorAll('.reel');
-    cells.forEach(function (n) { n.className = n.className.replace(/\s?(win|t\d)/g, ''); });
-    if (!res || !res.tier) return;
-    cells.forEach(function (n, i) { if (res.g[i] === res.sym) n.classList.add('win', 't' + res.tier); });
+    cells.forEach(function (n) { n.className = n.className.replace(/\s?(win|line|t\d)/g, ''); });
+    if (!res) return;
+    if (res.tier) cells.forEach(function (n, i) { if (res.g[i] === res.sym) n.classList.add('win', 't' + res.tier); });
+    (res.hits || []).forEach(function (h) { G.LINES[h.line].forEach(function (i) { cells[i].classList.add('line'); }); });
   }
+  function flyUnit(id, fromEl, idx) {   // 召唤：头像从转盘那条线飞到板凳上
+    var a = fromEl.getBoundingClientRect(), A0 = toStage(a.left + a.width / 2, a.top + a.height / 2);
+    var slots = ui.slots.querySelectorAll('.slot'), tgt = null;
+    for (var k = slots.length - 1; k >= 0; k--) { var u = slots[k].querySelector('.u'); if (u && run.bench[k] && run.bench[k].id === id) { tgt = slots[k]; break; } }
+    var b = (tgt || ui.slots).getBoundingClientRect(), B = toStage(b.left + b.width / 2, b.top + b.height / 2);
+    var n = el('i', 'flyunit', '<img src="' + img(id) + '" alt="">'); n.style.left = A0.x + 'px'; n.style.top = A0.y + 'px'; ui.g.appendChild(n);
+    var dx = B.x - A0.x, dy = B.y - A0.y;
+    var an = n.animate([{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.5)', opacity: 1, offset: .2 },
+      { transform: 'translate(calc(-50% + ' + dx * .5 + 'px), calc(-50% + ' + (dy * .5 - 120) + 'px)) scale(1.3) rotate(-12deg)', offset: .6 },
+      { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.8)' }], { duration: 900, delay: idx * 220, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'forwards' });
+    an.onfinish = function () { n.remove(); if (tgt) { var u = tgt.querySelector('.u'); if (u) u.animate([{ transform: 'scale(1.4)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'none' }], 350); } var r = tgt ? tgt.getBoundingClientRect() : b, P = toStage(r.left + r.width / 2, r.top + r.height / 2); burstAt(P.x, P.y); };
+  }
+  function burstAt(x, y) { for (var i = 0; i < 10; i++) { var s = el('i', 'vfx spark'); s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.background = ['#ffe08a', '#fff', '#ff8fb3'][i % 3]; ui.g.appendChild(s); var a = Math.random() * 6.3, d = 30 + Math.random() * 30; s.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px), calc(-50% + ' + Math.sin(a) * d + 'px)) scale(.3)', opacity: 0 }], { duration: 500, fill: 'forwards' }); setTimeout(function (s) { s.remove(); }.bind(null, s), 520); } }
   function doSpin() {
     if (phase !== 'plan') return;
-    if (!G.act(run, 'spin')) { if ((run.tokens || 0) < G.spinCost(run)) tip(t('tokNeed')); return; }
+    if (!G.act(run, 'spin')) { if (!(run.freeSpin > 0) && (run.tokens || 0) < 1) tip(t('tokNeed')); return; }
     persist();
-    var res = run.slot, reels = ui.reels.children, keys = G.SYMS;
+    var res = run.slot, reels = ui.reels.children, keys = run.reel;
     phase = 'spinning'; renderSlot(true); markWin(null); ui.got.innerHTML = '';
     ui.lever.classList.remove('pull'); void ui.lever.offsetWidth; ui.lever.classList.add('pull');
     for (var i = 0; i < 9; i++) reels[i].classList.add('rolling');
-    var iv = setInterval(function () { for (var i = 0; i < 9; i++) if (reels[i].classList.contains('rolling')) reels[i].innerHTML = A.SYM[keys[Math.floor(Math.random() * keys.length)]]; }, 70);
+    var iv = setInterval(function () { for (var i = 0; i < 9; i++) if (reels[i].classList.contains('rolling')) reels[i].innerHTML = reelFace(keys[Math.floor(Math.random() * keys.length)]); }, 80);
     [0, 1, 2].forEach(function (col) {
       setTimeout(function () {
-        for (var row = 0; row < 3; row++) { var k = row * 3 + col; reels[k].classList.remove('rolling', 'dim'); reels[k].innerHTML = A.SYM[res.g[k]]; reels[k].classList.add('stop'); }
+        for (var row = 0; row < 3; row++) { var k = row * 3 + col; reels[k].classList.remove('rolling', 'dim'); reels[k].innerHTML = reelFace(res.g[k]); reels[k].classList.add('stop'); }
         if (col === 2) {
           clearInterval(iv);
           setTimeout(function () {
@@ -285,8 +301,12 @@
             markWin(res);
             if (res.tier >= 4) { var fl = $('.mc-flash', ui.g); fl.className = 'mc-flash t' + res.tier; void fl.offsetWidth; fl.classList.add('on'); }
             ui.got.innerHTML = res.got.map(function (x) { return '<span class="gotx">' + gotLabel(x) + '</span>'; }).join('') || '<span class="miss">…</span>';
-            holdPick = !!run.augOffer; phase = 'plan'; renderAll();
-            if (holdPick) setTimeout(function () { holdPick = false; renderAugPick(); }, res.tier >= 4 ? 1500 : 1000);
+            var sum = res.summoned || [], wait = sum.length ? 700 + sum.length * 220 : 0;
+            if (sum.length) { renderBench(); sum.forEach(function (s, k) { flyUnit(s.id, reels[G.LINES[s.line][1]], k); }); }
+            setTimeout(function () {
+              holdPick = !!run.augOffer; phase = 'plan'; renderAll();
+              if (holdPick) setTimeout(function () { holdPick = false; renderAugPick(); }, res.tier >= 4 ? 1300 : 800);
+            }, wait);
           }, 180);
         }
       }, 480 + col * 240);
@@ -297,6 +317,7 @@
     if (x[0] === 'xp') return '⬆ +' + x[1];
     if (x[0] === 'heart') return A.ICON.heart + '+' + x[1];
     if (x[0] === 'item') return itemIcon(x[1]);
+    if (x[0] === 'unit') return '<span class="gu"><img src="' + img(x[1]) + '" alt=""></span>' + esc(nm(x[1]));
     if (x[0] === 'hex') return '<span class="gx">' + A.hex(x[1], 'rune') + '</span><span class="gt t' + x[1] + '">' + x[2] + '× · ' + esc(t('tier' + x[1])) + '</span>';
     return '';
   }
@@ -346,7 +367,7 @@
       if (a === 'spin') { doSpin(); return; }
       if (a === 'fight') { if (run.augOffer) { renderAugPick(); return; } doFight(); return; }
     }
-    if ((b = e.target.closest('.reel'))) { tip(t('sym_' + b.dataset.sym)); return; }
+    if ((b = e.target.closest('.reel'))) { tip(nm(b.dataset.sym) + ' · ' + t('slotHelp')); return; }
     if ((b = e.target.closest('[data-tr]'))) { tip(L(X.TR[b.dataset.tr].d)); return; }
     if ((b = e.target.closest('[data-rel]'))) { tip(t(b.dataset.rel)); return; }
     if ((b = e.target.closest('[data-it]'))) { tip(itemDesc(run.items[+b.dataset.it])); return; }
@@ -453,71 +474,194 @@
     renderSlot();
     play(res);
   }
-  var curLoot = {};
+  // ================= 战斗动画 =================
+  // 规则（谁打谁、掉多少血）全在 core.js 里算好了；这里只负责把它演得好看：
+  // 从传送门登场、蹦蹦跳跳走路、蓄力挥砍、抛物线子弹、受击闪白击退、技能特效、倒下爆开、金币飞进钱包
+  var curLoot = {}, hold = {}, coinShown = 0;
+  var PORTAL_L = { x: 38, y: 250 }, PORTAL_R = { x: 852, y: 250 }, BF_X = 292, BF_Y = 56;
+  function ms(x) { return x / speed; }
+  function anim(n, frames, dur, opt) { if (!n || !n.animate) return null; var o = { duration: ms(dur), easing: 'ease-out' }; if (opt) Object.keys(opt).forEach(function (k) { o[k] = opt[k]; }); return n.animate(frames, o); }
+  function center(f) { return cellXY(f.r, f.c); }
+  function fxAt(cls, x, y, html) { var n = el('i', 'vfx ' + cls, html || null); n.style.left = x + 'px'; n.style.top = y + 'px'; ui.fx.appendChild(n); return n; }
+  function gone(n, t) { setTimeout(function () { if (n && n.parentNode) n.remove(); }, ms(t)); }
+  function shake(power) {
+    var p = power || 6;
+    anim(ui.bf, [{ transform: 'translate(0,0)' }, { transform: 'translate(' + -p + 'px,' + p * .5 + 'px)' }, { transform: 'translate(' + p * .8 + 'px,' + -p * .4 + 'px)' }, { transform: 'translate(' + -p * .4 + 'px,' + p * .3 + 'px)' }, { transform: 'translate(0,0)' }], 260, { easing: 'linear' });
+  }
+  function sparks(x, y, color, n, spread, size) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, d = (spread || 40) * (.5 + Math.random() * .7), s = fxAt('spark', x, y);
+      s.style.background = color; var z = (size || 7) * (.6 + Math.random() * .7); s.style.width = s.style.height = z + 'px';
+      anim(s, [{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px), calc(-50% + ' + (Math.sin(a) * d - 10) + 'px)) scale(.2)', opacity: 0 }], 420 + Math.random() * 200, { easing: 'cubic-bezier(.2,.8,.4,1)', fill: 'forwards' });
+      gone(s, 650);
+    }
+  }
+  function ring(x, y, cls, size, dur) {
+    var r = fxAt('ring ' + (cls || ''), x, y); r.style.width = r.style.height = size + 'px';
+    anim(r, [{ transform: 'translate(-50%,-50%) scale(.15)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], dur || 500, { fill: 'forwards' });
+    gone(r, (dur || 500) + 50);
+  }
+  function face(f, dir) { if (!dir) return; f.dir = dir; f.face.style.transform = 'scaleX(' + (f.side ? -dir : dir) + ')'; }
+  function wrapBody(n) {   // spr > face > body > 图（走路、挥砍、受击都动 body；转身动 face）
+    var spr = n.querySelector('.spr'), pic = spr.querySelector('img, .foe-svg');
+    var fc = el('i', 'face'), body = el('i', 'body'); fc.appendChild(body); spr.insertBefore(fc, pic); body.appendChild(pic);
+    return { face: fc, body: body };
+  }
+  function hopTo(f, r, c, dur) {
+    var dc = c - f.c; if (dc) face(f, Math.sign(dc));
+    f.r = r; f.c = c;
+    f.n.style.transition = 'left ' + ms(dur) + 'ms cubic-bezier(.4,0,.5,1), top ' + ms(dur) + 'ms cubic-bezier(.4,0,.5,1), width ' + ms(dur) + 'ms, height ' + ms(dur) + 'ms';
+    place(f.n, r, c);
+    anim(f.body, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-16%) rotate(-7deg) scale(.96,1.05)', offset: .28 }, { transform: 'translateY(0) scale(1.1,.9)', offset: .5 },
+      { transform: 'translateY(-10%) rotate(6deg) scale(.97,1.04)', offset: .76 }, { transform: 'translateY(0) rotate(0) scale(1)' }], dur, { easing: 'linear' });
+  }
+  function delayFor(uid) { var t = hold[uid] || 0, now = performance.now(); return t > now ? t - now : 0; }
+  function later(uid, fn) { var d = delayFor(uid); if (d) setTimeout(fn, d); else fn(); }
   function play(res) {
-    fighters = {}; curLoot = res.loot || {};
-    ui.units.innerHTML = '';
-    var tm = 0, tf = 0;
+    fighters = {}; curLoot = res.loot || {}; hold = {};
+    ui.units.innerHTML = ''; ui.fx.innerHTML = '';
+    var tm = 0, tf = 0, mine = 0, foes = 0;
+    coinShown = run.gold - res.income - (res.drops || []).reduce(function (a, d) { return a + (d[0] === 'gold' ? d[1] : 0); }, 0);
+    $('.gold b', ui.g).textContent = coinShown;
     res.start.forEach(function (f) {
       var foe = f.side === 1, kind = foe ? f.id.slice(4) : null;
       var n = el('div', 'u ' + (foe ? 'foe k-' + kind : 'mine s' + f.star));
       n.dataset.uid = f.uid; if (foe) n.dataset.foe = kind;
       n.innerHTML = (foe ? '<div class="spr"><i class="sh"></i>' + A.foe(kind) + '</div>' : sprite({ id: f.id, star: f.star, items: f.items || [] }, { sulk: f.sulk, friend: f.friend }));
-      n.querySelector('.spr').insertAdjacentHTML('beforeend', '<b class="bar"><i class="hpb"></i><i class="shb"></i></b>');
+      n.querySelector('.spr').insertAdjacentHTML('beforeend', '<b class="bar"><i class="lag"></i><i class="hpb"></i><i class="shb"></i></b>');
+      var w = wrapBody(n);
       ui.units.appendChild(n); place(n, f.r, f.c, true);
-      fighters[f.uid] = { n: n, s: n.querySelector('.spr'), hp: f.hp, max: f.hp, shield: f.shield || 0, id: f.id, star: f.star, items: f.items, r: f.r, c: f.c, side: f.side };
+      var F = fighters[f.uid] = { n: n, s: n.querySelector('.spr'), face: w.face, body: w.body, hp: f.hp, max: f.hp, shield: f.shield || 0, id: f.id, kind: kind, star: f.star, items: f.items, r: f.r, c: f.c, side: f.side, rng: f.rng || 1, dir: foe ? -1 : 1 };
       if (foe) tf += f.hp; else tm += f.hp;
-      bar(fighters[f.uid]);
+      bar(F); shieldFx(F);
+      // 登场：我方从左边的梦之门跳出来，噩梦团子从右边的漩涡里冒出来
+      var P = foe ? PORTAL_R : PORTAL_L, R = cellXY(f.r, f.c), k = foe ? foes++ : mine++, delay = 80 + k * 90;
+      var dx = P.x - R.x, dy = P.y - R.y;
+      n.style.opacity = '0';
+      setTimeout(function () {
+        n.style.opacity = '';
+        anim(n, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.2)' }, { transform: 'translate(' + dx * .6 + 'px,' + (dy * .6 - 40) + 'px) scale(.8)', offset: .35 }, { transform: 'translate(0,-10px) scale(1.05)', offset: .8 }, { transform: 'none' }], 620, { easing: 'cubic-bezier(.3,.7,.4,1)' });
+        anim(F.body, [{ transform: 'rotate(' + (foe ? 25 : -25) + 'deg)' }, { transform: 'rotate(0) scale(1.15,.85)', offset: .82 }, { transform: 'none' }], 620);
+        sparks(P.x, P.y, foe ? '#c58cff' : '#fff0b0', 6, 30, 6);
+      }, ms(delay));
     });
     renderPower(tm, tf);
-    var i = 0, ev = res.ev, tk = 0, last = performance.now(), endAt = null, step;
+    var intro = 80 + Math.max(mine, foes) * 90 + 700;
+    var i = 0, ev = res.ev, tk = -intro / 1000 * 20, last = performance.now(), endAt = null, step;
     step = function (now) {
       var dt = Math.min(.1, (now - last) / 1000); last = now;
       tk += dt * 20 * speed;
       while (i < ev.length && ev[i][0] <= tk) handle(ev[i++]);
-      if (i >= ev.length && endAt === null) endAt = now + 900;
+      if (i >= ev.length && endAt === null) { endAt = now + ms(1100); setTimeout(function () { cheer(res); }, ms(350)); }
       if (endAt !== null && now >= endAt) { finish(res); return; }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
+  function cheer(res) {   // 打完：赢的一方蹦起来
+    Object.keys(fighters).forEach(function (k, j) {
+      var f = fighters[k]; if (f.hp <= 0 || (f.side === 0) !== !!res.win) return;
+      setTimeout(function () { anim(f.body, [{ transform: 'none' }, { transform: 'translateY(-26%) scale(.95,1.08) rotate(-6deg)', offset: .4 }, { transform: 'scale(1.1,.9)', offset: .7 }, { transform: 'translateY(-12%) rotate(5deg)', offset: .85 }, { transform: 'none' }], 620, { iterations: 2 }); }, j * 60);
+    });
+  }
   function livePower() { var m = 0, f = 0; Object.keys(fighters).forEach(function (k) { var x = fighters[k]; if (x.hp > 0) { if (x.side) f += x.hp; else m += x.hp; } }); renderPower(m, f); }
   function bar(f) {
-    var hp = Math.max(0, f.hp), tot = Math.max(f.max, hp + f.shield);
-    f.n.querySelector('.hpb').style.width = (hp / tot * 100) + '%';
-    var sh = f.n.querySelector('.shb'); sh.style.left = (hp / tot * 100) + '%'; sh.style.width = (f.shield / tot * 100) + '%';
+    var hp = Math.max(0, f.hp), tot = Math.max(f.max, hp + f.shield), p = hp / tot * 100;
+    f.n.querySelector('.hpb').style.width = p + '%'; f.n.querySelector('.lag').style.width = p + '%';
+    var sh = f.n.querySelector('.shb'); sh.style.left = p + '%'; sh.style.width = (f.shield / tot * 100) + '%';
+  }
+  function shieldFx(f) {
+    var b = f.s.querySelector('.bubble');
+    if (f.shield > 0 && !b) { b = el('i', 'bubble'); f.s.appendChild(b); anim(b, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], 300); }
+    else if (f.shield <= 0 && b) { var c = center(f); ring(c.x, c.y - 10, 'pop', 90, 300); b.remove(); }
   }
   function cellXY(r, c) { var R = cellRect(r, c); return { x: R.x, y: R.bottom - R.w * .55 }; }
-  function float(f, text, cls) { var n = el('span', 'num ' + (cls || ''), text); n.style.setProperty('--jx', (Math.random() * 30 - 15).toFixed(0) + '%'); f.s.appendChild(n); setTimeout(function () { n.remove(); }, 900); }
-  function loot(f) {   // 打倒的怪：金币（Boss 还有海克斯币）从它身上蹦出来
-    var kind = f.id.slice(4), g = G.KILL_GOLD[kind] || 1, p = cellXY(f.r, f.c), extra = (curLoot[f.uid] || []).map(function (d) { return '<span class="lx">' + dropIcon(d) + '</span>'; }).join('');
-    var n = el('span', 'loot k-' + kind, '<span class="lg">' + A.ICON.coin + '+' + g + '</span>' + (extra ? '<span class="lxs">' + extra + '</span>' : ''));
-    n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; ui.fx.appendChild(n); setTimeout(function () { n.remove(); }, 1300);
+  function float(f, text, cls) { var n = el('span', 'num ' + (cls || ''), text); n.style.setProperty('--jx', (Math.random() * 40 - 20).toFixed(0) + '%'); n.style.animationDuration = ms(900) + 'ms'; f.s.appendChild(n); setTimeout(function () { n.remove(); }, ms(900)); }
+  function skillName(f, ab) { var a = X.AB[ab]; if (!a) return; var s = L(a).split(/[:：]/)[0]; var n = el('span', 'skname', esc(s)); f.s.appendChild(n); setTimeout(function () { n.remove(); }, ms(1100)); n.style.animationDuration = ms(1100) + 'ms'; }
+  function coinFly(x, y, n) {   // 金币从怪身上蹦出来，再飞进顶上的钱包
+    var tgt = $('.gold', ui.g).getBoundingClientRect(), T = toStage(tgt.left + 16, tgt.top + tgt.height / 2), sx = x + BF_X, sy = y + BF_Y;
+    for (var i = 0; i < n; i++) (function (i) {
+      var c = el('i', 'flycoin', A.ICON.coin); c.style.left = sx + 'px'; c.style.top = sy + 'px'; ui.g.appendChild(c);
+      var ux = (Math.random() * 70 - 35), uy = -50 - Math.random() * 40;
+      anim(c, [{ transform: 'translate(-50%,-50%) scale(.4)' }, { transform: 'translate(calc(-50% + ' + ux + 'px), calc(-50% + ' + uy + 'px)) scale(1.15)', offset: .3 },
+        { transform: 'translate(calc(-50% + ' + ux * 1.1 + 'px), calc(-50% + ' + (uy + 22) + 'px)) scale(1)', offset: .45 },
+        { transform: 'translate(calc(-50% + ' + (T.x - sx) + 'px), calc(-50% + ' + (T.y - sy) + 'px)) scale(.7)' }], 950 + i * 90, { easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
+      setTimeout(function () { c.remove(); coinShown++; var g = $('.gold', ui.g); $('b', g).textContent = coinShown; anim(g, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 200); }, ms(950 + i * 90));
+    })(i);
   }
-  function burst(f, cls) { var n = el('i', 'burst ' + (cls || '')); f.s.appendChild(n); setTimeout(function () { n.remove(); }, 500); }
+  function loot(f) {
+    var kind = f.kind, g = G.KILL_GOLD[kind] || 1, p = center(f), extra = (curLoot[f.n.dataset.uid] || []).map(function (d) { return '<span class="lx">' + dropIcon(d) + '</span>'; }).join('');
+    coinFly(p.x, p.y, g);
+    if (extra) { var n = el('span', 'loot k-' + kind, '<span class="lxs">' + extra + '</span>'); n.style.left = p.x + 'px'; n.style.top = (p.y - 30) + 'px'; n.style.animationDuration = ms(1500) + 'ms'; ui.fx.appendChild(n); setTimeout(function () { n.remove(); }, ms(1500)); }
+  }
+  function shoot(f, to, crit) {   // 远程：抛物线飞过去
+    var a = center(f), b = center(to), dist = Math.hypot(b.x - a.x, b.y - a.y), dur = Math.min(460, 180 + dist * .55), h = Math.min(90, 20 + dist * .25);
+    var p = fxAt('shot ' + (f.side ? 'foe' : 'mine') + (crit ? ' crit' : ''), a.x, a.y - 14);
+    var fr = []; for (var k = 0; k <= 6; k++) { var t = k / 6, x = (b.x - a.x) * t, y = (b.y - a.y) * t - 4 * h * t * (1 - t); fr.push({ transform: 'translate(calc(-50% + ' + x + 'px), calc(-50% + ' + y + 'px)) rotate(' + t * 540 + 'deg)' }); }
+    anim(p, fr, dur, { easing: 'linear', fill: 'forwards' }); gone(p, dur);
+    // 拖尾
+    for (var j = 1; j <= 3; j++) (function (j) { setTimeout(function () { var tr = fxAt('trail ' + (f.side ? 'foe' : 'mine'), a.x, a.y - 14); anim(tr, fr, dur, { easing: 'linear', fill: 'forwards' }); anim(tr, [{ opacity: .5 }, { opacity: 0 }], dur, { fill: 'forwards' }); gone(tr, dur); }, ms(j * 28)); })(j);
+    return dur;
+  }
+  function slash(f, to, crit) {
+    var b = center(to), s = fxAt('slash' + (f.side ? ' foe' : '') + (crit ? ' crit' : ''), b.x, b.y, '<svg viewBox="0 0 100 100"><path d="M12 78C30 30 64 14 92 18C66 26 40 44 24 84z"/></svg>');
+    var rot = (Math.random() * 40 - 20) + (f.dir < 0 ? 180 : 0);
+    anim(s, [{ transform: 'translate(-50%,-50%) rotate(' + (rot - 30) + 'deg) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(' + rot + 'deg) scale(1.1)', opacity: 1, offset: .35 }, { transform: 'translate(-50%,-50%) rotate(' + (rot + 25) + 'deg) scale(1.25)', opacity: 0 }], 260, { fill: 'forwards' });
+    gone(s, 280);
+  }
   function handle(e) {
     var k = e[1], f = fighters[e[2]];
     if (!f) return;
-    if (k === 'mv') { f.r = e[3]; f.c = e[4]; place(f.n, f.r, f.c); }
+    if (k === 'mv') { if (f.hp > 0) hopTo(f, e[3], e[4], 380); }
     else if (k === 'atk') {
       var to = fighters[e[3]]; if (!to) return;
-      f.n.style.setProperty('--dx', Math.sign(to.c - f.c)); f.n.style.setProperty('--dy', Math.sign(to.r - f.r));
-      f.n.classList.remove('hitting'); void f.n.offsetWidth; f.n.classList.add('hitting');
-      if (Math.max(Math.abs(to.r - f.r), Math.abs(to.c - f.c)) > 1) {
-        var a = cellXY(f.r, f.c), b = cellXY(to.r, to.c), p = el('i', 'shot ' + (f.side ? 'foe' : 'mine'));
-        p.style.left = a.x + 'px'; p.style.top = a.y + 'px'; ui.fx.appendChild(p);
-        requestAnimationFrame(function () { p.style.transform = 'translate(' + (b.x - a.x) + 'px,' + (b.y - a.y) + 'px) scale(.7)'; });
-        setTimeout(function () { p.remove(); }, 260 / speed);
+      var dir = Math.sign(to.c - f.c) || f.dir; face(f, dir);
+      var mx = f.side ? -1 : 1;   // body 里的“向前”（face 已经转过身了）
+      var ranged = Math.max(Math.abs(to.r - f.r), Math.abs(to.c - f.c)) > 1, wait;
+      if (ranged) {
+        anim(f.body, [{ transform: 'none' }, { transform: 'translateX(' + -6 + '%) scale(.94,1.06)', offset: .4 }, { transform: 'translateX(6%) scale(1.06,.95)', offset: .6 }, { transform: 'none' }], 260);
+        wait = 110 + shoot(f, to, e[5]);
+      } else {
+        anim(f.body, [{ transform: 'none' }, { transform: 'translateX(' + -10 * mx + '%) rotate(' + -8 * mx + 'deg) scale(.94,1.06)', offset: .35 }, { transform: 'translateX(' + 34 * mx + '%) rotate(' + 10 * mx + 'deg) scale(1.12,.9)', offset: .6 }, { transform: 'none' }], 320, { easing: 'cubic-bezier(.3,0,.3,1)' });
+        wait = 190; setTimeout(function () { slash(f, to, e[5]); }, ms(170));
       }
-      if (e[5]) float(to, '!', 'crit');
+      to.lastFrom = f; hold[e[3]] = Math.max(hold[e[3]] || 0, performance.now() + ms(wait));
     }
-    else if (k === 'hit') { f.hp -= e[3]; f.shield = e[5] || 0; bar(f); float(f, Math.round(e[3]), f.side ? 'dmg' : 'hurt'); burst(f, f.side ? 'p' : 'v'); livePower(); }
-    else if (k === 'heal') { f.hp = Math.min(f.max, f.hp + e[3]); bar(f); float(f, '+' + Math.round(e[3]), 'heal'); livePower(); }
-    else if (k === 'shield') { f.shield = e[3]; bar(f); }
-    else if (k === 'dodge') float(f, 'miss', 'miss');
-    else if (k === 'stun') { f.n.classList.add('stunned'); setTimeout(function () { f.n.classList.remove('stunned'); }, e[3] * 1000 / speed); }
-    else if (k === 'cast' || k === 'buff') { f.n.classList.remove('casting'); void f.n.offsetWidth; f.n.classList.add('casting'); }
-    else if (k === 'die') { f.n.classList.add('dead'); f.hp = 0; livePower(); if (f.side === 1) loot(f); }
+    else if (k === 'hit') later(e[2], function () {
+      f.hp -= e[3]; f.shield = e[5] || 0; bar(f); shieldFx(f);
+      var big = e[3] > f.max * .25, src = f.lastFrom, kb = src ? Math.sign(f.c - src.c) || (f.side ? 1 : -1) : (f.side ? 1 : -1), mx = kb * (f.side ? -f.dir : f.dir);   // 往远离打它的方向退
+      float(f, Math.round(e[3]), (f.side ? 'dmg' : 'hurt') + (big ? ' crit' : ''));
+      anim(f.body, [{ transform: 'none', filter: 'brightness(3) saturate(0)' }, { transform: 'translateX(' + 14 * mx + '%) rotate(' + 8 * mx + 'deg) scale(.92,1.06)', filter: 'brightness(1.6)', offset: .3 }, { transform: 'translateX(' + -4 * mx + '%)', filter: 'none', offset: .7 }, { transform: 'none', filter: 'none' }], 300);
+      var c = center(f); sparks(c.x, c.y - 6, f.side ? '#ffe7a0' : '#d9c2ff', big ? 10 : 5, big ? 55 : 32, big ? 9 : 6);
+      if (big) shake(5);
+      livePower();
+    });
+    else if (k === 'heal') { f.hp = Math.min(f.max, f.hp + e[3]); bar(f); float(f, '+' + Math.round(e[3]), 'heal'); var c1 = center(f); ring(c1.x, c1.y, 'heal', 110, 520); for (var q = 0; q < 5; q++) (function (q) { var p = fxAt('plus', c1.x + (Math.random() * 50 - 25), c1.y + 10, '+'); anim(p, [{ transform: 'translate(-50%,0)', opacity: 1 }, { transform: 'translate(-50%,-60px)', opacity: 0 }], 700 + q * 60, { fill: 'forwards' }); gone(p, 800); })(q); livePower(); }
+    else if (k === 'shield') { f.shield = e[3]; bar(f); shieldFx(f); }
+    else if (k === 'dodge') later(e[2], function () { float(f, 'miss', 'miss'); anim(f.body, [{ transform: 'none' }, { transform: 'translate(-22%,-6%) rotate(-10deg)', offset: .4 }, { transform: 'none' }], 300); });
+    else if (k === 'stun') { f.n.classList.add('stunned'); var c2 = center(f); sparks(c2.x, c2.y - 30, '#fff36b', 6, 30, 6); setTimeout(function () { f.n.classList.remove('stunned'); }, e[3] * 1000 / speed); }
+    else if (k === 'cast' || k === 'buff') castFx(f, e[3], fighters[e[4]]);
+    else if (k === 'die') later(e[2], function () {
+      f.hp = 0; livePower(); var c = center(f);
+      anim(f.body, [{ transform: 'none' }, { transform: 'scale(1.25,.7)', offset: .25 }, { transform: 'translateY(-30%) scale(.8,1.2) rotate(' + (f.side ? 20 : -20) + 'deg)', opacity: 1, offset: .55 }, { transform: 'translateY(-10%) scale(0) rotate(' + (f.side ? 60 : -60) + 'deg)', opacity: 0 }], 520, { fill: 'forwards' });
+      setTimeout(function () { f.n.classList.add('dead'); }, ms(480));
+      setTimeout(function () { for (var q = 0; q < 7; q++) { var p = fxAt('puff', c.x + (Math.random() * 40 - 20), c.y + (Math.random() * 20 - 10)); var z = 18 + Math.random() * 22; p.style.width = p.style.height = z + 'px'; anim(p, [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .9 }, { transform: 'translate(-50%,-80%) scale(1.4)', opacity: 0 }], 600 + Math.random() * 300, { fill: 'forwards' }); gone(p, 950); } sparks(c.x, c.y, f.side ? '#c58cff' : '#ffd1e0', 10, 60, 8); }, ms(300));
+      if (f.side === 1) setTimeout(function () { loot(f); }, ms(380));
+      if (f.kind === 'king' || f.kind === 'chief') shake(10);
+    });
+  }
+  function castFx(f, ab, to) {
+    var c = center(f), t = to ? center(to) : c;
+    if (ab) skillName(f, ab);
+    anim(f.body, [{ transform: 'none', filter: 'none' }, { transform: 'translateY(-14%) scale(1.12)', filter: 'brightness(1.5) drop-shadow(0 0 12px #ffe08a)', offset: .4 }, { transform: 'none', filter: 'none' }], 460);
+    ring(c.x, c.y + 10, f.side ? 'foe' : 'cast', 120, 520);
+    if (ab === 'smash' || ab === 'pounce') { setTimeout(function () { ring(t.x, t.y, 'impact', 150, 420); sparks(t.x, t.y, '#ffe08a', 12, 70, 9); shake(8); }, ms(200)); }
+    else if (ab === 'burst') { for (var q = 0; q < 8; q++) (function (q) { setTimeout(function () { var b = fxAt('bub', t.x + (Math.random() * 90 - 45), t.y + (Math.random() * 50 - 25)); var z = 14 + Math.random() * 20; b.style.width = b.style.height = z + 'px'; anim(b, [{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.4)', opacity: 0 }], 420, { fill: 'forwards' }); gone(b, 450); }, ms(q * 40)); })(q); ring(t.x, t.y, 'water', 190, 520); }
+    else if (ab === 'stun') { var bolt = fxAt('bolt', t.x, t.y - 60, '<svg viewBox="0 0 40 100"><path d="M24 0L6 52h14L10 100l26-60H22z"/></svg>'); anim(bolt, [{ opacity: 0, transform: 'translate(-50%,-50%) scaleY(.2)' }, { opacity: 1, transform: 'translate(-50%,-50%) scaleY(1)', offset: .3 }, { opacity: 0, transform: 'translate(-50%,-50%) scaleY(1)' }], 380, { fill: 'forwards' }); gone(bolt, 400); shake(4); }
+    else if (ab === 'quake' || ab === 'kingSlam') { setTimeout(function () { ring(c.x, c.y + 20, 'quake', ab === 'kingSlam' ? 420 : 300, 650); ring(c.x, c.y + 20, 'quake', ab === 'kingSlam' ? 260 : 180, 500); shake(ab === 'kingSlam' ? 14 : 10); sparks(c.x, c.y + 20, '#c9a46a', 14, 110, 10); }, ms(220)); }
+    else if (ab === 'rally') { ring(c.x, c.y, 'gold', 260, 700); for (var m = 0; m < 4; m++) (function (m) { var nt = fxAt('note', c.x + (m - 1.5) * 22, c.y - 10, '♪'); anim(nt, [{ transform: 'translate(-50%,0)', opacity: 1 }, { transform: 'translate(-50%,-70px) rotate(20deg)', opacity: 0 }], 800, { fill: 'forwards', delay: ms(m * 80) }); gone(nt, 1000); })(m); }
+    else if (ab === 'heal') { ring(c.x, c.y, 'heal', 150, 600); }
+    else if (ab === 'shield') { ring(c.x, c.y, 'shield', 150, 600); }
   }
   function finish(res) {
     ui.banner.innerHTML = '<div class="bn-in ' + (res.win ? 'win' : 'lose') + '"><div class="rib">' + esc(res.win ? t('win') : t('lose', { n: res.lose })) + '</div>' +

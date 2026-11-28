@@ -87,7 +87,20 @@
   var BENCH = 9, SHOP = 5, MAX_ITEMS = 3, START_HP = 100;
 
   // ---------- 海克斯转转机：3×3 九格，数一样的有几个：3 个银、4 个绿、5 个蓝、6 个橙、7 个红、8 个彩、9 个金 ----------
-  var SYMS = ['candy', 'heart', 'coin', 'gift', 'moon', 'star'], SYM_W = [4, 3, 2, 2, 1, 1];
+  // 转盘上是 6 只布兜兜（每波换一批，按等级的概率挑，越贵的越少见）。一条线 3 只一样 = 召唤它
+  var SYM_W = [4, 3, 2, 2, 1, 1], LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  function pickByOdds(run) {
+    var o = ODDS[run.level], R = run.R, x = R() * 100, acc = 0, cost = 1;
+    for (var c = 1; c <= 5; c++) { acc += o[c - 1]; if (x < acc) { cost = c; break; } }
+    var list = BY_COST[cost]; return list[Math.floor(R() * list.length)];
+  }
+  function rollReel(run) {
+    var out = [], tries = 0;
+    while (out.length < 6 && tries++ < 60) { var id = pickByOdds(run); if (out.indexOf(id) < 0) out.push(id); }
+    while (out.length < 6) { var k = IDS[Math.floor(run.R() * IDS.length)]; if (out.indexOf(k) < 0) out.push(k); }
+    out.sort(function (a, b) { return UNITS[a].cost - UNITS[b].cost || (a < b ? -1 : 1); });   // 便宜的放前面 = 更常见
+    run.reel = out;
+  }
   var TIERS = 7, TIER_MUL = [1, 1.6, 2.4, 3.4, 4.8, 6.5, 9];   // 档位越高，同一个海克斯的数值越大
   // 每个海克斯在白银档的数值；高档按 TIER_MUL 放大。now = 选了立刻到手
   var HEX = {
@@ -132,17 +145,26 @@
     return o;
   }
   function augParse(a) { var i = a.indexOf(':'); return i < 0 ? null : { id: a.slice(0, i), t: +a.slice(i + 1) }; }
-  function spinCost() { return 1; }   // 一转一枚海克斯币（只有 Boss 掉）
-  function pickSym(R) {
-    var tot = 0, i; for (i = 0; i < SYMS.length; i++) tot += SYM_W[i];
+  // 每波免费转一次（只召唤）；再转要海克斯币，用币转的才会按“几个一样”给海克斯
+  function spinCost(run) { return run && run.freeSpin > 0 ? 0 : 1; }
+  function pickSym(run) {
+    var tot = 0, i, R = run.R; for (i = 0; i < SYM_W.length; i++) tot += SYM_W[i];
     var x = R() * tot;
-    for (i = 0; i < SYMS.length; i++) { if (x < SYM_W[i]) return SYMS[i]; x -= SYM_W[i]; }
-    return SYMS[0];
+    for (i = 0; i < SYM_W.length; i++) { if (x < SYM_W[i]) return run.reel[i]; x -= SYM_W[i]; }
+    return run.reel[0];
   }
-  function countBest(g) {   // 最多的那种符号和个数（一样多时算更稀有的）
+  function countBest(run, g) {   // 最多的那只和个数（一样多时算更稀有的）
     var best = null, n = 0;
-    SYMS.forEach(function (k) { var c = g.filter(function (x) { return x === k; }).length; if (c >= n && c > 0) { best = k; n = c; } });
+    run.reel.forEach(function (k) { var c = g.filter(function (x) { return x === k; }).length; if (c >= n && c > 0) { best = k; n = c; } });
     return { sym: best, n: n };
+  }
+  function lineHits(g) { var h = []; LINES.forEach(function (L, li) { if (g[L[0]] === g[L[1]] && g[L[1]] === g[L[2]]) h.push({ line: li, id: g[L[0]] }); }); return h; }
+  function giveUnit(run, id) {   // 召唤：放板凳（能合成就合成）；板凳满了又合不了就换成金币
+    var slot = run.bench.indexOf(null);
+    if (slot >= 0) { run.bench[slot] = mk(run, id, 1); merge(run); return 'bench'; }
+    var n = allUnits(run).filter(function (u) { return u.id === id && u.star === 1; }).length;
+    if (n >= 2) { run.bench.push(mk(run, id, 1)); merge(run); run.bench = run.bench.slice(0, BENCH); return 'merge'; }
+    run.gold += UNITS[id].cost; return 'gold';
   }
   function owned(run, id) { for (var i = 0; i < run.augs.length; i++) { var p = augParse(run.augs[i]); if (p && p.id === id) return p.t; } return 0; }
   function hexOffer(run, tier, exclude) {
@@ -155,18 +177,27 @@
   }
   function spin(run) {
     if (run.augOffer) return false;   // 先挑完上一次的海克斯
-    var cost = spinCost(run); if ((run.tokens || 0) < cost) return false;
-    run.tokens -= cost; run.spins++;
-    var R = run.R, g = [], i;
-    for (i = 0; i < 9; i++) g.push(pickSym(R));
-    if ((run.luck || 0) >= 4) {   // 幸运值满了：这一转至少 5 个一样（蓝色起步）
-      var k = pickSym(R), cells = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    if (!run.reel) rollReel(run);
+    var paid = !(run.freeSpin > 0);
+    if (paid) { if ((run.tokens || 0) < 1) return false; run.tokens -= 1; } else run.freeSpin--;
+    run.spins++;
+    var R = run.R, g = [], i, k, cells;
+    for (i = 0; i < 9; i++) g.push(pickSym(run));
+    if (paid && (run.luck || 0) >= 4) {   // 幸运值满了：这一转至少 5 个一样（蓝色海克斯起步）
+      k = pickSym(run); cells = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       for (i = 0; i < 5; i++) g[cells.splice(Math.floor(R() * cells.length), 1)[0]] = k;
     }
-    var b = countBest(g), tier = b.n >= 3 ? b.n - 2 : 0, got = [];
-    run.luck = tier >= 3 ? 0 : Math.min(4, (run.luck || 0) + 1);
+    var hits = lineHits(g);
+    if (!hits.length && (run.spity || 0) >= 2) {   // 连着两转没召唤到：这一转保底连一条线
+      var li = Math.floor(R() * LINES.length); k = pickSym(run); LINES[li].forEach(function (x) { g[x] = k; }); hits = lineHits(g);
+    }
+    run.spity = hits.length ? 0 : (run.spity || 0) + 1;
+    var got = [], summoned = [];
+    hits.forEach(function (h) { var w = giveUnit(run, h.id); summoned.push({ id: h.id, line: h.line, to: w }); got.push(['unit', h.id]); });
+    var b = countBest(run, g), tier = paid && b.n >= 3 ? b.n - 2 : 0;
+    if (paid) run.luck = tier >= 3 ? 0 : Math.min(4, (run.luck || 0) + 1);
     if (tier) { if (hexOffer(run, tier)) got.push(['hex', tier, b.n]); else { run.gold += 2 + tier * 2; got.push(['coin', 2 + tier * 2]); } }
-    run.slot = { g: g, sym: b.sym, n: b.n, tier: tier, got: got };
+    run.slot = { g: g, sym: b.sym, n: b.n, tier: tier, got: got, hits: hits, summoned: summoned, paid: paid };
     return true;
   }
   function augSum(run, key) {
@@ -185,12 +216,12 @@
     var R = rng(seed);
     var run = { v: 1, seed: seed >>> 0, wave: 1, hp: START_HP, gold: 0, tokens: 0, freeRr: 0, level: 1, xp: 0, streak: 0, best: 0, over: false,
                 bench: [], board: [], items: [], shop: [], uid: 1, peace: {}, madeUp: (opts.madeUp || []).slice(), log: [], R: R, lastResult: null,
-                spins: 0, slot: null, pity: 0, augs: [], augOffer: null, augTier: 0, augRr: 0, luck: 0 };
+                spins: 0, slot: null, pity: 0, augs: [], augOffer: null, augTier: 0, augRr: 0, luck: 0, freeSpin: 2, spity: 0, reel: null };
     for (var i = 0; i < BENCH; i++) run.bench.push(null);
     // 开局送一只 1 费的，直接放在场上
     var first = mk(run, BY_COST[1][Math.floor(R() * BY_COST[1].length)], 1);
     first.r = 1; first.c = 2; run.board.push(first);
-    rollShop(run);
+    rollShop(run); rollReel(run);
     return run;
   }
   function mk(run, id, star) { return { uid: run.uid++, id: id, star: star || 1, items: [] }; }
@@ -568,7 +599,7 @@
     if (res.win) run.best = run.wave;
     if (run.hp <= 0) { run.hp = 0; run.over = true; }
     else {
-      run.gold += income; addXp(run, 2); run.wave++; rollShop(run); run.spins = 0; run.slot = null;
+      run.gold += income; addXp(run, 2); run.wave++; rollShop(run); run.spins = 0; run.slot = null; run.freeSpin = 2; rollReel(run);
       // 固定节奏的海克斯：第 3 波绿、第 7 波蓝、第 12 波橙，之后每 6 波橙红轮流（主要还是靠转转机抽）
       var w = run.wave, tier = w === 3 ? 2 : w === 7 ? 3 : w === 12 ? 4 : (w > 12 && (w - 12) % 6 === 0) ? ((w - 12) / 6 % 2 ? 4 : 5) : 0;
       if (!run.augOffer && tier) hexOffer(run, tier);
@@ -592,14 +623,15 @@
   function load(o) {
     var run = JSON.parse(JSON.stringify(o)); run.R = rng(o.rs >>> 0); delete run.rs;
     if (typeof run.tokens !== 'number') run.tokens = 0;
+    if (!run.reel) { rollReel(run); run.freeSpin = 2; }
     // 老存档里的旧强化 / 旧符号换掉
     run.augs = (run.augs || []).map(function (a) { if (augParse(a)) return a; return HEX[a] ? a + ':2' : null; })   // 1.4.4 存档里没有档位：按绿色算.filter(function (a) { var p = a && augParse(a); return p && HEX[p.id]; });
     if (run.augOffer) { run.augOffer = run.augOffer.filter(function (a) { return HEX[a]; }); if (!run.augOffer.length) run.augOffer = null; else if (!run.augTier || run.augTier > TIERS) run.augTier = 1; }
-    if (run.slot && (!run.slot.g || run.slot.g.some(function (k) { return SYMS.indexOf(k) < 0; }) || run.slot.hits)) run.slot = null;
+    if (run.slot && (!run.slot.g || run.slot.g.some(function (k) { return !UNITS[k]; }))) run.slot = null;
     return run;
   }
 
-  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, KILL_GOLD: KILL_GOLD, ADV: ADV, bossOf: bossOf, START_HP: START_HP, DT: DT,
+  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, LINES: LINES, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, KILL_GOLD: KILL_GOLD, ADV: ADV, bossOf: bossOf, START_HP: START_HP, DT: DT,
     newRun: newRun, act: act, fight: fight, battle: battle, waveFoes: waveFoes, replay: replay, save: save, load: load, activeTraits: activeTraits, relations: relations, unitTraits: unitTraits, sellValue: sellValue, slots: slots, pairKey: pairKey,
     setRel: function (fn) { relBase = fn; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

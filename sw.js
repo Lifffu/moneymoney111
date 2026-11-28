@@ -1,6 +1,6 @@
 /* 布兜兜 app 外壳：离线也能打开，接收「它想你了」的通知
  * 改了网站文件不用改这里：网页和脚本每次都先上网拿最新的，拿不到才用缓存 */
-var CACHE = 'budoudou-v24';   // 换了图片就改这个版本号（图片是先用缓存的，不改的话老用户看不到新图）
+var CACHE = 'budoudou-v25';   // 换了图片就改这个版本号（图片是先用缓存的，不改的话老用户看不到新图）
 var SHELL = ['./', 'index.html', 'style.css', 'theme.css', 'config.js', 'i18n.js', 'data.js', 'persona.js', 'backend.js', 'app.js', 'playground.js', 'images/icon-192.png'];
 
 self.addEventListener('install', function (e) {
