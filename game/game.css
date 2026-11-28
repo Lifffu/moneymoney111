@@ -366,3 +366,15 @@ svg { display: block; }
 .bn-in .kl { margin: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
 .u.k-chief .foe-svg { left: -32%; width: 165%; height: 165%; filter: drop-shadow(0 0 12px rgba(255, 179, 71, .7)); }
 .u.k-chief .spr .bar { top: -62%; left: -16%; right: -16%; height: 7px; }
+
+/* ---------- 掉落 ---------- */
+.loot { flex-direction: column; } .loot .lg { display: flex; align-items: center; gap: 3px; }
+.loot .lxs { display: flex; gap: 4px; margin-top: 2px; -webkit-text-stroke: 0; }
+.loot .lx { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 4px; border-radius: 10px; background: rgba(255, 255, 255, .95); box-shadow: 0 0 0 2px #c9a24a, 0 4px 10px rgba(0, 0, 0, .5); font-size: 16px; color: #3a2204; }
+.loot .lx .emo { font-size: 20px; } .loot .lx .helm { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(160deg, #fff3b0, #f5a623); color: #5a3300; } .loot .lx .helm .ti { width: 18px; height: 18px; }
+.loot .lx svg { width: 18px; height: 18px; }
+.dval { display: flex; align-items: center; gap: 2px; font-weight: 800; font-size: 13px; color: #3a2204; } .dval svg { width: 16px; height: 16px; }
+.dval.d-xp svg, .dval.d-rr svg { color: #3a7bd5; } .dval.d-tok b { color: #5a2ea8; }
+.dunit { display: grid; place-items: center; width: 100%; height: 100%; } .dunit img { width: 34px; height: 34px; object-fit: contain; }
+.drop { width: auto !important; min-width: 40px; padding: 0 5px; }
+.sb small em.free { font-style: normal; color: #8ef0b0; }

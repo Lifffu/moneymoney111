@@ -65,8 +65,16 @@
     bell:   { as: .2 },               // 小铃铛：攻速 +20%
     star:   { mana0: 25, ap: .25 },   // 魔法星星：开场能量 + 技能更强
     blanket:{ arm: 25 },              // 小毛毯：护甲
-    peace:  { use: 'peace' }          // 和好饼干：给闹别扭的那只吃，这一局不再闹别扭
+    peace:  { use: 'peace' },         // 和好饼干：给闹别扭的那只吃，这一局不再闹别扭
+    // 稀有装备（精英 / Boss 掉）
+    glasses:{ crit: .2 },             // 圆眼镜：暴击 +20%
+    feather:{ dodge: .15 },           // 羽毛：闪避 +15%
+    lolly:  { regen: .025 },          // 棒棒糖：每秒回 2.5% 血
+    drum:   { mg: .35 },              // 小鼓：攒能量快 35%
+    // 传说（只有大 Boss 掉）
+    crown:  { atk: 25, hp: 250, as: .15 }   // 小王冠：攻击、血、攻速都加
   };
+  var ADV = ['glasses', 'feather', 'lolly', 'drum'];
   HELMETS.forEach(function (t) { ITEMS['helm_' + t] = { trait: t }; });
   var BASIC = ['cotton', 'pillow', 'bell', 'star', 'blanket'];
 
@@ -175,7 +183,7 @@
   function newRun(seed, opts) {
     opts = opts || {};
     var R = rng(seed);
-    var run = { v: 1, seed: seed >>> 0, wave: 1, hp: START_HP, gold: 6, tokens: 0, level: 1, xp: 0, streak: 0, best: 0, over: false,
+    var run = { v: 1, seed: seed >>> 0, wave: 1, hp: START_HP, gold: 0, tokens: 0, freeRr: 0, level: 1, xp: 0, streak: 0, best: 0, over: false,
                 bench: [], board: [], items: [], shop: [], uid: 1, peace: {}, madeUp: (opts.madeUp || []).slice(), log: [], R: R, lastResult: null,
                 spins: 0, slot: null, pity: 0, augs: [], augOffer: null, augTier: 0, augRr: 0, luck: 0 };
     for (var i = 0; i < BENCH; i++) run.bench.push(null);
@@ -283,7 +291,7 @@
       return true;
     },
     augrr: function (run) { if (!run.augOffer || !run.augRr) return false; var old = run.augOffer, t = run.augTier; if (!hexOffer(run, t, old)) { run.augOffer = old; run.augTier = t; } run.augRr = 0; return true; },
-    reroll: function (run) { if (run.gold < 2) return false; run.gold -= 2; rollShop(run); return true; },
+    reroll: function (run) { if (run.freeRr > 0) run.freeRr--; else { if (run.gold < 2) return false; run.gold -= 2; } rollShop(run); return true; },
     xp: function (run) { if (run.gold < 4 || run.level >= 9) return false; run.gold -= 4; addXp(run, 4); return true; },
     equip: function (run, itemIdx, uid) {
       var it = run.items[itemIdx], f = findUnit(run, uid); if (!it || !f) return false;
@@ -346,7 +354,7 @@
     var d = UNITS[u.id], m = starMul(u.star);
     var f = { uid: u.uid, id: u.id, star: u.star, side: side, r: r, c: c, hpMax: d.hp * m, atk: d.atk * m, as: d.as, rng: d.rng, arm: d.arm, manaMax: d.mana, mana: 0,
               ab: d.ab, ap: 1, crit: .1, dodge: 0, shield: 0, splash: 0, regen: 0, burn: 0, exec: 0, manaGain: 1, onKillHeal: 0, stun: 0, atkT: 0, movT: 0, tgt: null, alive: true, sulk: false, friend: false, traits: unitTraits(u), items: u.items.slice() };
-    u.items.forEach(function (it) { var x = ITEMS[it]; if (!x) return; if (x.atk) f.atk += x.atk * m; if (x.hp) f.hpMax += x.hp; if (x.as) f.as *= 1 + x.as; if (x.arm) f.arm += x.arm; if (x.mana0) f.mana += x.mana0; if (x.ap) f.ap += x.ap; });
+    u.items.forEach(function (it) { var x = ITEMS[it]; if (!x) return; if (x.atk) f.atk += x.atk * m; if (x.hp) f.hpMax += x.hp; if (x.as) f.as *= 1 + x.as; if (x.arm) f.arm += x.arm; if (x.mana0) f.mana += x.mana0; if (x.ap) f.ap += x.ap; if (x.crit) f.crit += x.crit; if (x.dodge) f.dodge += x.dodge; if (x.regen) f.regen += x.regen; if (x.mg) f.manaGain *= 1 + x.mg; });
     return f;
   }
   function applyTraits(fs, act) {
@@ -374,6 +382,37 @@
     chief: { hp: 1500, atk: 62, as: .6, rng: 1, arm: 30, mana: 90, ab: 'kingSlam' },   // 小 Boss
     king:  { hp: 2600, atk: 80, as: .6, rng: 1, arm: 40, mana: 100, ab: 'kingSlam' }
   };
+  // ---------- 掉落：多种多样 ----------
+  // 每一项 [类型, 数值]：item 道具 / gold 金币袋 / tok 海克斯币 / xp 经验书 / hp 回血 / rr 免费刷新券 / unit 送一只布兜兜
+  var LOOT = {
+    minion: [[40, 'gold', 2], [35, 'rr', 1], [25, 'basic']],
+    elite:  [[22, 'basic'], [14, 'adv'], [14, 'helm'], [12, 'gold', 4], [10, 'xp', 4], [10, 'rr', 2], [7, 'hp', 4], [6, 'tok', 1], [5, 'unit', 2]],
+    boss:   [[18, 'helm'], [18, 'adv'], [12, 'basic'], [12, 'gold', 8], [12, 'unit', 4], [9, 'xp', 8], [8, 'rr', 3], [6, 'hp', 8], [3, 'tok', 1]],
+    king:   [[18, 'helm'], [18, 'adv'], [10, 'basic'], [12, 'gold', 10], [12, 'unit', 4], [9, 'xp', 10], [8, 'rr', 3], [6, 'hp', 10], [4, 'tok', 1], [6, 'crown']]
+  };
+  function rollLoot(run, table) {
+    var T = LOOT[table], R = run.R, tot = 0, i; for (i = 0; i < T.length; i++) tot += T[i][0];
+    var x = R() * tot, e = T[T.length - 1]; for (i = 0; i < T.length; i++) { if (x < T[i][0]) { e = T[i]; break; } x -= T[i][0]; }
+    if (e[1] === 'basic') return ['item', BASIC[Math.floor(R() * BASIC.length)]];
+    if (e[1] === 'adv') return ['item', ADV[Math.floor(R() * ADV.length)]];
+    if (e[1] === 'helm') return ['item', 'helm_' + HELMETS[Math.floor(R() * HELMETS.length)]];
+    if (e[1] === 'crown') return ['item', 'crown'];
+    if (e[1] === 'unit') { var lo = e[2] <= 2 ? 1 : 3, c = lo + Math.floor(R() * 2), pool = BY_COST[c]; return ['unit', pool[Math.floor(R() * pool.length)]]; }
+    return [e[1], e[2]];
+  }
+  function giveLoot(run, d) {
+    if (d[0] === 'item') run.items.push(d[1]);
+    else if (d[0] === 'gold') run.gold += d[1];
+    else if (d[0] === 'tok') run.tokens = (run.tokens || 0) + d[1];
+    else if (d[0] === 'xp') addXp(run, d[1]);
+    else if (d[0] === 'hp') run.hp = Math.min(START_HP, run.hp + d[1]);
+    else if (d[0] === 'rr') run.freeRr = (run.freeRr || 0) + d[1];
+    else if (d[0] === 'unit') {
+      var slot = run.bench.indexOf(null);
+      if (slot < 0) { run.gold += UNITS[d[1]].cost; d[0] = 'gold'; d[1] = UNITS[d[1]].cost; }   // 板凳满了：换成金币
+      else { run.bench[slot] = mk(run, d[1], 1); merge(run); }
+    }
+  }
   // 打倒一个给多少金币：小怪 1、精英 2、小 Boss 3、大 Boss 4（金币只从这里来）
   var KILL_GOLD = { blob: 1, spike: 1, big: 2, chief: 3, king: 4 };
   function bossOf(wave) { return wave % 10 === 0 ? 'king' : wave % 5 === 0 ? 'chief' : null; }   // 每 5 波小 Boss，每 10 波大 Boss
@@ -500,26 +539,29 @@
     if (!run.board.length) return null;
     run.log.push([run.wave, 'fight', null, null]);
     var foes = waveFoes(run.wave), res = battle(run, run.board, foes, (run.seed ^ Math.imul(run.wave, 2654435761)) >>> 0);
-    var drops = [], R = run.R, killGold = 0, tokens = 0, kills = { blob: 0, spike: 0, big: 0, chief: 0, king: 0 };
-    var helm = function () { return 'helm_' + HELMETS[Math.floor(R() * HELMETS.length)]; }, basic = function () { return BASIC[Math.floor(R() * BASIC.length)]; };
-    // 打倒的怪：给金币；精英和 Boss 爆奖励；Boss 掉海克斯币（转转机要用）
+    var drops = [], R = run.R, killGold = 0, tokens = 0, kills = { blob: 0, spike: 0, big: 0, chief: 0, king: 0 }, loot = {};
+    // 打倒的怪：给金币；小怪偶尔掉点小东西，精英必掉一样，Boss 掉海克斯币再加好几样
     foes.forEach(function (f) {
       if (f.alive) return;
       kills[f.kind]++; killGold += KILL_GOLD[f.kind] || 1;
-      if (f.kind === 'big') drops.push(R() < .7 ? basic() : helm());
-      else if (f.kind === 'chief') { tokens += 2; drops.push(helm()); }
-      else if (f.kind === 'king') { tokens += 3; drops.push(helm()); drops.push(basic()); }
+      var got = [];
+      if (f.kind === 'blob' || f.kind === 'spike') { if (R() < .08) got.push(rollLoot(run, 'minion')); }
+      else if (f.kind === 'big') got.push(rollLoot(run, 'elite'));
+      else if (f.kind === 'chief') { got.push(['tok', 2]); got.push(rollLoot(run, 'boss')); got.push(rollLoot(run, 'boss')); }
+      else if (f.kind === 'king') { got.push(['tok', 3]); got.push(rollLoot(run, 'king')); got.push(rollLoot(run, 'king')); got.push(rollLoot(run, 'king')); }
+      got.forEach(function (d) { if (d[0] === 'tok') tokens += d[1]; giveLoot(run, d); drops.push(d); });
+      if (got.length) loot[f.uid] = got;
     });
-    run.tokens = (run.tokens || 0) + tokens;
+    res.loot = loot;
     if (res.win) {
       run.streak = run.streak > 0 ? run.streak + 1 : 1;
-      if (relations(run, run.board).sulks.length && R() < .3) drops.push('peace');
+      if (relations(run, run.board).sulks.length && R() < .3) { drops.push(['item', 'peace']); run.items.push('peace'); }
     } else {
       run.streak = run.streak < 0 ? run.streak - 1 : -1;
       var lose = 2 + Math.floor(run.wave / 3) + res.left * 2;
       run.hp -= lose; res.lose = lose;
     }
-    drops.forEach(function (d) { run.items.push(d); });
+
     res.drops = drops;
     var income = killGold + augSum(run, 'income');   // 存钱罐之类的海克斯每波额外给
     res.income = income; res.killGold = killGold; res.tokens = tokens; res.kills = kills;
@@ -557,7 +599,7 @@
     return run;
   }
 
-  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, KILL_GOLD: KILL_GOLD, bossOf: bossOf, START_HP: START_HP, DT: DT,
+  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, SYMS: SYMS, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, KILL_GOLD: KILL_GOLD, ADV: ADV, bossOf: bossOf, START_HP: START_HP, DT: DT,
     newRun: newRun, act: act, fight: fight, battle: battle, waveFoes: waveFoes, replay: replay, save: save, load: load, activeTraits: activeTraits, relations: relations, unitTraits: unitTraits, sellValue: sellValue, slots: slots, pairKey: pairKey,
     setRel: function (fn) { relBase = fn; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

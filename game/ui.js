@@ -23,6 +23,15 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function img(id) { return IMG + id + '.webp'; }
   function itemIcon(it) { if (it.indexOf('helm_') === 0) { var tr = it.slice(5); return '<span class="helm tr-' + tr + '">' + A.traitSvg(tr) + '</span>'; } return '<span class="emo">' + ((X.IT[it] || {}).i || '?') + '</span>'; }
+  function dropIcon(d) {   // 掉落：道具 / 金币袋 / 海克斯币 / 经验书 / 回血 / 刷新券 / 布兜兜
+    if (typeof d === 'string') return itemIcon(d);
+    var k = d[0], v = d[1];
+    if (k === 'item') return itemIcon(v);
+    if (k === 'unit') return '<span class="dunit"><img src="' + img(v) + '" alt=""></span>';
+    var ic = { gold: A.ICON.coin, tok: A.ICON.token, xp: A.ICON.up, hp: A.ICON.heart, rr: A.ICON.reroll }[k] || '';
+    return '<span class="dval d-' + k + '">' + ic + '<b>' + (k === 'rr' ? '×' : '+') + v + '</b></span>';
+  }
+  function dropName(d) { if (typeof d === 'string' || d[0] === 'item') return itemDesc(typeof d === 'string' ? d : d[1]); return d[0] === 'unit' ? t('lt_unit') + ' · ' + nm(d[1]) : t('lt_' + d[0]) + ' ' + (d[0] === 'rr' ? '×' : '+') + d[1]; }
   function itemDesc(it) { if (it.indexOf('helm_') === 0) return t('helmUse') + ' · ' + L(X.TR[it.slice(5)]); return L(X.IT[it]); }
   function stars(n) { return '<i class="st s' + n + '">' + (n === 3 ? '★★★' : n === 2 ? '★★' : '★') + '</i>'; }
   var COST = ['', 'c1', 'c2', 'c3', 'c4', 'c5'];
@@ -215,8 +224,8 @@
   function renderShop() {
     var xp = $('[data-a=xp]', ui.g), rr = $('[data-a=reroll]', ui.g);
     xp.innerHTML = A.ICON.up + '<b>' + esc(t('buyxp')) + '</b><small>' + A.ICON.coin + '4</small>';
-    rr.innerHTML = A.ICON.reroll + '<b>' + esc(t('reroll')) + '</b><small>' + A.ICON.coin + '2</small>';
-    xp.disabled = run.gold < 4 || run.level >= 9; rr.disabled = run.gold < 2;
+    rr.innerHTML = A.ICON.reroll + '<b>' + esc(t('reroll')) + '</b><small>' + (run.freeRr > 0 ? '<em class="free">' + esc(t('freeRr', { n: run.freeRr })) + '</em>' : A.ICON.coin + '2') + '</small>';
+    xp.disabled = run.gold < 4 || run.level >= 9; rr.disabled = run.gold < 2 && !(run.freeRr > 0);
     var have = {}; run.board.concat(run.bench.filter(Boolean)).forEach(function (u) { if (u.star === 1) have[u.id] = (have[u.id] || 0) + 1; });
     ui.cards.innerHTML = run.shop.map(function (id, i) {
       if (!id) return '<i class="card empty"></i>';
@@ -444,8 +453,9 @@
     renderSlot();
     play(res);
   }
+  var curLoot = {};
   function play(res) {
-    fighters = {};
+    fighters = {}; curLoot = res.loot || {};
     ui.units.innerHTML = '';
     var tm = 0, tf = 0;
     res.start.forEach(function (f) {
@@ -480,8 +490,8 @@
   function cellXY(r, c) { var R = cellRect(r, c); return { x: R.x, y: R.bottom - R.w * .55 }; }
   function float(f, text, cls) { var n = el('span', 'num ' + (cls || ''), text); n.style.setProperty('--jx', (Math.random() * 30 - 15).toFixed(0) + '%'); f.s.appendChild(n); setTimeout(function () { n.remove(); }, 900); }
   function loot(f) {   // 打倒的怪：金币（Boss 还有海克斯币）从它身上蹦出来
-    var kind = f.id.slice(4), g = G.KILL_GOLD[kind] || 1, p = cellXY(f.r, f.c);
-    var n = el('span', 'loot k-' + kind, A.ICON.coin + '+' + g + (kind === 'king' ? ' ' + A.ICON.token + '+3' : kind === 'chief' ? ' ' + A.ICON.token + '+2' : ''));
+    var kind = f.id.slice(4), g = G.KILL_GOLD[kind] || 1, p = cellXY(f.r, f.c), extra = (curLoot[f.uid] || []).map(function (d) { return '<span class="lx">' + dropIcon(d) + '</span>'; }).join('');
+    var n = el('span', 'loot k-' + kind, '<span class="lg">' + A.ICON.coin + '+' + g + '</span>' + (extra ? '<span class="lxs">' + extra + '</span>' : ''));
     n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; ui.fx.appendChild(n); setTimeout(function () { n.remove(); }, 1300);
   }
   function burst(f, cls) { var n = el('i', 'burst ' + (cls || '')); f.s.appendChild(n); setTimeout(function () { n.remove(); }, 500); }
@@ -511,7 +521,7 @@
   }
   function finish(res) {
     ui.banner.innerHTML = '<div class="bn-in ' + (res.win ? 'win' : 'lose') + '"><div class="rib">' + esc(res.win ? t('win') : t('lose', { n: res.lose })) + '</div>' +
-      (res.drops.length ? '<p class="drops">' + esc(t('drops')) + res.drops.map(function (d) { return '<span class="drop">' + itemIcon(d) + '</span>'; }).join('') + '</p>' : '') +
+      (res.drops.length ? '<p class="drops">' + esc(t('drops')) + res.drops.map(function (d) { return '<span class="drop" title="' + esc(dropName(d)) + '">' + dropIcon(d) + '</span>'; }).join('') + '</p>' : '') +
       (run.over ? '' : '<p class="inc">' + A.ICON.coin + '+' + res.income + (res.tokens ? '<span class="tk">' + A.ICON.token + '+' + res.tokens + '</span>' : '') + '</p>') +
       (run.over ? '' : '<p class="kl">' + esc(t('killLine', { a: res.kills.blob + res.kills.spike, b: res.kills.big, c: res.kills.chief + res.kills.king })) + '</p>') + '</div>';
     ui.banner.hidden = false;
