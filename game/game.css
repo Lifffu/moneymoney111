@@ -434,3 +434,36 @@ svg { display: block; }
 .flyunit img { width: 100%; height: 100%; object-fit: contain; }
 .gotx .gu { display: inline-grid; width: 22px; height: 22px; } .gotx .gu img { width: 100%; height: 100%; object-fit: contain; }
 .spin.free small { color: #8ef0b0; background: #0f2a1a; }
+
+/* 拖的时候：场上的布兜兜变透明、格子浮到上面，后排格子不会被前排挡住 */
+.dragging-u .units .u.mine { opacity: .38; pointer-events: none; transition: opacity .15s; }
+.dragging-u .cells { z-index: 25; }
+.dragging-u .cell.mine { background: rgba(255, 255, 255, .26); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
+.dragging-it .units .u.mine .spr { outline: none; }
+.dragging-it .units .u.mine.over .spr img { filter: drop-shadow(0 0 10px #ffd45e) drop-shadow(0 0 4px #fff); }
+
+/* 走路：左右摇摆，脚下一点点起伏 */
+.u.walking .body { animation: waddle var(--wd, .42s) ease-in-out infinite; }
+@keyframes waddle { 0%, 100% { transform: rotate(-5deg) translateY(0); } 25% { transform: rotate(0) translateY(-3%); } 50% { transform: rotate(5deg) translateY(0); } 75% { transform: rotate(0) translateY(-3%); } }
+.u.walking .sh { animation: shw var(--wd, .42s) ease-in-out infinite; } @keyframes shw { 25%, 75% { transform: scale(.9); } }
+
+/* ---------- 详情面板 ---------- */
+.info { width: 440px; max-height: 600px; overflow-y: auto; top: 60px; left: auto; right: 96px; transform: none; padding: 16px 16px 14px; scrollbar-width: thin; }
+.info .ix { position: absolute; right: 8px; top: 6px; width: 28px; height: 28px; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--soft); background: rgba(255, 255, 255, .08); }
+.info .role { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+.info .role.m { background: rgba(255, 150, 120, .2); color: #ffc2a8; } .info .role.r { background: rgba(120, 200, 255, .2); color: #b5e1ff; }
+.isec { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 227, 160, .15); }
+.isec h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 13px; color: #ffe3a0; } .isec h4 .mana { margin-left: auto; font-size: 11px; color: #b9a8ff; font-weight: 700; }
+.isec p { margin: 2px 0; font-size: 13px; line-height: 1.5; color: var(--soft); } .isec .hint2 { font-size: 12px; color: var(--dim); }
+.itr2 { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; opacity: .7; } .itr2.on { opacity: 1; }
+.itr2 .hex { flex: none; display: grid; place-items: center; width: 30px; height: 30px; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); background: #3b3263; } .itr2.on .hex { background: linear-gradient(160deg, #fff3b0, #f5a623); color: #5a3300; } .itr2 .hex .ti { width: 17px; height: 17px; }
+.itr2 b { font-size: 13px; margin-right: 6px; } .itr2 .pips { display: inline-flex; gap: 4px; font-size: 11px; color: var(--dim); } .itr2 .pips i { font-style: normal; } .itr2 .pips i.ok { color: #fff; font-weight: 800; }
+.itr2 small { display: block; font-size: 12px; color: var(--soft); line-height: 1.45; }
+.info .iit { display: flex; align-items: center; gap: 8px; } .info .iit .emo { font-size: 20px; }
+.iart.foe svg { width: 100%; height: 100%; transform: scaleX(-1); } .iart .emo { font-size: 34px; }
+.ist { margin: 4px 0 0; font-size: 13px; color: var(--soft); }
+.rcp-h, .rcp-from { margin: 10px 0 6px; font-size: 12.5px; color: #ffe3a0; } .rcp-from .emo { font-size: 18px; }
+.rcp { display: grid; gap: 5px; }
+.rc { display: grid; grid-template-columns: 26px 14px 26px auto 1fr; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 10px; background: rgba(255, 255, 255, .06); font-size: 12px; }
+.rc .emo { font-size: 18px; } .rc i { font-style: normal; color: var(--dim); } .rc b { font-size: 12.5px; white-space: nowrap; } .rc small { color: var(--soft); font-size: 11px; line-height: 1.35; }
+.info .ihead { padding-right: 30px; }

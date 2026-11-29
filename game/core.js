@@ -59,24 +59,48 @@
   var HELMETS = ['meow', 'woof', 'bear', 'splash', 'forest', 'farm', 'guard', 'snack', 'prank', 'sing'];   // 转职头盔：戴上多一个羁绊（梦幻没有头盔）
 
   // ---------- 物品 ----------
+  // ---------- 装备（像金铲铲）：6 种小零件，两个零件放在同一只身上自动合成一件成品 ----------
   var ITEMS = {
-    cotton: { atk: 15 },              // 棉花棒：攻击
-    pillow: { hp: 220 },              // 软软枕头：血
-    bell:   { as: .2 },               // 小铃铛：攻速 +20%
-    star:   { mana0: 25, ap: .25 },   // 魔法星星：开场能量 + 技能更强
-    blanket:{ arm: 25 },              // 小毛毯：护甲
-    peace:  { use: 'peace' },         // 和好饼干：给闹别扭的那只吃，这一局不再闹别扭
-    // 稀有装备（精英 / Boss 掉）
-    glasses:{ crit: .2 },             // 圆眼镜：暴击 +20%
-    feather:{ dodge: .15 },           // 羽毛：闪避 +15%
-    lolly:  { regen: .025 },          // 棒棒糖：每秒回 2.5% 血
-    drum:   { mg: .35 },              // 小鼓：攒能量快 35%
-    // 传说（只有大 Boss 掉）
-    crown:  { atk: 25, hp: 250, as: .15 }   // 小王冠：攻击、血、攻速都加
+    cotton:  { comp: 1, atk: 15 },              // 棉花棒：攻击
+    pillow:  { comp: 1, hp: 200 },              // 软软枕头：血
+    bell:    { comp: 1, as: .15 },              // 小铃铛：攻速
+    star:    { comp: 1, mana0: 20, ap: .2 },    // 魔法星星：开场能量、技能更强
+    blanket: { comp: 1, arm: 20 },              // 小毛毯：护甲
+    glasses: { comp: 1, crit: .15 },            // 圆眼镜：暴击
+    peace:   { use: 'peace' },                  // 和好饼干：给闹别扭的那只吃，这一局不再闹别扭
+    crown:   { atk: 25, hp: 250, as: .15 }      // 小王冠（传说，只有大 Boss 掉）
   };
-  var ADV = ['glasses', 'feather', 'lolly', 'drum'];
   HELMETS.forEach(function (t) { ITEMS['helm_' + t] = { trait: t }; });
-  var BASIC = ['cotton', 'pillow', 'bell', 'star', 'blanket'];
+  var COMPS = ['cotton', 'pillow', 'bell', 'star', 'blanket', 'glasses'];
+  // 合成表：[零件, 零件, 成品, 效果]
+  var RECIPES = [
+    ['cotton', 'cotton', 'bigbat', { atk: 40, amp: .15 }],                       // 大棒槌：伤害 +15%
+    ['cotton', 'pillow', 'jamroll', { atk: 15, hp: 200, ls: .25 }],              // 果酱卷：吸血 25%
+    ['cotton', 'bell', 'windmill', { atk: 15, as: .15, ramp: .06 }],             // 小风车：每打一下攻速再 +6%
+    ['cotton', 'star', 'wand', { atk: 15, ap: .6 }],                             // 魔法棒：技能 +60%
+    ['cotton', 'blanket', 'angel', { atk: 15, arm: 20, revive: .4 }],            // 守护天使：倒下后复活一次（40% 血）
+    ['cotton', 'glasses', 'cleaver', { atk: 15, crit: .15, critDmg: .5 }],       // 星星刀：暴击伤害 +50%
+    ['pillow', 'pillow', 'quilt', { hp: 600, regen: .03 }],                      // 大棉被：每秒回 3% 血
+    ['pillow', 'bell', 'drum', { hp: 200, as: .15, mg: .4 }],                    // 小鼓：攒能量快 40%
+    ['pillow', 'star', 'teapot', { hp: 200, mana0: 20, castHeal: .2 }],          // 暖暖茶壶：放技能时回 20% 血
+    ['pillow', 'blanket', 'cactus', { hp: 200, arm: 20, thorns: .3 }],           // 仙人掌抱枕：被普攻时反弹 30%
+    ['pillow', 'glasses', 'lolly', { hp: 200, crit: .15, regen: .02, exec: .15 }],   // 棒棒糖：回血 + 补刀
+    ['bell', 'bell', 'twinbell', { as: .5 }],                                    // 双响铃：攻速 +50%
+    ['bell', 'star', 'musicbox', { as: .15, mana0: 20, mg: .6 }],                // 八音盒：攒能量快 60%
+    ['bell', 'blanket', 'feather', { as: .15, arm: 20, dodge: .2 }],             // 羽毛：闪避 20%
+    ['bell', 'glasses', 'slingshot', { as: .15, crit: .15, rng: 1 }],            // 弹弓：射程 +1
+    ['star', 'star', 'moonlamp', { mana0: 40, ap: 1 }],                          // 月亮灯：技能 +100%
+    ['star', 'blanket', 'bubblewand', { mana0: 20, arm: 20, shield: 300 }],      // 泡泡棒：开场护盾 300
+    ['star', 'glasses', 'magnifier', { ap: .3, crit: .15, exec: .3 }],           // 放大镜：对半血敌人伤害 +30%
+    ['blanket', 'blanket', 'teddyarmor', { arm: 70, shield: 150 }],              // 熊熊铠甲：超厚
+    ['blanket', 'glasses', 'goggles', { arm: 20, crit: .15, stunHit: .15 }],     // 护目镜：普攻 15% 让对面晕 1 秒
+    ['glasses', 'glasses', 'telescope', { crit: .45, critDmg: .3 }]              // 望远镜：暴击拉满
+  ];
+  var COMBOS = [];
+  RECIPES.forEach(function (r) { ITEMS[r[2]] = r[3]; ITEMS[r[2]].from = [r[0], r[1]]; COMBOS.push(r[2]); });
+  function combine(a, b) { for (var i = 0; i < RECIPES.length; i++) { var r = RECIPES[i]; if ((r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) return r[2]; } return null; }
+  var ADV = COMBOS;
+  var BASIC = COMPS;
 
   // ---------- 经济 / 等级 / 商店 ----------
   var XP_NEED = [0, 2, 2, 6, 10, 20, 36, 56, 80];   // XP_NEED[lv] = 从 lv 升到 lv+1 要的经验（lv 1..8）
@@ -332,6 +356,12 @@
         if (!any) return false;
         run.items.splice(itemIdx, 1); return true;
       }
+      if (ITEMS[it].comp) {   // 零件碰上身上的零件：合成成品（不占新格子）
+        for (var q = 0; q < f.u.items.length; q++) if (ITEMS[f.u.items[q]] && ITEMS[f.u.items[q]].comp) {
+          var made = combine(f.u.items[q], it); if (!made) continue;
+          run.items.splice(itemIdx, 1); f.u.items[q] = made; return true;
+        }
+      }
       if (f.u.items.length >= MAX_ITEMS) return false;
       if (ITEMS[it].trait && (unitTraits(f.u).indexOf(ITEMS[it].trait) > -1 || f.u.items.some(function (x) { return ITEMS[x].trait; }))) return false;   // 一只最多戴一个头盔，已经有的羁绊不能再戴
       run.items.splice(itemIdx, 1); f.u.items.push(it); return true;
@@ -384,8 +414,11 @@
   function buildFighter(u, side, r, c, bonus) {
     var d = UNITS[u.id], m = starMul(u.star);
     var f = { uid: u.uid, id: u.id, star: u.star, side: side, r: r, c: c, hpMax: d.hp * m, atk: d.atk * m, as: d.as, rng: d.rng, arm: d.arm, manaMax: d.mana, mana: 0,
-              ab: d.ab, ap: 1, crit: .1, dodge: 0, shield: 0, splash: 0, regen: 0, burn: 0, exec: 0, manaGain: 1, onKillHeal: 0, stun: 0, atkT: 0, movT: 0, tgt: null, alive: true, sulk: false, friend: false, traits: unitTraits(u), items: u.items.slice() };
-    u.items.forEach(function (it) { var x = ITEMS[it]; if (!x) return; if (x.atk) f.atk += x.atk * m; if (x.hp) f.hpMax += x.hp; if (x.as) f.as *= 1 + x.as; if (x.arm) f.arm += x.arm; if (x.mana0) f.mana += x.mana0; if (x.ap) f.ap += x.ap; if (x.crit) f.crit += x.crit; if (x.dodge) f.dodge += x.dodge; if (x.regen) f.regen += x.regen; if (x.mg) f.manaGain *= 1 + x.mg; });
+              ab: d.ab, ap: 1, crit: .1, dodge: 0, shield: 0, splash: 0, regen: 0, burn: 0, exec: 0, manaGain: 1, onKillHeal: 0, stun: 0, atkT: 0, movT: 0, tgt: null, alive: true, sulk: false, friend: false,
+              amp: 0, ls: 0, ramp: 0, rampN: 0, revive: 0, revived: false, critDmg: 0, castHeal: 0, thorns: 0, stunHit: 0, traits: unitTraits(u), items: u.items.slice() };
+    u.items.forEach(function (it) { var x = ITEMS[it]; if (!x) return; if (x.atk) f.atk += x.atk * m; if (x.hp) f.hpMax += x.hp; if (x.as) f.as *= 1 + x.as; if (x.arm) f.arm += x.arm; if (x.mana0) f.mana += x.mana0; if (x.ap) f.ap += x.ap; if (x.crit) f.crit += x.crit; if (x.dodge) f.dodge += x.dodge; if (x.regen) f.regen += x.regen; if (x.mg) f.manaGain *= 1 + x.mg;
+      if (x.amp) f.amp += x.amp; if (x.ls) f.ls += x.ls; if (x.ramp) f.ramp += x.ramp; if (x.revive) f.revive = Math.max(f.revive, x.revive); if (x.critDmg) f.critDmg += x.critDmg;
+      if (x.castHeal) f.castHeal += x.castHeal; if (x.thorns) f.thorns += x.thorns; if (x.rng) f.rng += x.rng; if (x.shield) f.shield += x.shield; if (x.exec) f.exec += x.exec; if (x.stunHit) f.stunHit += x.stunHit; });
     return f;
   }
   function applyTraits(fs, act) {
@@ -493,18 +526,23 @@
       if (!isAb && dst.dodge && R() < dst.dodge) { ev.push([tick, 'dodge', dst.uid]); return 0; }
       var dmg = amount * 100 / (100 + (dst.arm > 0 ? dst.arm : 0));
       if (src.exec && dst.hp < dst.hpMax * .5) dmg *= 1 + src.exec;
+      if (src.amp) dmg *= 1 + src.amp;
       dmg = r2(dmg);
       if (dst.shield > 0) { var s = dst.shield < dmg ? dst.shield : dmg; dst.shield = r2(dst.shield - s); dmg = r2(dmg - s); }
       dst.hp = r2(dst.hp - dmg);
       ev.push([tick, 'hit', dst.uid, dmg, src.uid, dst.shield]);   // 每一下伤害（前端照着扣血条、飘数字）
       if (dst.manaMax) dst.mana += 3;
+      if (src.ls && dmg > 0 && src.alive) heal(src, dmg * src.ls);
+      if (dst.hp <= 0 && dst.revive && !dst.revived) { dst.revived = true; dst.hp = r2(dst.hpMax * dst.revive); ev.push([tick, 'revive', dst.uid, dst.hp]); return dmg; }   // 守护天使
       if (dst.hp <= 0) { dst.alive = false; ev.push([tick, 'die', dst.uid]); if (src.onKillHeal) heal(src, src.hpMax * src.onKillHeal); }
+      else if (!isAb && dst.thorns && src.alive && src !== dst) hurt(dst, src, dmg * dst.thorns, true);   // 仙人掌：反弹普攻
       return dmg;
     }
     function heal(f, amt) { if (!f.alive) return; var before = f.hp; f.hp = r2(Math.min(f.hpMax, f.hp + amt)); if (f.hp > before) ev.push([tick, 'heal', f.uid, r2(f.hp - before)]); }
     function cast(f) {
       var t = f.tgt && f.tgt.alive ? f.tgt : nearest(f, enemies(f)), ap = f.ap * starMul(f.star), list;
       ev.push([tick, 'cast', f.uid, f.ab, t ? t.uid : 0]);
+      if (f.castHeal) heal(f, f.hpMax * f.castHeal);
       switch (f.ab) {
         case 'heal': list = allies(f).sort(function (a, b) { return a.hp / a.hpMax - b.hp / b.hpMax || a.uid - b.uid; }); if (list[0]) heal(list[0], 180 * ap); break;
         case 'shield': f.shield = r2(f.shield + 220 * ap); ev.push([tick, 'shield', f.uid, f.shield]); break;
@@ -536,12 +574,14 @@
           f.atkT -= DT;
           if (f.atkT <= 0) {
             f.atkT += 1 / f.as;
-            var crit = R() < f.crit, dmg = f.atk * (crit ? 1.6 : 1);
+            var crit = R() < f.crit, dmg = f.atk * (crit ? 1.6 + (f.critDmg || 0) : 1);
             ev.push([tick, 'atk', f.uid, t.uid, 0, crit ? 1 : 0]);   // 出手动画（伤害在后面的 hit 里）
             hurt(f, t, dmg, false);
             if (f.burn && t.alive && t.manaMax) t.mana = t.mana > f.burn ? t.mana - f.burn : 0;
             if (f.splash) enemies(f).forEach(function (o) { if (o !== t && dist(o, t) <= 1) hurt(f, o, f.atk * f.splash, true); });
             if (f.manaMax) f.mana += 10 * f.manaGain;
+            if (f.ramp && f.rampN < 10) { if (!f.asBase) f.asBase = f.as; f.rampN++; f.as = f.asBase * (1 + f.ramp * f.rampN); }
+            if (f.stunHit && t.alive && R() < f.stunHit) { t.stun = Math.max(t.stun, 1); ev.push([tick, 'stun', t.uid, 1]); }
           }
         } else {
           f.movT -= DT;
@@ -631,7 +671,7 @@
     return run;
   }
 
-  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, LINES: LINES, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, KILL_GOLD: KILL_GOLD, ADV: ADV, bossOf: bossOf, START_HP: START_HP, DT: DT,
+  var API = { UNITS: UNITS, IDS: IDS, NAMES: NAMES, TRAITS: TRAITS, ITEMS: ITEMS, HELMETS: HELMETS, XP_NEED: XP_NEED, ODDS: ODDS, ROWS: ROWS, COLS: COLS, MY_COLS: MY_COLS, BENCH: BENCH, LINES: LINES, TIERS: TIERS, HEX: HEX, hexVals: hexVals, augParse: augParse, spinCost: spinCost, KILL_GOLD: KILL_GOLD, ADV: ADV, COMPS: COMPS, COMBOS: COMBOS, RECIPES: RECIPES, combine: combine, bossOf: bossOf, START_HP: START_HP, DT: DT,
     newRun: newRun, act: act, fight: fight, battle: battle, waveFoes: waveFoes, replay: replay, save: save, load: load, activeTraits: activeTraits, relations: relations, unitTraits: unitTraits, sellValue: sellValue, slots: slots, pairKey: pairKey,
     setRel: function (fn) { relBase = fn; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
