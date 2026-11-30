@@ -1,0 +1,7 @@
+# 复制成 targets.txt，每行一个开源项目的 git 地址。
+# 只放【有公开赏金、而且源码在 scope 内】的项目。去项目的 SECURITY.md /
+# 赏金页面确认它收什么、不收什么，再放进来。范围外的报告不会有任何赏金。
+#
+# 例子（仅格式示意，是否在赏金范围内要你自己去确认）：
+# https://github.com/OWNER/REPO
+# https://github.com/OWNER/REPO2.git   # 备注：赏金页面链接
