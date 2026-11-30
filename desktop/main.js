@@ -3,6 +3,7 @@
 //   2. 客户端窗口：磨砂玻璃外壳里打开 budoudou.ca，网站所有功能都能用（登录、图鉴、游戏、商店……）
 // 桌宠只在本机运行，不收集任何信息；客户端窗口就是网站本身（隐私政策同网站）
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage, powerMonitor, protocol, net } = require('electron');
+const STORE = !!process.windowsStore;   // 从 Microsoft Store 装的：商店自己会更新、开机自启由系统的“启动应用”管
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -212,7 +213,7 @@ function menuState() {
     target: t, targetName: t ? dollName(t) : '', together: S.together.slice(), maxFriends: MAX_FRIENDS, canShare: onDesk >= 2 && !hidden && !gone,
     pairs: comps.map((c) => ({ id: c.id, rel: relOf(shown(), c.id), n: S.bonds[pairKey(shown(), c.id)] || 0 })),
     lang: S.lang, doll: shown(), home: S.doll, visitUntil: visit ? visit.until : 0, size: S.size, mute: S.mute, chatty: S.chatty, mischief: S.mischief,
-    autostart: app.getLoginItemSettings().openAtLogin, hidden: hidden || gone, haveAny: S.owned.length > 0,
+    autostart: STORE ? false : app.getLoginItemSettings().openAtLogin, store: STORE, hidden: hidden || gone, haveAny: S.owned.length > 0,
     dolls: REGULAR.concat(SECRETS).map((id) => ({ id, name: dollName(id), owned: owns(id), secret: SECRETS.includes(id) })),
   };
 }
@@ -285,7 +286,7 @@ ipcMain.on('menu:act', (e, cmd, arg) => {
   else if (cmd === 'size' && SIZES[arg]) setSize(arg);
   else if (cmd === 'lang') setLang(String(arg));
   else if (cmd === 'mute' || cmd === 'chatty' || cmd === 'mischief') { S[cmd] = !!arg; saveSettings(); refresh(); if (cmd === 'mischief' && arg) cursor.start(); }
-  else if (cmd === 'autostart') { app.setLoginItemSettings({ openAtLogin: !!arg }); sendMenu(); }
+  else if (cmd === 'autostart') { if (!STORE) app.setLoginItemSettings({ openAtLogin: !!arg }); sendMenu(); }
   else if (cmd === 'hide') { close(); if (gone) startVisit(REGULAR[Math.floor(Math.random() * REGULAR.length)]); else toggleHidden(); }
   else if (cmd === 'quit') app.quit();
   else if (cmd === 'close') close();
@@ -463,6 +464,7 @@ function openGame() {
 let update = null;   // { version, url }
 const newer = (a, b) => { const p = (v) => String(v).split('.').map((n) => +n || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 async function checkUpdate() {
+  if (STORE) return;
   try {
     const r = await net.fetch(SITE + '/desktop-latest.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;

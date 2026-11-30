@@ -12,7 +12,8 @@
     "prepare-assets": "node scripts/prepare.mjs",
     "start": "npm run prepare-assets && electron .",
     "dist:win": "npm run prepare-assets && node scripts/win-setup.mjs",
-    "dist:mac": "npm run prepare-assets && node scripts/pack-mac.mjs"
+    "dist:mac": "npm run prepare-assets && node scripts/pack-mac.mjs",
+    "dist:store": "npm run dist:win && node scripts/store-msix.mjs"
   },
   "build": {
     "appId": "ca.budoudou.pet",

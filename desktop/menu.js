@@ -48,7 +48,7 @@
     }).join('') + '</div><p class="tip">' + esc(t('tipTry')) + ' · ' + esc(t('tipLock')) + '</p></div>';
     h += '<div class="sec two"><div><div class="lab">' + esc(t('size')) + '</div><div class="seg">' + ['s', 'm', 'l'].map(function (k) { return '<button data-size="' + k + '" class="' + (st.size === k ? 'on' : '') + '">' + esc(t(k)) + '</button>'; }).join('') + '</div></div>' +
          '<div><div class="lab">' + esc(t('lang')) + '</div><div class="seg">' + [['zh', '中文'], ['en', 'EN'], ['fr', 'FR']].map(function (p) { return '<button data-lang="' + p[0] + '" class="' + (st.lang === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div></div></div>';
-    h += '<div class="sec">' + sw('chatty', st.chatty) + sw('mischief', st.mischief) + sw('mute', st.mute) + '<div class="sw' + (st.autostart ? ' on' : '') + '" data-sw="autostart"><span>' + esc(t('autostart')) + '</span><i class="t"></i></div></div>';
+    h += '<div class="sec">' + sw('chatty', st.chatty) + sw('mischief', st.mischief) + sw('mute', st.mute) + (st.store ? '' : '<div class="sw' + (st.autostart ? ' on' : '') + '" data-sw="autostart"><span>' + esc(t('autostart')) + '</span><i class="t"></i></div>') + '</div>';
     h += '<div class="foot"><span></span><button class="quit" data-a="quit">' + esc(t('quit')) + '</button></div>';
     panel.innerHTML = h;
     // 不能用 requestAnimationFrame：窗口还藏着的时候 Windows 不跑它，菜单就永远出不来

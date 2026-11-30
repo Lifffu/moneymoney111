@@ -1,0 +1,6 @@
+{
+  "_说明": "Partner Center → 应用 → 产品管理 → 产品标识，把下面三项照抄过来（不是密码，可以提交到代码里）",
+  "name": "TODO Package/Identity/Name",
+  "publisher": "TODO Package/Identity/Publisher（以 CN= 开头）",
+  "publisherDisplayName": "TODO Package/Properties/PublisherDisplayName"
+}
