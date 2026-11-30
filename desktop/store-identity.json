@@ -1,6 +1,6 @@
 {
-  "_说明": "Partner Center → 应用 → 产品管理 → 产品标识，把下面三项照抄过来（不是密码，可以提交到代码里）",
-  "name": "TODO Package/Identity/Name",
-  "publisher": "TODO Package/Identity/Publisher（以 CN= 开头）",
-  "publisherDisplayName": "TODO Package/Properties/PublisherDisplayName"
+  "_说明": "Partner Center → 应用和游戏 → budoudou → 产品管理 → 产品标识（不是密码，可以提交到代码里）",
+  "name": "PeluchesBudoudou.budoudou",
+  "publisher": "CN=D369BC59-A6AB-4038-9BAF-E3BB8870F3FA",
+  "publisherDisplayName": "Peluches Budoudou"
 }
