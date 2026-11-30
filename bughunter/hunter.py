@@ -25,7 +25,7 @@ ROOT = Path(__file__).parent
 WORK, REPORTS, STATE = ROOT / "work", ROOT / "reports", ROOT / "state.json"
 
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "test", "tests",
-             "__tests__", "spec", "docs", "examples", "third_party", ".venv"}
+             "__tests__", "spec", "docs", "examples", "third_party", ".venv", "help"}
 CODE_EXT = {".py", ".js", ".ts", ".jsx", ".tsx", ".go", ".java", ".php", ".rb",
             ".rs", ".c", ".cc", ".cpp", ".h", ".cs", ".sol", ".kt"}
 
@@ -69,7 +69,13 @@ RULES = [(n, re.compile(p), s, d, e) for n, p, s, d, e in RULES]
 DYNAMIC_ONLY = {"命令注入", "代码执行 eval", "代码执行 exec"}
 # fetch 规则：这些目录里的 JS 通常是浏览器端代码，不是服务端，跳过
 CLIENT_DIRS = {"static", "public", "client", "frontend", "components", "pages", "assets", "www"}
+HTML_PROSE = re.compile(r"</?(p|li|ul|div|span|td|th|tr|h[1-6]|em|strong|b)\b[^>]*>", re.I)
 _STR = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
+
+
+def is_prose(line):
+    """带网页标签、又没有变量($x)和赋值(=)的行，基本是说明文字，不是代码。"""
+    return bool(HTML_PROSE.search(line)) and not re.search(r"\$\w|=", line)
 
 
 def is_dynamic(line):
@@ -150,8 +156,8 @@ def builtin_scan(repo, recent):
                 if exts and p.suffix not in exts:
                     continue
                 if rx.search(line):
-                    if name in DYNAMIC_ONLY and not is_dynamic(line):
-                        continue
+                    if name in DYNAMIC_ONLY and (not is_dynamic(line) or is_prose(line)):
+                        continue  # 参数写死，或这行其实是网页里的说明文字
                     if name == "SSRF 线索(fetch)" and CLIENT_DIRS & set(p.relative_to(repo).parts):
                         continue
                     # 最近改动的文件加权：新代码更值得看
