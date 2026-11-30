@@ -5,7 +5,7 @@
 //     Package/Identity/Name、Package/Identity/Publisher、Package/Properties/PublisherDisplayName
 //
 // .msix 就是一个特殊的 zip（格式是公开的）：
-//   - 所有文件“存储”不压缩（这样 AppxBlockMap 里不用写每块压缩后的大小）
+//   - 正文文件按 64KB 一块压缩，块和块之间互不依赖
 //   - AppxBlockMap.xml：每个文件每 64KB 一块的 SHA-256
 //   - [Content_Types].xml：各种扩展名的类型
 import fs from 'node:fs';
@@ -92,19 +92,25 @@ function partName(zipName) {   // zip 里的名字按 OPC 规则转义
 function addEntry(zipName, data, inBlockmap) {
   const name = Buffer.from(zipName === '[Content_Types].xml' ? zipName : partName(zipName), 'utf8');   // 这个文件名按规定原样写
   const crc = zlib.crc32(data) >>> 0;
-  const lfh = Buffer.alloc(30);
-  lfh.writeUInt32LE(0x04034b50, 0); lfh.writeUInt16LE(20, 4); lfh.writeUInt16LE(0, 6); lfh.writeUInt16LE(0, 8);
-  lfh.writeUInt16LE(0, 10); lfh.writeUInt16LE(0x21, 12);   // 1980-01-01 00:00
-  lfh.writeUInt32LE(crc, 14); lfh.writeUInt32LE(data.length, 18); lfh.writeUInt32LE(data.length, 22);
-  lfh.writeUInt16LE(name.length, 26); lfh.writeUInt16LE(0, 28);
-  fs.writeSync(fd, lfh); fs.writeSync(fd, name); if (data.length) fs.writeSync(fd, data);
-  central.push({ name, crc, size: data.length, offset });
-  if (inBlockmap) {
-    const blocks = [];
-    for (let i = 0; i < data.length; i += BLOCK) blocks.push(crypto.createHash('sha256').update(data.subarray(i, Math.min(data.length, i + BLOCK))).digest('base64'));
-    blockmap.push({ name: zipName.replace(/\//g, '\\'), size: data.length, lfh: 30 + name.length, blocks });
+  // 正文文件按 64KB 一块压缩：每块之间 full flush（互不依赖），块图里记下每块压缩后的大小
+  const deflate = inBlockmap && data.length > 0;
+  const blocks = [], parts = [];
+  for (let i = 0; i < data.length; i += BLOCK) {
+    const chunk = data.subarray(i, Math.min(data.length, i + BLOCK)), last = i + BLOCK >= data.length;
+    const hash = crypto.createHash('sha256').update(chunk).digest('base64');
+    if (deflate) { const z = zlib.deflateRawSync(chunk, { level: 9, finishFlush: last ? zlib.constants.Z_FINISH : zlib.constants.Z_FULL_FLUSH }); parts.push(z); blocks.push({ hash, size: z.length }); }
+    else blocks.push({ hash });
   }
-  offset += 30 + name.length + data.length;
+  const body = deflate ? Buffer.concat(parts) : data;
+  const lfh = Buffer.alloc(30);
+  lfh.writeUInt32LE(0x04034b50, 0); lfh.writeUInt16LE(20, 4); lfh.writeUInt16LE(0, 6); lfh.writeUInt16LE(deflate ? 8 : 0, 8);
+  lfh.writeUInt16LE(0, 10); lfh.writeUInt16LE(0x21, 12);   // 1980-01-01 00:00
+  lfh.writeUInt32LE(crc, 14); lfh.writeUInt32LE(body.length, 18); lfh.writeUInt32LE(data.length, 22);
+  lfh.writeUInt16LE(name.length, 26); lfh.writeUInt16LE(0, 28);
+  fs.writeSync(fd, lfh); fs.writeSync(fd, name); if (body.length) fs.writeSync(fd, body);
+  central.push({ name, crc, csize: body.length, size: data.length, offset, method: deflate ? 8 : 0 });
+  if (inBlockmap) blockmap.push({ name: zipName.replace(/\//g, '\\'), size: data.length, lfh: 30 + name.length, blocks });
+  offset += 30 + name.length + body.length;
   if (offset > 0xfffffff0) throw new Error('包太大了，需要 zip64');
 }
 const exts = {};
@@ -114,7 +120,7 @@ files.forEach((f) => {
 });
 addEntry('AppxManifest.xml', Buffer.from(manifest, 'utf8'), true);
 const bm = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<BlockMap xmlns="http://schemas.microsoft.com/appx/2010/blockmap" HashMethod="http://www.w3.org/2001/04/xmlenc#sha256">' +
-  blockmap.map((f) => '<File Name="' + esc(f.name) + '" Size="' + f.size + '" LfhSize="' + f.lfh + '">' + f.blocks.map((h) => '<Block Hash="' + h + '"/>').join('') + '</File>').join('') + '</BlockMap>';
+  blockmap.map((f) => '<File Name="' + esc(f.name) + '" Size="' + f.size + '" LfhSize="' + f.lfh + '">' + f.blocks.map((b) => '<Block Hash="' + b.hash + '"' + (b.size != null ? ' Size="' + b.size + '"' : '') + '/>').join('') + '</File>').join('') + '</BlockMap>';
 addEntry('AppxBlockMap.xml', Buffer.from(bm, 'utf8'), false);
 const TYPES = { png: 'image/png', jpg: 'image/jpeg', dll: 'application/x-msdownload', exe: 'application/x-msdownload', json: 'application/json', html: 'text/html', xml: 'application/xml', txt: 'text/plain', pak: 'application/octet-stream', dat: 'application/octet-stream', bin: 'application/octet-stream', asar: 'application/octet-stream' };
 const noExt = files.filter((f) => !/\.[^./]+$/.test(f.zip));
@@ -127,8 +133,8 @@ addEntry('[Content_Types].xml', Buffer.from(ct, 'utf8'), false);
 const cdStart = offset;
 central.forEach((c) => {
   const h = Buffer.alloc(46);
-  h.writeUInt32LE(0x02014b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(20, 6); h.writeUInt16LE(0, 8); h.writeUInt16LE(0, 10);
-  h.writeUInt16LE(0, 12); h.writeUInt16LE(0x21, 14); h.writeUInt32LE(c.crc, 16); h.writeUInt32LE(c.size, 20); h.writeUInt32LE(c.size, 24);
+  h.writeUInt32LE(0x02014b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(20, 6); h.writeUInt16LE(0, 8); h.writeUInt16LE(c.method, 10); h.writeUInt16LE(0, 12);
+  h.writeUInt16LE(0x21, 14); h.writeUInt32LE(c.crc, 16); h.writeUInt32LE(c.csize, 20); h.writeUInt32LE(c.size, 24);
   h.writeUInt16LE(c.name.length, 28); h.writeUInt16LE(0, 30); h.writeUInt16LE(0, 32); h.writeUInt16LE(0, 34); h.writeUInt16LE(0, 36);
   h.writeUInt32LE(0, 38); h.writeUInt32LE(c.offset, 42);
   fs.writeSync(fd, h); fs.writeSync(fd, c.name); offset += 46 + c.name.length;
