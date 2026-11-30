@@ -37,10 +37,16 @@ RULES = [
      "字符串拼接 SQL，疑似注入。看拼进去的变量是否用户可控。", None),
     ("不安全反序列化", r"\b(pickle\.loads?|yaml\.load\((?!.*Loader)|ObjectInputStream|unserialize\(|Marshal\.load|BinaryFormatter)", 3,
      "反序列化不可信数据可导致代码执行。", None),
-    ("代码执行 eval", r"\b(eval|exec)\s*\(|new Function\(|vm\.runIn", 3,
+    ("命令注入", r"\b(exec|system|proc_open)\s*\(", 3,
+     "PHP 命令执行。用户输入若拼进去可执行任意命令。", {".php"}),
+    ("代码执行 eval", r"\beval\s*\(|new Function\(|vm\.runIn", 3,
      "动态执行代码，看参数是否用户可控。", None),
-    ("SSRF 线索", r"(requests\.(get|post)|http\.Get|axios\.(get|post)|urlopen|fetch)\s*\(\s*(req|request|params|user|input|url)", 2,
+    ("代码执行 exec", r"\bexec\s*\(", 3,
+     "Python exec 动态执行代码，看参数是否用户可控。", {".py"}),
+    ("SSRF 线索", r"(requests\.(get|post)|http\.Get|axios\.(get|post)|urlopen)\s*\(\s*(req|request|params|user|input|url)", 2,
      "服务端按用户给的 URL 发请求，能否访问内网/元数据地址？", None),
+    ("SSRF 线索(fetch)", r"\bfetch\s*\(\s*(req|request|params|user|input|url)", 2,
+     "Node 服务端 fetch 用户给的 URL？（浏览器端的 fetch 不算，已自动跳过 client/static 等目录）", {".js", ".ts"}),
     ("路径穿越", r"(open|readFile|sendFile|send_file|File)\s*\(.*(req\.|request\.|params|\+\s*(name|path|file))", 2,
      "文件名/路径来自用户时检查是否能 ../ 穿越。", None),
     ("硬编码密钥", r"(?i)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*[\"'][A-Za-z0-9_\-/+=]{16,}[\"']", 2,
@@ -57,6 +63,25 @@ RULES = [
     ("selfdestruct", r"selfdestruct", 2, "检查是否有权限控制。", {".sol"}),
 ]
 RULES = [(n, re.compile(p), s, d, e) for n, p, s, d, e in RULES]
+
+
+# 这几类规则：只有当参数里混入了【变量】才算线索。纯写死的字符串（如 shell_exec("git log")）直接跳过
+DYNAMIC_ONLY = {"命令注入", "代码执行 eval", "代码执行 exec"}
+# fetch 规则：这些目录里的 JS 通常是浏览器端代码，不是服务端，跳过
+CLIENT_DIRS = {"static", "public", "client", "frontend", "components", "pages", "assets", "www"}
+_STR = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
+
+
+def is_dynamic(line):
+    """参数里有没有变量/拼接？没有（纯写死字符串）返回 False。拿不准时返回 True（宁可多报）。"""
+    if re.search(r'\bf["\']|\.format\(|"[^"]*(\$\w|\{\$)[^"]*"', line):
+        return True  # Python f-string / .format / PHP 双引号里内嵌变量
+    s = _STR.sub('""', line)
+    i = s.find("(")
+    if i < 0:
+        return True
+    args = s[i + 1:].replace('""', "")
+    return bool(re.search(r"[A-Za-z_$]", args))
 
 
 def sh(cmd, cwd=None):
@@ -125,6 +150,10 @@ def builtin_scan(repo, recent):
                 if exts and p.suffix not in exts:
                     continue
                 if rx.search(line):
+                    if name in DYNAMIC_ONLY and not is_dynamic(line):
+                        continue
+                    if name == "SSRF 线索(fetch)" and CLIENT_DIRS & set(p.relative_to(repo).parts):
+                        continue
                     # 最近改动的文件加权：新代码更值得看
                     score = sev * 10 + (5 if rel in recent else 0)
                     hits.append(dict(rule=name, file=rel, line=i, code=line.strip()[:200],
