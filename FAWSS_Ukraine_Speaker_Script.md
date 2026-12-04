@@ -1,25 +1,24 @@
 # FAWSS – Russia’s War in Ukraine · Speaker Script
 
-> 全文约 1,206 词，按每分钟约 125 词的语速、加上翻页停顿估算，总时长约 **10 分 35 秒**（目标 10–12 分钟）。
+> 全文约 1,188 词，按每分钟约 125 词的语速、加上翻页停顿估算，总时长约 **10 分 15 秒**（目标 10–12 分钟）。
 > 语速快一点大约 9 分半，慢一点大约 11 分半。每页的稿子也放进了 PPT 的演讲者备注，放映时打开“演示者视图”就能看到。
-> “Speaker 2” 和 “Speaker 4” 是原稿里没写名字的两位（Zoey / Eddie），请自己分配。
+> 分工：Becky 第 1–4 页（Introduction），Zoey 第 5–6 页（Factor 1），Lifu 第 7–8 页（Factor 2），Eddie 第 9–12 页（Factor 3 + Conclusion + Thank you）。
 
 | # | Slide | Speaker | Time | Running total |
 |---|---|---|---|---|
 | 1 | Title – Russia’s war in Ukraine | Becky | 0:45 | 0:45 |
 | 2 | Our research question | Becky | 0:50 | 1:35 |
 | 3 | How many people have been displaced? | Becky | 0:50 | 2:25 |
-| 4 | Three connected factors | Becky | 0:40 | 3:05 |
-| 5 | Factor 1 – From 2014 to a full-scale invasion | Speaker 2 | 1:00 | 4:05 |
-| 6 | Factor 1 – Russia calls up more soldiers | Speaker 2 | 0:50 | 4:55 |
-| 7 | Factor 2 – Nine waves of attacks on the power system | Speaker 2 | 0:40 | 5:35 |
-| 8 | Factor 2 – Trypilska power plant | Lifu | 0:55 | 6:30 |
-| 9 | Factor 3 – When the power goes out | Lifu | 0:55 | 7:25 |
-| 10 | Factor 3 – Why people decided to leave | Lifu | 0:55 | 8:20 |
-| 11 | Conclusion – Displaced at home and abroad | Speaker 4 | 1:05 | 9:25 |
-| 12 | Conclusion – The chain of displacement | Speaker 4 | 1:00 | 10:25 |
-| 13 | Thank you / Questions | Speaker 4 | 0:10 | 10:35 |
-| 14–15 | References | — | not read aloud | |
+| 4 | Three connected factors | Becky | 0:35 | 3:00 |
+| 5 | Factor 1 – From 2014 to a full-scale invasion | Zoey | 1:00 | 4:00 |
+| 6 | Factor 1 – Russia calls up more soldiers | Zoey | 0:55 | 4:55 |
+| 7 | Factor 2 – Nine waves of attacks on the power system | Lifu | 1:00 | 5:55 |
+| 8 | Factor 2 – Trypilska power plant | Lifu | 1:00 | 6:55 |
+| 9 | Factor 3 – When the power goes out | Eddie | 0:55 | 7:50 |
+| 10 | Factor 3 – Why people decided to leave | Eddie | 0:55 | 8:45 |
+| 11 | Conclusion – The chain of displacement | Eddie | 1:20 | 10:05 |
+| 12 | Thank you / Questions | Eddie | 0:10 | 10:15 |
+| 13–14 | References | — | not read aloud | |
 
 ---
 
@@ -69,7 +68,7 @@ Just a quick note: these come from different dates, so we’re not adding them t
 
 ## Slide 4 · Three connected factors
 
-**Becky** · about 0:40 (running total 3:05)
+**Becky** · about 0:35 (running total 3:00)
 
 To answer the question, we’re going to look at three factors.
 
@@ -79,7 +78,7 @@ Two: missile and drone strikes on Ukraine’s power grid.
 
 Three: what those strikes meant at home, which is losing electricity, water and heat.
 
-And these aren’t separate. Each one leads to the next. Now I’ll hand it over to our next speaker for factor one.
+And these aren’t separate. Each one leads to the next. Now I’ll hand it over to Zoey for factor one.
 
 *Tip: Hand over to the next speaker.*
 
@@ -87,7 +86,7 @@ And these aren’t separate. Each one leads to the next. Now I’ll hand it over
 
 ## Slide 5 · Factor 1 – From 2014 to a full-scale invasion
 
-**Speaker 2** · about 1:00 (running total 4:05)
+**Zoey** · about 1:00 (running total 4:00)
 
 Thanks, Becky. So first, the war didn’t actually start in 2022. It started in 2014. That year, Russia annexed Crimea, meaning it took over the region and claimed it as its own. And fighting broke out in eastern Ukraine.
 
@@ -103,7 +102,7 @@ And people reacted fast. A study by Shibuya and colleagues found that a lot of p
 
 ## Slide 6 · Factor 1 – Russia calls up more soldiers
 
-**Speaker 2** · about 0:50 (running total 4:55)
+**Zoey** · about 0:55 (running total 4:55)
 
 And the war kept escalating. On 21 September 2022, about seven months in, Russia announced a “partial military mobilization”. Mobilization just means calling people up for military service.
 
@@ -111,21 +110,25 @@ About a month later, on 28 October, Russia’s defence minister said 300,000 men
 
 To us, it was a sign the war wasn’t ending any time soon. And when a war drags on, people can’t just wait a few weeks and go home.
 
+Now Lifu will take you through factor two.
+
 *Tip: Say the number clearly: “three hundred thousand”. Use air quotes or a small pause for “partial military mobilization”.*
 
 ---
 
 ## Slide 7 · Factor 2 – Nine waves of attacks on the power system
 
-**Speaker 2** · about 0:40 (running total 5:35)
+**Lifu** · about 1:00 (running total 5:55)
 
-Now, factor two: missile and drone strikes on the power grid.
+Thanks, Zoey. So, factor two: missile and drone strikes on the power grid.
 
 The UN Human Rights Office recorded nine waves of attacks on Ukraine’s energy infrastructure between 22 March and 31 August 2024. That’s about five months. And one wave could include several strikes on the same day.
 
 So this wasn’t a one-time attack. It kept happening, and the damage kept building up, month after month.
 
-Lifu’s going to show you one example from April.
+Why does the grid matter so much? Because in a modern city, almost everything runs on electricity. When the grid gets hit, it’s not just the lights. Eddie will show you what that means at home a bit later.
+
+But first, let me show you one example from April.
 
 *Tip: Wait for the nine icons to finish appearing before you continue.*
 
@@ -133,13 +136,15 @@ Lifu’s going to show you one example from April.
 
 ## Slide 8 · Factor 2 – Trypilska power plant
 
-**Lifu** · about 0:55 (running total 6:30)
+**Lifu** · about 1:00 (running total 6:55)
 
-Thanks. This is the Trypilska thermal power plant on 11 April 2024, the day it was hit. Those are emergency workers in the photo.
+This is the Trypilska thermal power plant on 11 April 2024, the day it was hit. A thermal power plant makes electricity by burning fuel. Those are emergency workers in the photo.
 
 According to the Associated Press, the plant was destroyed in the attack. It was one of Ukraine’s biggest power plants, and it supplied electricity to three regions, including Kyiv.
 
 Now, other parts of the grid could still supply customers that day, so the lights didn’t go out everywhere. But here’s the bigger problem: Ukraine lost a major power plant while the attacks were still going on. And every plant it lost made it harder to keep the power on.
+
+Now Eddie will take over for factor three.
 
 *Tip: Trypilska is pronounced “TRIP-il-ska”.*
 
@@ -147,9 +152,9 @@ Now, other parts of the grid could still supply customers that day, so the light
 
 ## Slide 9 · Factor 3 – When the power goes out
 
-**Lifu** · about 0:55 (running total 7:25)
+**Eddie** · about 0:55 (running total 7:50)
 
-After so many attacks, Ukraine just didn’t have enough electricity to go around. So it had to bring in rolling blackouts. That means the power gets cut in different areas at different times.
+Thanks, Lifu. So, after so many attacks, Ukraine just didn’t have enough electricity to go around. So it had to bring in rolling blackouts. That means the power gets cut in different areas at different times.
 
 In some areas, including Kyiv, people could go 12 hours or more a day without electricity. That’s half the day, or longer.
 
@@ -161,7 +166,7 @@ And it’s not only about the lights. Picture a family on a high floor of an apa
 
 ## Slide 10 · Factor 3 – Why people decided to leave
 
-**Lifu** · about 0:55 (running total 8:20)
+**Eddie** · about 0:55 (running total 8:45)
 
 So, did this actually make people leave? In July 2024, people were interviewed at the border as they were leaving Ukraine. 49 percent of the respondents cited energy problems, so issues with electricity, water or heat, as a reason for leaving. That’s almost half.
 
@@ -169,31 +174,15 @@ Of course, most families had more than one reason. But this really stood out to 
 
 The photo shows kids having school lessons in a Kharkiv metro station in 2023. Life goes on, just very differently.
 
-Now our last speaker will wrap things up.
+So, let’s put everything together.
 
 *Tip: Kharkiv is pronounced “KAR-kiv”.*
 
 ---
 
-## Slide 11 · Conclusion – Displaced at home and abroad
+## Slide 11 · Conclusion – The chain of displacement
 
-**Speaker 4** · about 1:05 (running total 9:25)
-
-Thanks, Lifu. So let’s go back to our research question and look at the numbers one more time.
-
-In December 2024, about 3.7 million people were internally displaced in Ukraine. And as of 19 February 2025, about 6.9 million refugees from Ukraine were recorded abroad, with many families settling in nearby countries like Poland and Czechia.
-
-Another study shows that not everyone could move the same way. In northern Ukraine, in the first weeks of the invasion, the share of people moving more than 500 kilometres was 19 percent in higher-wealth areas, but only 9 percent in lower-wealth areas. So money may have affected how far people could go.
-
-Of course, these totals include all kinds of reasons for leaving. The border survey shows us one of them: energy problems.
-
-*Tip: Czechia is pronounced “CHEK-ee-a”.*
-
----
-
-## Slide 12 · Conclusion – The chain of displacement
-
-**Speaker 4** · about 1:00 (running total 10:25)
+**Eddie** · about 1:20 (running total 10:05)
 
 So, how has the invasion affected Ukrainian civilians? Let’s follow the chain on the screen.
 
@@ -203,17 +192,17 @@ Step two: missile and drone strikes hit the power grid, again and again.
 
 Step three: people lost electricity, water and heat, sometimes for more than half the day. For some families, that was another reason to leave.
 
-And the result: displacement, both inside Ukraine and abroad.
+And the result is displacement on a huge scale: about 3.7 million internally displaced people inside Ukraine, and about 6.9 million refugees abroad, many of them in nearby countries like Poland and Czechia.
 
-So our answer is: to a large extent. The invasion didn’t just push people out through the fighting. It also made it harder to live at home.
+Of course, people left for lots of different reasons, and not every family left for the same one. But to answer our research question: the invasion contributed to displacement to a large extent. It didn’t just push people out through the fighting. It also made it harder to live at home.
 
-*Tip: Say the last sentence slowly. It is the answer to the research question.*
+*Tip: Czechia is pronounced “CHEK-ee-a”. Say the last two sentences slowly: they answer the research question.*
 
 ---
 
-## Slide 13 · Thank you / Questions
+## Slide 12 · Thank you / Questions
 
-**Speaker 4** · about 0:10 (running total 10:35)
+**Eddie** · about 0:10 (running total 10:15)
 
 And that’s it from us. Thanks for listening! We’re happy to take any questions.
 
@@ -221,6 +210,6 @@ And that’s it from us. Thanks for listening! We’re happy to take any questio
 
 ---
 
-## Slides 14–15 · References
+## Slides 13–14 · References
 
 Don’t read these aloud. Only show them if someone asks about sources. Clicking a title opens the original source.
