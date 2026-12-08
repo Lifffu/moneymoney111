@@ -7,7 +7,7 @@
   var W = 32, H = 36;
   function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
   function mix(a, b, t) { return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]; }
-  function tones(c) { var b = hex(c); return { m: b, l: mix(b, [255, 250, 235], .38), d: mix(b, [40, 20, 70], .32), o: mix(b, [25, 10, 45], .68) }; }
+  function tones(c) { var b = hex(c); return { m: b, l: mix(b, [255, 252, 245], .45), d: mix(b, [120, 70, 140], .28), o: mix(b, [60, 30, 80], .6) }; }
   // ---------- 一张像素格子 ----------
   function Grid(w, h) { this.w = w; this.h = h; this.c = new Array(w * h).fill(null); this.r = new Array(w * h).fill(0); }
   Grid.prototype.set = function (x, y, col, reg) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.c[y * this.w + x] = col; this.r[y * this.w + x] = reg || 1; };
@@ -41,12 +41,12 @@
     var w = this.w, h = this.h, out = this.c.slice(), nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       var i = y * w + x; if (this.c[i]) continue;
-      for (var k = 0; k < 4; k++) { var c = this.get(x + nb[k][0], y + nb[k][1]); if (c) { out[i] = mix(c, [22, 10, 40], .72); break; } }
+      for (var k = 0; k < 4; k++) { var c = this.get(x + nb[k][0], y + nb[k][1]); if (c) { out[i] = mix(c, [74, 40, 96], .62); break; } }
     }
     // 区块之间也描一条（头和身子之间、手和身子之间）
     for (y = 1; y < h; y++) for (x = 0; x < w; x++) {
       i = y * w + x; var up = (y - 1) * w + x;
-      if (this.c[i] && this.c[up] && this.r[i] !== this.r[up] && this.r[i] > this.r[up] === false) out[i] = mix(this.c[i], [22, 10, 40], .45);
+      if (this.c[i] && this.c[up] && this.r[i] !== this.r[up] && this.r[i] > this.r[up] === false) out[i] = mix(this.c[i], [90, 50, 110], .38);
     }
     this.c = out;
   };
@@ -63,9 +63,9 @@
   var PL = function (b, p1, p2) { return { base: tones(b), pat: 'plaid', p1: hex(p1), p2: hex(p2) }; };
   var SO = function (b) { return { base: tones(b), pat: 'solid' }; };
   var D = {
-    bunny:    { fur: '#f6d2c6', face: '#fff1ea', ear: 'lop', earIn: '#f4a7b0', out: FL('#f7efe6', '#f28fa6', '#9fd18b') },
+    bunny:    { fur: '#ffd8cf', face: '#fff4ee', ear: 'lop', earIn: '#f4a7b0', out: FL('#f7efe6', '#f28fa6', '#9fd18b') },
     piggy:    { fur: '#f7b9c4', face: '#ffd8de', ear: 'tri', earIn: '#ec8fa2', snout: '#ef93a6', out: FL('#fbf2ea', '#e86f8e', '#8fc77a') },
-    duck:     { fur: '#ffe07a', face: '#fff2b0', ear: 'none', beak: '#ff9f43', tuft: true, out: FL('#fbf3e6', '#f28fa6', '#86c06e') },
+    duck:     { fur: '#ffe68a', face: '#fff6c4', ear: 'none', beak: '#ff9f43', tuft: true, out: FL('#fbf3e6', '#f28fa6', '#86c06e') },
     dog:      { fur: '#fbfbfb', face: '#ffffff', ear: 'perk', earIn: '#f4b8c2', nose: '#202028', out: PL('#9dc7ec', '#e8f0fb', '#e0556f') },
     otter:    { fur: '#a2734f', face: '#e3c3a2', ear: 'round', earIn: '#7a5236', nose: '#3a2418', out: SO('#8fc6e8') },
     teddy:    { fur: '#c99566', face: '#e6c09a', ear: 'round', earIn: '#a5703f', nose: '#4a2c1a', out: FL('#f6f3e6', '#9fd18b', '#f5b5c2') },
@@ -73,10 +73,10 @@
     siamese:  { fur: '#8a5a3c', face: '#f6e8d6', ear: 'tri', earIn: '#f0c4b0', nose: '#3a2418', out: SO('#f4ede3') },
     penguin:  { fur: '#2a2a3a', face: '#ffffff', ear: 'none', beak: '#ffb347', penguin: true, out: SO('#f4f4f8') },
     fox:      { fur: '#f08a3a', face: '#fff3e6', ear: 'fox', earIn: '#ffe2cc', earTip: '#4a2a1a', out: SO('#fdf1e4'), chest: true },
-    husky:    { fur: '#a9acb8', face: '#f4f6fa', ear: 'perk', earIn: '#f0c0c8', nose: '#2a2a33', out: SO('#e9e2d5') },
+    husky:    { fur: '#b8bccb', face: '#f4f6fa', ear: 'perk', earIn: '#f0c0c8', nose: '#2a2a33', out: SO('#e9e2d5') },
     redpanda: { fur: '#d4552c', face: '#fbefe2', ear: 'round', earIn: '#fbefe2', nose: '#2a1810', rpMarks: true, out: SO('#3a2a26') },
     panda:    { fur: '#fbfbfb', face: '#ffffff', ear: 'round', earC: '#242428', earIn: '#242428', patches: '#242428', out: FL('#f7f4ee', '#e8607e', '#6fb36a') },
-    elephant: { fur: '#9aa6c8', face: '#b8c2de', ear: 'big', earIn: '#d7b3c6', trunk: true, out: PL('#cfd8ee', '#8fa0c8', '#f1f4fb') },
+    elephant: { fur: '#aab6de', face: '#c6d0ee', ear: 'big', earIn: '#d7b3c6', trunk: true, out: PL('#cfd8ee', '#8fa0c8', '#f1f4fb') },
     secret_sheep: { fur: '#fbf6ee', face: '#f7e6d6', ear: 'side', earIn: '#f3c9b6', wool: true, out: SO('#fbf6ee'), sparkle: true },
     secret_cat:   { fur: '#e9f0d8', face: '#fbfff2', ear: 'tri', earIn: '#d8b6c8', out: SO('#e4f2d4'), sparkle: true },
     secret_bunny: { fur: '#ffffff', face: '#ffffff', ear: 'long', earIn: '#f6c2cf', out: SO('#ffffff'), sparkle: true }
@@ -85,8 +85,8 @@
   // 动作 → 手脚和身体的偏移
   function poseOf(pose, f) {
     var p = { bob: 0, aL: [0, 0], aR: [0, 0], lL: 0, lR: 0, squash: 0, flash: false, armsUp: 0 };
-    if (pose === 'idle') { p.bob = f % 2 ? 1 : 0; p.aL = [0, f % 2]; p.aR = [0, f % 2]; }
-    else if (pose === 'walk') { var s = [0, 1, 0, -1][f % 4]; p.bob = f % 2 ? -1 : 0; p.lL = s > 0 ? -2 : 0; p.lR = s < 0 ? -2 : 0; p.aL = [0, -s * 2]; p.aR = [0, s * 2]; }
+    if (pose === 'idle') { p.bob = f % 2 ? 1 : 0; p.squash = f % 2 ? 1 : 0; p.aL = [0, f % 2]; p.aR = [0, f % 2]; }
+    else if (pose === 'walk') { var s = [0, 1, 0, -1][f % 4]; p.bob = f % 2 ? -2 : 0; p.lL = s > 0 ? -2 : 0; p.lR = s < 0 ? -2 : 0; p.aL = [0, -s * 2]; p.aR = [0, s * 2]; }
     else if (pose === 'atk') { var k = [[-2, -4], [-1, -6], [4, -2]][f % 3]; p.aR = k; p.bob = f === 2 ? 0 : -1; p.lean = f === 2 ? 1 : 0; }
     else if (pose === 'throw') { p.aR = [[0, -7], [2, -8], [4, -3]][f % 3]; p.aL = [0, -1]; }
     else if (pose === 'cast') { p.armsUp = f % 2 ? 9 : 7; p.bob = -1; }
@@ -95,117 +95,143 @@
     return p;
   }
   function plush(id, pose, f) {
-    var d = D[id] || D.teddy, g = new Grid(W, H), F = tones(d.fur), FA = tones(d.face), P = poseOf(pose, f || 0), by = 2 + P.bob + P.squash;
-    var IN = d.earIn ? tones(d.earIn) : F, EC = d.earC ? tones(d.earC) : F;
-    // 脚（最后面）
-    g.ell(12.5, 32.5 + P.lL, 2.6, 2, F, 2); g.ell(19.5, 32.5 + P.lR, 2.6, 2, F, 2);
-    // 耳朵（头后面）
-    var hx = 16 + (P.lean || 0), hy = 11 + by;
-    if (d.ear === 'round') { g.ell(hx - 7.5, hy - 7, 3.4, 3.4, EC, 3); g.ell(hx + 7.5, hy - 7, 3.4, 3.4, EC, 3); g.ell(hx - 7.5, hy - 6.6, 1.6, 1.6, IN, 3, true); g.ell(hx + 7.5, hy - 6.6, 1.6, 1.6, IN, 3, true); }
+    var d = D[id] || D.teddy, g = new Grid(W, H), F = tones(d.fur), FA = tones(d.face), P = poseOf(pose, f || 0);
+    var by = 1 + P.bob + P.squash, IN = d.earIn ? tones(d.earIn) : F, EC = d.earC ? tones(d.earC) : F;
+    var hx = 16 + (P.lean || 0), hy = 13 + by, HR = 11.5, HY = 10;
+    // 小脚丫
+    g.ell(12.5, 33.6 + P.lL, 2.4, 1.6, F, 2); g.ell(19.5, 33.6 + P.lR, 2.4, 1.6, F, 2);
+    // 耳朵（更大更圆）
+    if (d.ear === 'round') { g.ell(hx - 8.5, hy - 7.5, 3.8, 3.8, EC, 3); g.ell(hx + 8.5, hy - 7.5, 3.8, 3.8, EC, 3); g.ell(hx - 8.5, hy - 7, 2, 2, IN, 3, true); g.ell(hx + 8.5, hy - 7, 2, 2, IN, 3, true); }
     else if (d.ear === 'tri' || d.ear === 'fox' || d.ear === 'perk') {
-      var eh = d.ear === 'fox' ? 8 : d.ear === 'perk' ? 6 : 6;
-      var TIP = d.earTip ? hex(d.earTip) : null;
-      for (var s = -1; s <= 1; s += 2) for (var yy = 0; yy < eh; yy++) { var wdt = Math.round((eh - yy) * .55); for (var xx = -wdt; xx <= wdt; xx++) { var ex = hx + s * 6.5 + xx + s * yy * .15, ey = hy - 4 - yy; var col = Math.abs(xx) < wdt - 1 && yy < eh - 2 ? IN.m : (s < 0 ? F.l : F.m); if (TIP && yy >= eh - 2) col = TIP; g.set(ex, ey, col, 3); } }
+      var eh = d.ear === 'fox' ? 8 : 7, TIP = d.earTip ? hex(d.earTip) : null;
+      for (var sd = -1; sd <= 1; sd += 2) for (var yy = 0; yy < eh; yy++) { var wdt = Math.round((eh - yy) * .62); for (var xx = -wdt; xx <= wdt; xx++) { var col = Math.abs(xx) < wdt - 1 && yy < eh - 2 ? IN.m : (sd < 0 ? F.l : F.m); if (TIP && yy >= eh - 2) col = TIP; g.set(hx + sd * 7 + xx + sd * yy * .2, hy - 5 - yy, col, 3); } }
     }
-    else if (d.ear === 'lop') { g.ell(hx - 9, hy + 2, 2.6, 7, F, 3); g.ell(hx + 9, hy + 2, 2.6, 7, F, 3); g.ell(hx - 9, hy + 3, 1.2, 5, IN, 3, true); g.ell(hx + 9, hy + 3, 1.2, 5, IN, 3, true); }
-    else if (d.ear === 'long') { g.ell(hx - 4, hy - 10, 2.4, 7, F, 3); g.ell(hx + 4, hy - 10, 2.4, 7, F, 3); g.ell(hx - 4, hy - 10, 1.1, 5, IN, 3, true); g.ell(hx + 4, hy - 10, 1.1, 5, IN, 3, true); }
-    else if (d.ear === 'side') { g.ell(hx - 10, hy + 1, 3, 2.4, F, 3); g.ell(hx + 10, hy + 1, 3, 2.4, F, 3); g.ell(hx - 10, hy + 1, 1.5, 1.2, IN, 3, true); g.ell(hx + 10, hy + 1, 1.5, 1.2, IN, 3, true); }
-    else if (d.ear === 'big') { g.ell(hx - 9.5, hy + 1, 4.5, 6, F, 3); g.ell(hx + 9.5, hy + 1, 4.5, 6, F, 3); g.ell(hx - 9.5, hy + 1.5, 2.6, 4, IN, 3, true); g.ell(hx + 9.5, hy + 1.5, 2.6, 4, IN, 3, true); }
-    // 身子（衣服）
-    var O = d.out, bTop = 19 + by, bBot = 31 + P.squash;
-    if (d.penguin) { g.ell(16, 25 + by * .5, 8, 7.5, F, 4); g.ell(16, 26 + by * .5, 5.2, 5.6, tones('#ffffff'), 4); }
-    else g.dress(bTop, bBot, 11, 16, 16, O, 4);
-    if (d.chest) g.ell(16, bTop + 3, 3, 3, FA, 4);
-    // 手（在身子前面）：举起来的时候在头的两边
+    else if (d.ear === 'lop') { g.ell(hx - 10, hy + 2, 3, 7.5, F, 3); g.ell(hx + 10, hy + 2, 3, 7.5, F, 3); g.ell(hx - 10, hy + 3, 1.4, 5.4, IN, 3, true); g.ell(hx + 10, hy + 3, 1.4, 5.4, IN, 3, true); }
+    else if (d.ear === 'long') { g.ell(hx - 4.5, hy - 11, 2.8, 7.5, F, 3); g.ell(hx + 4.5, hy - 11, 2.8, 7.5, F, 3); g.ell(hx - 4.5, hy - 11, 1.3, 5.4, IN, 3, true); g.ell(hx + 4.5, hy - 11, 1.3, 5.4, IN, 3, true); }
+    else if (d.ear === 'side') { g.ell(hx - 11, hy + 1, 3.4, 2.6, F, 3); g.ell(hx + 11, hy + 1, 3.4, 2.6, F, 3); g.ell(hx - 11, hy + 1, 1.8, 1.4, IN, 3, true); g.ell(hx + 11, hy + 1, 1.8, 1.4, IN, 3, true); }
+    else if (d.ear === 'big') { g.ell(hx - 11, hy + 1, 5, 6.5, F, 3); g.ell(hx + 11, hy + 1, 5, 6.5, F, 3); g.ell(hx - 11, hy + 1.5, 3, 4.4, IN, 3, true); g.ell(hx + 11, hy + 1.5, 3, 4.4, IN, 3, true); }
+    // 小身子（衣服）
+    var bTop = 23 + by, bBot = 32 + P.squash;
+    if (d.penguin) { g.ell(16, 27.5 + by * .8, 7, 6, F, 4); g.ell(16, 28.5 + by * .8, 4.6, 4.4, tones('#ffffff'), 4); }
+    else g.dress(bTop, bBot, 9, 13, 16, d.out, 4);
+    if (d.chest) g.ell(16, bTop + 2.5, 2.4, 2.2, FA, 4);
+    // 小短手
     function arm(side, off) {
-      var ax = 16 + side * 7.5 + off[0] * (side > 0 ? 1 : -1) * (side > 0 ? 1 : 1), ay = bTop + 4 + off[1];
-      if (P.armsUp) { ax = 16 + side * 9; ay = hy - P.armsUp + 6; }
-      g.ell(ax, ay, 2.4, 2.8, d.penguin ? F : F, 5);
+      var ax = 16 + side * 6.5 + off[0] * side, ay = bTop + 3 + off[1];
+      if (P.armsUp) { ax = 16 + side * 9.5; ay = hy - P.armsUp + 9; }
+      g.ell(ax, ay, 2.1, 2.3, F, 5);
     }
-    arm(-1, P.aL); arm(1, P.aR);
-    // 头
-    g.ell(hx, hy, 10, 8.8, F, 6);
-    if (d.wool) { for (var i2 = 0; i2 < 9; i2++) g.ell(hx - 8 + i2 * 2, hy - 7 + (i2 % 2), 2.2, 2, F, 6); }
-    if (d.tuft) { g.set(hx, hy - 9, F.d, 6); g.set(hx + 1, hy - 10, F.d, 6); g.set(hx - 1, hy - 10, F.m, 6); }
+    if (!P.armsUp) { arm(-1, P.aL); arm(1, P.aR); }
+    // 大圆头
+    g.ell(hx, hy, HR, HY, F, 6);
+    if (d.wool) { for (var w2 = 0; w2 < 7; w2++) g.ell(hx - 9 + w2 * 3, hy - 7.5 + (w2 % 2), 3, 2.6, { m: F.l, l: [255, 255, 255], d: F.m }, 6, true); }
+    if (d.tuft) { g.set(hx, hy - 10, F.d, 6); g.set(hx + 1, hy - 11, F.d, 6); g.set(hx - 1, hy - 11, F.m, 6); g.set(hx, hy - 12, F.m, 6); }
     // 脸
-    if (d.mask) g.ell(hx, hy + 2, 6.5, 5.5, FA, 6, true);
-    else if (d.face !== d.fur && !d.penguin) g.ell(hx, hy + 2.5, 6.8, 5, FA, 6, true);
-    if (d.penguin) g.ell(hx, hy + 2, 7, 6, tones('#ffffff'), 6, true);
-    if (d.maskDark) { var MD = tones(d.maskDark); g.ell(hx, hy + 2.5, 4, 3, MD, 6, true); }
-    if (d.patches) { var PA = tones(d.patches); g.ell(hx - 4.2, hy + 1, 2.6, 3, PA, 6, true); g.ell(hx + 4.2, hy + 1, 2.6, 3, PA, 6, true); }
-    if (d.rpMarks) { g.ell(hx - 5, hy + .5, 2.2, 1.6, FA, 6, true); g.ell(hx + 5, hy + .5, 2.2, 1.6, FA, 6, true); g.ell(hx, hy + 4, 3, 2, FA, 6, true); }
-    // 眼睛
-    var eyeY = hy + 1, eyeCol = d.patches || d.maskDark ? WHITE : EYE;
-    if (P.flash) { g.set(hx - 4, eyeY, EYE); g.set(hx - 3, eyeY + 1, EYE); g.set(hx - 3, eyeY - 1, EYE); g.set(hx + 4, eyeY, EYE); g.set(hx + 3, eyeY + 1, EYE); g.set(hx + 3, eyeY - 1, EYE); }
-    else { g.rect(hx - 4, eyeY, hx - 3, eyeY + 1, d.patches ? EYE : eyeCol, 7); g.rect(hx + 3, eyeY, hx + 4, eyeY + 1, d.patches ? EYE : eyeCol, 7); if (d.patches) { g.set(hx - 4, eyeY, WHITE, 7); g.set(hx + 3, eyeY, WHITE, 7); } else { g.set(hx - 4, eyeY, mix(EYE, WHITE, .7), 7); g.set(hx + 3, eyeY, mix(EYE, WHITE, .7), 7); } }
-    // 腮红
-    if (!d.penguin) { g.set(hx - 6, hy + 4, BLUSH); g.set(hx - 5, hy + 4, BLUSH); g.set(hx + 5, hy + 4, BLUSH); g.set(hx + 6, hy + 4, BLUSH); }
-    // 鼻子 / 嘴 / 喙 / 鼻子长
-    if (d.snout) { var SN = tones(d.snout); g.ell(hx, hy + 4, 2.6, 1.8, SN, 7); g.set(hx - 1, hy + 4, SN.o); g.set(hx + 1, hy + 4, SN.o); }
-    else if (d.beak) { var BK = tones(d.beak); g.rect(hx - 2, hy + 3, hx + 1, hy + 4, BK.m, 7); g.rect(hx - 1, hy + 5, hx, hy + 5, BK.d, 7); }
-    else if (d.trunk) { var TR = F; g.rect(hx - 1, hy + 3, hx, hy + 8, TR.m, 7); g.set(hx + 1, hy + 8, TR.m, 7); g.set(hx - 1, hy + 3, TR.l, 7); }
-    else { var NC = d.nose ? hex(d.nose) : mix(F.m, EYE, .7); g.set(hx - 1 + .5, hy + 3, NC, 7); g.set(hx + .5, hy + 3, NC, 7); g.set(hx - .5, hy + 4, mix(NC, EYE, .4), 7); }
+    if (d.mask) g.ell(hx, hy + 2.5, 7.5, 6, FA, 6, true);
+    else if (d.face !== d.fur && !d.penguin) g.ell(hx, hy + 3, 8, 5.6, FA, 6, true);
+    if (d.penguin) g.ell(hx, hy + 2.5, 8.4, 6.8, tones('#ffffff'), 6, true);
+    if (d.patches) { var PA = tones(d.patches); g.ell(hx - 4.8, hy + 2, 2.8, 3.2, PA, 6, true); g.ell(hx + 4.8, hy + 2, 2.8, 3.2, PA, 6, true); }
+    if (d.rpMarks) { g.ell(hx - 6, hy + 1, 2.4, 1.8, FA, 6, true); g.ell(hx + 6, hy + 1, 2.4, 1.8, FA, 6, true); g.ell(hx, hy + 5, 3.4, 2.2, FA, 6, true); }
+    // 大眼睛（2×3，两个高光）
+    var ey = hy + 1, lx = hx - 5, rx = hx + 4;
+    if (P.flash) { [lx, rx].forEach(function (x0) { g.set(x0, ey + 1, EYE); g.set(x0 + 1, ey, EYE); g.set(x0 + 1, ey + 2, EYE); }); }
+    else if (pose === 'cheer' || pose === 'cast') { [lx, rx].forEach(function (x0) { g.set(x0, ey + 1, EYE); g.set(x0 + 1, ey, EYE); g.set(x0 + 2, ey + 1, EYE); }); }   // 开心：^ ^
+    else [lx, rx].forEach(function (x0) {
+      g.rect(x0, ey, x0 + 1, ey + 2, EYE, 7); g.set(x0, ey, WHITE, 7); g.set(x0 + 1, ey + 2, mix(EYE, WHITE, .45), 7);
+    });
+    // 腮红（大一点）
+    if (!d.penguin || true) { var BL = mix(BLUSH, hex(d.face), .15); g.rect(hx - 8, hy + 4, hx - 6, hy + 4, BL); g.rect(hx + 6, hy + 4, hx + 8, hy + 4, BL); g.set(hx - 7, hy + 5, mix(BL, hex(d.face), .4)); g.set(hx + 7, hy + 5, mix(BL, hex(d.face), .4)); }
+    // 鼻子 / 嘴（ω）/ 喙 / 鼻子长
+    var MO = mix(EYE, hex(d.face), .25);
+    if (d.snout) { var SN = tones(d.snout); g.ell(hx - .5, hy + 5, 2.6, 1.7, SN, 7); g.set(hx - 2, hy + 5, SN.o); g.set(hx + 1, hy + 5, SN.o); }
+    else if (d.beak) { var BK = tones(d.beak); g.rect(hx - 2, hy + 4, hx + 1, hy + 5, BK.m, 7); g.rect(hx - 1, hy + 4, hx, hy + 4, BK.l, 7); g.rect(hx - 1, hy + 6, hx, hy + 6, BK.d, 7); }
+    else if (d.trunk) { g.rect(hx - 1, hy + 4, hx, hy + 9, F.m, 7); g.set(hx + 1, hy + 9, F.m, 7); g.set(hx - 1, hy + 4, F.l, 7); }
+    else {
+      var NC = d.nose ? hex(d.nose) : mix(F.m, EYE, .6);
+      g.set(hx - 1, hy + 4, NC, 7); g.set(hx, hy + 4, NC, 7);
+      g.set(hx - 2, hy + 5, MO, 7); g.set(hx - 1, hy + 6, MO, 7); g.set(hx, hy + 6, MO, 7); g.set(hx + 1, hy + 5, MO, 7);   // ω
+    }
+    if (P.armsUp) { arm(-1, P.aL); arm(1, P.aR); }   // 举手：手在头前面
     g.outline();
     if (P.flash) for (var q = 0; q < g.c.length; q++) if (g.c[q]) g.c[q] = mix(g.c[q], WHITE, .55);
-    // 隐藏款：身边一颗星星
     var cv = g.canvas();
-    if (d.sparkle) { var x2 = cv.getContext('2d'); x2.fillStyle = '#fff6a8'; var sx = 27, sy = 4 + (f % 2); x2.fillRect(sx, sy - 1, 1, 3); x2.fillRect(sx - 1, sy, 3, 1); }
+    if (d.sparkle) { var x2 = cv.getContext('2d'); x2.fillStyle = '#fff6a8'; var sx = 28, sy = 3 + (f % 2); x2.fillRect(sx, sy - 1, 1, 3); x2.fillRect(sx - 1, sy, 3, 1); }
     return cv;
   }
-  // ---------- 噩梦团子 ----------
+  // ---------- 噩梦团子：软软的果冻，调皮的小坏蛋 ----------
   function foe(kind, f) {
     var big = kind === 'big' || kind === 'chief', king = kind === 'king';
     var w = king ? 44 : big ? 36 : kind === 'spike' ? 30 : 28, h = king ? 40 : big ? 32 : kind === 'spike' ? 28 : 26, g = new Grid(w, h);
-    var C = tones(kind === 'spike' ? '#8a52d6' : kind === 'chief' ? '#6b3aa0' : king ? '#3d2a7a' : kind === 'big' ? '#4f4aa8' : '#6a5cd8');
-    var sq = f % 2 ? 1 : 0, cx = w / 2;
+    var C = tones(kind === 'spike' ? '#e08fd8' : kind === 'chief' ? '#a07ee6' : king ? '#8a78e6' : kind === 'big' ? '#8ea6f2' : '#b8a0f5');
+    var sq = f % 2 ? 1 : 0, cx = w / 2, cy;
     if (kind === 'spike') {
-      for (var a = 0; a < 9; a++) { var ang = a / 9 * 6.283 + (f % 2) * .18; for (var r = 7; r < 13; r++) for (var wv = -1; wv <= 1; wv++) if (r < 11 || wv === 0) g.set(cx + Math.cos(ang) * r - Math.sin(ang) * wv * (12 - r) * .18, h / 2 + 1 + Math.sin(ang) * r * .92 + Math.cos(ang) * wv * (12 - r) * .18, r > 10 ? C.l : r > 8 ? C.m : C.d, 2); }
-      g.ell(cx, h / 2 + 1, 9, 8.5, C, 3);
+      // 圆圆的小刺（像金平糖）
+      cy = h / 2 + 1;
+      for (var a = 0; a < 8; a++) { var ang = a / 8 * 6.283 + (f % 2) * .2; g.ell(cx + Math.cos(ang) * 10, cy + Math.sin(ang) * 9.5, 2.6, 2.6, C, 2); }
+      g.ell(cx, cy, 10 - sq * .5, 9.5 + sq * .5, C, 3);
     } else {
-      var rx = w / 2 - 2 + sq, ry = h / 2 - 3 - sq; g.ell(cx, h - ry - 2, rx, ry, C, 3);
-      // 底下一圈拖着的“泥”
-      for (var x = 2; x < w - 2; x++) if ((x + f) % 5 < 2) g.set(x, h - 2, C.d, 3);
-      g.ell(cx - rx * .45, h - ry * 1.55 - 2, rx * .22, ry * .18, { m: C.l, l: [255, 255, 255], d: C.l }, 3, true);
+      var rx = w / 2 - 2 + sq, ry = h / 2 - 3 - sq; cy = h - ry - 2;
+      // 果冻：上面圆、下面平平地摊开
+      for (var y = Math.floor(cy - ry); y <= h - 3; y++) for (var x = 1; x < w - 1; x++) {
+        var dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry; if (y > cy) dy = (y + .5 - cy) / (ry + 3);
+        if (dx * dx + dy * dy > 1 && !(y >= h - 5 && Math.abs(dx) < 1.02)) continue;
+        var lt = -(dx * .55 + dy * .85); g.set(x, y, lt > .6 ? C.l : lt < -.55 ? C.d : C.m, 3);
+      }
+      // 头顶一滴尖尖
+      g.set(cx - 1, cy - ry - 1, C.m, 3); g.set(cx - 1, cy - ry - 2, C.l, 3);
     }
-    var ey = Math.round(h * .55), ex = Math.round(w * .22);
-    var eyeC = king ? hex('#ff4f7a') : kind === 'chief' ? hex('#ffb347') : hex('#ffe08a');
-    g.rect(cx - ex - 1, ey, cx - ex, ey + 1, eyeC, 4); g.rect(cx + ex - 1, ey, cx + ex, ey + 1, eyeC, 4);
-    g.set(cx - ex - 1, ey, WHITE, 4); g.set(cx + ex - 1, ey, WHITE, 4);
-    g.rect(cx - 2, ey + 4, cx + 1, ey + 4, C.o, 4); g.set(cx - 3, ey + 3, C.o, 4); g.set(cx + 2, ey + 3, C.o, 4);
-    if (kind === 'chief') { var HC = tones('#ffb347'); for (var s = -1; s <= 1; s += 2) for (var k = 0; k < 7; k++) { var wd = Math.max(0, 2 - Math.floor(k / 3)); for (var q2 = -wd; q2 <= wd; q2++) g.set(cx + s * (9 + k * .8) + q2, 9 - k + sq, k > 4 ? HC.l : q2 === wd ? HC.d : HC.m, 5); } }
-    if (king) { var G = tones('#ffd45e'); for (var x3 = cx - 9; x3 <= cx + 8; x3++) for (var y3 = 6; y3 <= 9; y3++) g.set(x3, y3 + sq, y3 === 6 ? G.l : G.m, 5); [-9, -3, 3, 8].forEach(function (o) { g.set(cx + o, 4 + sq, G.m, 5); g.set(cx + o, 5 + sq, G.m, 5); }); g.set(cx, 3 + sq, hex('#ff4f7a'), 5); g.set(cx, 4 + sq, hex('#ff4f7a'), 5); }
+    // 高光：一大一小两颗
+    var hx = Math.round(cx - w * .26), hy = Math.round(cy - h * .2);
+    g.rect(hx, hy, hx + 2, hy + 1, WHITE, 3); g.set(hx, hy + 2, WHITE, 3); g.set(hx + 4, hy - 1, WHITE, 3);
+    // 大眼睛（深色 + 白点），腮红，小嘴
+    var ey = Math.round(cy + (king ? 1 : 0)), ex = Math.round(w * (king ? .17 : .2)), EYE = hex('#3a1f5a');
+    [-1, 1].forEach(function (s) {
+      var x0 = Math.round(cx + s * ex) - 1;
+      g.rect(x0, ey - 1, x0 + 1, ey + 1, EYE, 4); g.set(x0, ey - 1, WHITE, 4);
+      if (kind === 'chief' || king) { g.set(x0 + (s < 0 ? -1 : 2), ey - 3, EYE, 4); g.set(x0 + (s < 0 ? 0 : 1), ey - 3, EYE, 4); g.set(x0 + (s < 0 ? 1 : 0), ey - 2, EYE, 4); }   // 皱眉
+      g.rect(x0 + s * 2 - (s < 0 ? 1 : 0), ey + 2, x0 + s * 2 + (s > 0 ? 1 : 0), ey + 2, hex('#ff9ec4'), 4);
+    });
+    var my = ey + 2;
+    if (kind === 'blob' || kind === 'big') { g.set(cx - 2, my, EYE, 4); g.set(cx - 1, my + 1, EYE, 4); g.set(cx, my, EYE, 4); g.set(cx + 1, my + 1, EYE, 4); g.set(cx + 2, my, EYE, 4); }   // w
+    else { g.rect(cx - 2, my, cx + 1, my, EYE, 4); g.rect(cx - 1, my + 1, cx, my + 1, hex('#ff6f9a'), 4); g.set(cx + 1, my + 1, WHITE, 4); }   // 坏笑 + 小虎牙
+    if (kind === 'chief') { var HC = tones('#ffb36b'); [-1, 1].forEach(function (s) { for (var k = 0; k < 6; k++) { var wd = k < 2 ? 1 : 0; for (var q2 = -wd; q2 <= wd; q2++) g.set(cx - .5 + s * (7 + k * .7) + q2, 8 - k + sq, k > 3 ? HC.l : HC.m, 5); } }); }
+    if (king) { var G = tones('#ffd45e'); for (var x3 = cx - 8; x3 <= cx + 7; x3++) for (var y3 = 7; y3 <= 9; y3++) g.set(x3, y3 + sq, y3 === 7 ? G.l : G.m, 5); [-8, -3, 2, 7].forEach(function (o) { g.set(cx + o, 5 + sq, G.m, 5); g.set(cx + o, 6 + sq, G.m, 5); g.set(cx + o + (o < 0 ? 1 : 0), 4 + sq, G.l, 5); }); g.set(cx - .5, 8 + sq, hex('#ff6f9a'), 5); }
     g.outline();
     return g.canvas();
   }
-  // ---------- 背景：像素夜晚的梦境森林 ----------
+  // ---------- 背景：粉紫色的梦境草地 ----------
   function scene(w, h) {
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var x = cv.getContext('2d');
-    var sky = ['#140f36', '#1c1544', '#271c55', '#352464', '#462c72', '#5a347c', '#713c84', '#8a4588'];
+    var sky = ['#b9a8f0', '#c4acef', '#cfb1ee', '#dab6ec', '#e4bce9', '#edc3e6', '#f5cbe2', '#fbd6e0'];
     var bandH = Math.ceil(h * .62 / sky.length);
     for (var i = 0; i < sky.length; i++) {
       x.fillStyle = sky[i]; x.fillRect(0, i * bandH, w, bandH);
-      if (i < sky.length - 1) { x.fillStyle = sky[i + 1]; for (var yy = 0; yy < 2; yy++) for (var xx = (yy % 2); xx < w; xx += 2) x.fillRect(xx, (i + 1) * bandH - 2 + yy, 1, 1); }   // 抖动过渡
+      if (i < sky.length - 1) { x.fillStyle = sky[i + 1]; for (var yy = 0; yy < 2; yy++) for (var xx = (yy % 2); xx < w; xx += 2) x.fillRect(xx, (i + 1) * bandH - 2 + yy, 1, 1); }
     }
-    // 星星
     var R = 7; function rnd() { R = (R * 9301 + 49297) % 233280; return R / 233280; }
-    for (i = 0; i < 60; i++) { x.fillStyle = rnd() < .3 ? '#fff6c8' : '#b9a8ff'; x.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h * .5), 1, 1); }
-    // 月亮 + 光晕（一圈圈像素环）
-    var mx = Math.round(w * .78), my = Math.round(h * .16);
-    [[14, '#4a3780'], [11, '#5e4790'], [8, '#7a5ea0']].forEach(function (r) { x.fillStyle = r[1]; circle(x, mx, my, r[0]); });
-    x.fillStyle = '#fff1c4'; circle(x, mx, my, 6); x.fillStyle = '#ffe08a'; x.fillRect(mx + 1, my + 2, 2, 1); x.fillRect(mx - 3, my - 1, 1, 1);
-    // 远山
-    hills(x, w, Math.round(h * .5), '#2c2358', 9, 3); hills(x, w, Math.round(h * .56), '#352b69', 7, 11);
-    // 棒棒糖树
-    for (i = 0; i < 7; i++) { var tx = 12 + i * (w / 7) + (i % 2) * 8, th = 18 + (i * 7) % 12, base = Math.round(h * .6); x.fillStyle = '#231b4a'; x.fillRect(tx - 1, base - th + 6, 2, th - 6); x.fillStyle = ['#3d2f7c', '#4a3a8e', '#33296e'][i % 3]; circle(x, tx, base - th + 2, 6 + (i % 2)); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(tx - 3, base - th - 1, 2, 2); }
-    // 地面：三条颜色带 + 草
+    // 小星星（十字形）
+    for (i = 0; i < 16; i++) { var sx = Math.floor(rnd() * w), sy = Math.floor(rnd() * h * .35); x.fillStyle = '#fffbe8'; x.fillRect(sx, sy, 1, 1); if (i % 3 === 0) { x.fillStyle = 'rgba(255,251,232,.7)'; x.fillRect(sx - 1, sy, 3, 1); x.fillRect(sx, sy - 1, 1, 3); } }
+    // 月亮（弯弯的）
+    var mx = Math.round(w * .8), my = Math.round(h * .15);
+    x.fillStyle = 'rgba(255,255,255,.25)'; circle(x, mx, my, 11); x.fillStyle = '#fff6cf'; circle(x, mx, my, 7); x.fillStyle = sky[1]; circle(x, mx + 4, my - 3, 6);
+    // 云朵
+    [[w * .12, h * .14, 1], [w * .45, h * .09, .8], [w * .62, h * .26, .7]].forEach(function (c) { cloud(x, Math.round(c[0]), Math.round(c[1]), c[2]); });
+    // 远山（两层）
+    hills(x, w, Math.round(h * .5), '#c7a6e6', 9, 3); hills(x, w, Math.round(h * .56), '#b294dc', 7, 11);
+    // 棉花糖树
+    for (i = 0; i < 7; i++) { var tx = 12 + i * (w / 7) + (i % 2) * 8, th = 18 + (i * 7) % 12, base = Math.round(h * .6); x.fillStyle = '#c58a9c'; x.fillRect(tx - 1, base - th + 6, 2, th - 6); var tc = [['#ffb8d2', '#ffd6e6'], ['#bfe8d8', '#e0f7ee'], ['#ffd9a8', '#fff0d6']][i % 3]; x.fillStyle = tc[0]; circle(x, tx, base - th + 2, 6 + (i % 2)); x.fillStyle = tc[1]; circle(x, tx - 2, base - th, 3); }
+    // 地面：薄荷绿草地
     var gy = Math.round(h * .62);
-    [['#5d4bb0', 0], ['#4f3f9e', 6], ['#41338a', 18], ['#33276e', 32]].forEach(function (b) { x.fillStyle = b[0]; x.fillRect(0, gy + b[1], w, h - gy - b[1]); });
-    for (i = 0; i < w; i += 3) { x.fillStyle = '#7a63c9'; if ((i * 7) % 5 < 2) { x.fillRect(i, gy - 1, 1, 1); x.fillRect(i + 1, gy - 2, 1, 2); } }
-    for (i = 0; i < 18; i++) { x.fillStyle = '#6f5ac0'; x.fillRect(Math.floor(rnd() * w), gy + 8 + Math.floor(rnd() * (h - gy - 10)), 2, 1); }
-    // 发光蘑菇
-    [[18, h - 8], [70, h - 5], [w - 40, h - 7], [w - 14, h - 10]].forEach(function (m) { x.fillStyle = '#f3e6ff'; x.fillRect(m[0], m[1] - 3, 2, 4); x.fillStyle = '#ff8fb3'; x.fillRect(m[0] - 2, m[1] - 5, 6, 2); x.fillRect(m[0] - 1, m[1] - 6, 4, 1); x.fillStyle = '#fff'; x.fillRect(m[0], m[1] - 5, 1, 1); });
+    [['#a8e6b8', 0], ['#98dcae', 6], ['#8ad0a4', 18], ['#7cc49a', 32]].forEach(function (b) { x.fillStyle = b[0]; x.fillRect(0, gy + b[1], w, h - gy - b[1]); });
+    for (i = 0; i < w; i += 3) { x.fillStyle = '#c4f2cf'; if ((i * 7) % 5 < 2) { x.fillRect(i, gy - 1, 1, 1); x.fillRect(i + 1, gy - 2, 1, 2); } }
+    for (i = 0; i < 18; i++) { x.fillStyle = '#b8ecc6'; x.fillRect(Math.floor(rnd() * w), gy + 8 + Math.floor(rnd() * (h - gy - 10)), 2, 1); }
+    // 小花
+    for (i = 0; i < 14; i++) { var fx = Math.floor(rnd() * w), fy = gy + 4 + Math.floor(rnd() * (h - gy - 6)); x.fillStyle = ['#fff', '#ffd6e6', '#fff2a8'][i % 3]; x.fillRect(fx - 1, fy, 3, 1); x.fillRect(fx, fy - 1, 1, 3); x.fillStyle = '#ffb347'; x.fillRect(fx, fy, 1, 1); }
+    // 蘑菇
+    [[18, h - 8], [70, h - 5], [w - 40, h - 7], [w - 14, h - 10]].forEach(function (m) { x.fillStyle = '#fff6ec'; x.fillRect(m[0], m[1] - 3, 2, 4); x.fillStyle = '#ff8fb3'; x.fillRect(m[0] - 2, m[1] - 5, 6, 2); x.fillRect(m[0] - 1, m[1] - 6, 4, 1); x.fillStyle = '#fff'; x.fillRect(m[0], m[1] - 5, 1, 1); x.fillRect(m[0] + 2, m[1] - 4, 1, 1); });
     return cv;
     function circle(c, cx, cy, r) { for (var yy2 = -r; yy2 <= r; yy2++) { var hw = Math.floor(Math.sqrt(r * r - yy2 * yy2)); c.fillRect(cx - hw, cy + yy2, hw * 2 + 1, 1); } }
+    function cloud(c, cx, cy, s) { c.fillStyle = '#fff4fa'; [[0, 0, 6], [-6, 2, 4], [6, 2, 5], [-2, 3, 4]].forEach(function (p) { circle(c, cx + Math.round(p[0] * s * 1.4), cy + p[1], Math.max(2, Math.round(p[2] * s))); }); c.fillStyle = '#f0d8f0'; c.fillRect(cx - Math.round(9 * s), cy + 5, Math.round(19 * s), 1); }
     function hills(c, w2, base, col, amp, seed) { c.fillStyle = col; for (var xx2 = 0; xx2 < w2; xx2++) { var y2 = base - Math.round(Math.sin((xx2 + seed * 13) / 23) * amp + Math.sin((xx2 + seed) / 9) * 2); c.fillRect(xx2, y2, 1, h - y2); } }
   }
   // ---------- 像素字（中文也行）：小号字画到画布上，去掉半透明，再整数倍放大 ----------

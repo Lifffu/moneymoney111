@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#2a1d52"><canvas id="c"></canvas>
+<script src="../../game/pixelart.js"></script><script>
+const P=window.BDD_PIXELART, S=5, ids=P.ids, poses=[['idle',0],['walk',1],['atk',2],['cheer',0],['hurt',0]];
+const c=document.getElementById('c'); c.width=9*34*S; c.height=4*38*S; const x=c.getContext('2d'); x.imageSmoothingEnabled=false;
+ids.slice(0,9).forEach((id,k)=>{ x.drawImage(P.sprite(id,'idle',0), k*34*S, 0, 32*S, 36*S); x.drawImage(P.sprite(id,'cheer',1), k*34*S, 38*S, 32*S, 36*S); });
+ids.slice(9).forEach((id,k)=>{ x.drawImage(P.sprite(id,'idle',0), k*34*S, 76*S, 32*S, 36*S); x.drawImage(P.sprite(id,'atk',2), k*34*S, 114*S, 32*S, 36*S); });
+window.done=1;
+</script>
