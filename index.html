@@ -50,6 +50,7 @@
       <button class="nav-link nav-collection" id="btn-nav-collection" data-nav="collection"><span data-i18n="navCollection"></span><b class="nav-count" id="nav-count" hidden></b></button>
       <button class="nav-link" data-nav="play" data-i18n="navPlay"></button>
       <button class="nav-link nav-games" data-nav="games"><span data-i18n="navGames"></span></button>
+      <button class="nav-link nav-brawl" data-nav="brawl"><span data-i18n="navBrawl"></span></button>
       <button class="nav-link" data-nav="bakery"><span data-i18n="navBakery"></span></button>
       <button class="nav-link" data-nav="profile"><span data-i18n="navProfile"></span></button>
       <button class="nav-link" data-nav="download"><span data-i18n="navDownload"></span></button>
@@ -88,6 +89,35 @@
       </header>
 
       <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee-track"></div></div>
+
+      <!-- 布兜兜大作战：重点宣传（网页上不能玩，下载桌面版 / App 玩） -->
+      <section class="section brawl-promo" id="brawl">
+        <div class="bp-card">
+          <div class="bp-text">
+            <span class="bp-kick"><img src="images/brawl/icon.webp" alt="" class="bp-icon"><span data-i18n="bpKick"></span></span>
+            <h2 class="bp-title" data-i18n="brName"></h2>
+            <p class="bp-lead" data-i18n="bpLead"></p>
+            <ul class="bp-feats">
+              <li><i>🎰</i><span data-i18n="bpF1"></span></li>
+              <li><i>⭐</i><span data-i18n="bpF2"></span></li>
+              <li><i>🧩</i><span data-i18n="bpF3"></span></li>
+              <li><i>💎</i><span data-i18n="bpF4"></span></li>
+              <li><i>👑</i><span data-i18n="bpF5"></span></li>
+            </ul>
+            <div class="bp-ctas">
+              <button class="bp-btn gold" type="button" data-open-brawl hidden><b data-i18n="bpPlay"></b></button>
+              <a class="bp-btn gold" id="bp-win" href="#download"><b data-i18n="bpWin"></b><small data-i18n="bpWinS"></small></a>
+              <button class="bp-btn ghost" type="button" data-nav="download"><b data-i18n="bpApp"></b><small data-i18n="bpAppS"></small></button>
+            </div>
+            <p class="bp-note" data-i18n="bpNote"></p>
+          </div>
+          <div class="bp-shots">
+            <div class="bp-frame"><img id="bp-shot" alt="" loading="lazy"></div>
+            <p class="bp-cap" id="bp-cap"></p>
+            <div class="bp-dots" id="bp-dots"></div>
+          </div>
+        </div>
+      </section>
 
       <section class="section home-app" id="home-app" hidden></section>
 

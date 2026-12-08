@@ -82,19 +82,79 @@
     phase = 'title';
     var saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { saved = null; }
     var best = 0; try { best = +localStorage.getItem(BEST) || 0; } catch (e) { /* ignore */ }
-    var cast = ['bunny', 'panda', 'secret_sheep', 'siamese', 'dog'];
+    var heroes = ['panda', 'teddy', 'bunny'], heroes2 = ['siamese', 'dog'];
+    var cont = saved && !saved.over;
     stage.innerHTML = '<div class="title">' + A.scene() +
-      '<div class="t-cast">' + cast.map(function (id, i) { return '<img src="' + img(id) + '" style="--i:' + i + '" alt="">'; }).join('') + '</div>' +
-      '<div class="t-foes">' + A.foe('blob') + A.foe('spike') + A.foe('big') + A.foe('chief') + A.foe('king') + '</div>' +
-      '<div class="t-panel panel"><div class="logo"><span class="l1">' + esc(t('title')) + '</span><span class="l2">' + esc(t('sub')) + '</span></div>' +
-      (saved && !saved.over ? '<button class="btn-gold" data-a="cont"><b>' + esc(t('cont')) + '</b><small>' + esc(t('wave', { n: saved.wave })) + '</small></button>' : '') +
-      '<button class="' + (saved && !saved.over ? 'btn-plum' : 'btn-gold') + '" data-a="new"><b>' + esc(t('start')) + '</b></button>' +
-      '<div class="row"><button class="btn-plum sm" disabled>' + esc(t('rank')) + '<small>' + esc(t('soon')) + '</small></button><button class="btn-plum sm" disabled>' + esc(t('rooms')) + '<small>' + esc(t('soon')) + '</small></button></div>' +
-      (best ? '<p class="best">🏆 ' + esc(t('best', { n: best })) + '</p>' : '') +
-      (BACK || PLAT === 'desk' ? '<button class="link" data-a="exit">' + esc(t('back')) + '</button>' : '') + '</div></div>';
-    stage.querySelector('[data-a=new]').onclick = function () { start(null); };
+      '<i class="t-vig"></i>' +
+      '<div class="t-army mine">' + heroes.concat(heroes2).map(function (id, i) { return '<img src="' + img(id) + '" style="--i:' + i + '" alt="">'; }).join('') + '</div>' +
+      '<div class="t-army foes">' + ['king', 'chief', 'big', 'spike', 'blob'].map(function (k, i) { return '<span class="tf k-' + k + '" style="--i:' + i + '">' + A.foe(k) + '</span>'; }).join('') + '</div>' +
+      '<div class="t-center">' +
+        '<div class="t-logo"><span class="t-crest">' + A.CREST + '</span><h1>' + esc(t('title')) + '</h1><p>' + esc(t('sub')) + '</p></div>' +
+        '<div class="t-menu">' +
+          (cont ? '<button class="tm-btn gold" data-a="cont"><span class="tm-ic">' + A.ICON.sword + '</span><b>' + esc(t('cont')) + '</b><small>' + esc(t('wave', { n: saved.wave })) + ' · ' + A.ICON.coin + saved.gold + ' · ❤ ' + saved.hp + '</small></button>' : '') +
+          '<button class="tm-btn ' + (cont ? 'plum' : 'gold') + '" data-a="new"><span class="tm-ic">' + A.hex(7, 'rune') + '</span><b>' + esc(cont ? t('newRun') : t('start')) + '</b><small>' + esc(t('newRunS')) + '</small></button>' +
+          '<div class="tm-row"><button class="tm-btn plum sm" data-a="codex"><span class="tm-ic">📖</span><b>' + esc(t('codex')) + '</b></button><button class="tm-btn plum sm" data-a="howto"><span class="tm-ic">💡</span><b>' + esc(t('howto')) + '</b></button></div>' +
+          '<div class="tm-row"><button class="tm-btn plum sm" disabled><span class="tm-ic">🏆</span><b>' + esc(t('rank')) + '</b><small>' + esc(t('soon')) + '</small></button><button class="tm-btn plum sm" disabled><span class="tm-ic">🤝</span><b>' + esc(t('rooms')) + '</b><small>' + esc(t('soon')) + '</small></button></div>' +
+        '</div>' +
+        (best ? '<p class="t-best">🏆 ' + esc(t('best', { n: best })) + '</p>' : '') +
+      '</div>' +
+      (BACK || PLAT === 'desk' ? '<button class="t-exit" data-a="exit" title="' + esc(t('back')) + '">✕</button>' : '') +
+      '<div class="t-over" hidden></div></div>';
+    stage.querySelector('[data-a=new]').onclick = function () { if (cont) { try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } } start(null); };
     var c = stage.querySelector('[data-a=cont]'); if (c) c.onclick = function () { start(saved); };
     var x = stage.querySelector('[data-a=exit]'); if (x) x.onclick = exit;
+    stage.querySelector('[data-a=codex]').onclick = function () { codex('units'); };
+    stage.querySelector('[data-a=howto]').onclick = howto;
+  }
+  // ---------- 图鉴：布兜兜 / 装备 / 海克斯 / 羁绊 / 怪物 ----------
+  function overlay(html) {
+    var o = stage.querySelector('.t-over'); o.innerHTML = '<div class="ov-box panel"><button class="ov-x" data-ov="x">✕</button>' + html + '</div>'; o.hidden = false;
+    o.onclick = function (e) { if (e.target === o || e.target.closest('[data-ov=x]')) o.hidden = true; };
+    return o;
+  }
+  function codex(tab) {
+    var tabs = ['units', 'items', 'hex', 'traits', 'foes'];
+    var head = '<div class="cx-tabs">' + tabs.map(function (k) { return '<button class="cx-tab' + (k === tab ? ' on' : '') + '" data-cx="' + k + '">' + esc(t('cx_' + k)) + '</button>'; }).join('') + '</div>';
+    var body = '';
+    if (tab === 'units') {
+      var ids = G.IDS.slice().sort(function (a, b) { return G.UNITS[a].cost - G.UNITS[b].cost || (nm(a) < nm(b) ? -1 : 1); });
+      body = '<div class="cx-units"><div class="cx-grid">' + ids.map(function (id) { var d = G.UNITS[id]; return '<button class="cx-u ' + COST[d.cost] + '" data-cu="' + id + '"><img src="' + img(id) + '" alt=""><b>' + esc(nm(id)) + '</b><em>' + A.ICON.coin + d.cost + '</em><span class="cx-tr">' + d.tr.map(function (x) { return A.traitSvg(x); }).join('') + '</span></button>'; }).join('') + '</div><div class="cx-detail"></div></div>';
+    } else if (tab === 'items') {
+      var C = G.COMPS;
+      body = '<p class="cx-note">' + esc(t('recipeHead')) + '</p><div class="cx-matrix" style="--n:' + C.length + '"><i></i>' + C.map(function (c) { return '<span class="cm-h" data-ci="' + c + '">' + itemIcon(c) + '</span>'; }).join('') +
+        C.map(function (a) { return '<span class="cm-h" data-ci="' + a + '">' + itemIcon(a) + '</span>' + C.map(function (b) { var m = G.combine(a, b); return '<button class="cm-c" data-ci="' + m + '">' + itemIcon(m) + '</button>'; }).join(''); }).join('') +
+        '</div><div class="cx-idetail">' + esc(t('cxPick')) + '</div><p class="cx-note">' + itemIcon('crown') + ' ' + esc(itemDesc('crown')) + '</p>';
+    } else if (tab === 'hex') {
+      body = '<div class="cx-ladder">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<span class="cl t' + k + '">' + A.hex(k, 'rune') + '<b>' + (k + 2) + '×</b><small>' + esc(t('tier' + k)) + '</small></span>'; }).join('') + '</div><p class="cx-note">' + esc(t('cxHexNote')) + '</p>' +
+        '<div class="cx-hex">' + Object.keys(G.HEX).map(function (id) { return '<div class="cx-h">' + A.augIcon(id, 1) + '<div><b>' + esc(hexName(id)) + '</b><small>' + esc(hexDesc(id, 1)) + '</small></div></div>'; }).join('') + '</div>';
+    } else if (tab === 'traits') {
+      body = '<div class="cx-traits">' + Object.keys(X.TR).filter(function (k) { return G.TRAITS[k]; }).map(function (k) {
+        var who = G.IDS.filter(function (id) { return G.UNITS[id].tr.indexOf(k) > -1; });
+        return '<div class="cx-t"><span class="hex">' + A.traitSvg(k) + '</span><div><b>' + esc(L(X.TR[k])) + ' <i>' + G.TRAITS[k].at.join(' / ') + '</i></b><small>' + esc(L(X.TR[k].d)) + '</small><span class="cx-who">' + who.map(function (id) { return '<img src="' + img(id) + '" title="' + esc(nm(id)) + '" alt="">'; }).join('') + '</span></div></div>';
+      }).join('') + '</div>';
+    } else {
+      var nmF = { blob: t('foeMinion'), spike: t('foeMinionR'), big: t('foeElite'), chief: t('miniBoss'), king: t('bigBoss') };
+      body = '<div class="cx-foes">' + ['blob', 'spike', 'big', 'chief', 'king'].map(function (k) { return '<div class="cx-f"><span class="cf-art">' + A.foe(k) + '</span><b>' + esc(nmF[k]) + '</b><em>' + A.ICON.coin + '+' + G.KILL_GOLD[k] + '</em><small>' + esc(t('foeInfo_' + k)) + '</small></div>'; }).join('') + '</div>';
+    }
+    var o = overlay('<h2 class="ov-h">📖 ' + esc(t('codex')) + '</h2>' + head + '<div class="cx-body">' + body + '</div>');
+    o.querySelectorAll('[data-cx]').forEach(function (b) { b.onclick = function () { codex(b.dataset.cx); }; });
+    o.querySelectorAll('[data-cu]').forEach(function (b) { b.onclick = function () { o.querySelectorAll('.cx-u.on').forEach(function (n) { n.classList.remove('on'); }); b.classList.add('on'); cxUnit(o.querySelector('.cx-detail'), b.dataset.cu); }; });
+    o.querySelectorAll('[data-ci]').forEach(function (b) { b.onclick = function () { var it = b.dataset.ci, x = G.ITEMS[it] || {}; o.querySelector('.cx-idetail').innerHTML = itemIcon(it) + '<b>' + esc(itemName(it)) + '</b><span>' + esc(itemStats(it)) + '</span>' + (x.from ? '<small>' + esc(t('makesFrom', { a: itemName(x.from[0]), b: itemName(x.from[1]) })) + '</small>' : ''); }; });
+    var first = o.querySelector('[data-cu]'); if (first) first.click();
+  }
+  function cxUnit(box, id) {
+    var d = G.UNITS[id], ab = X.AB[d.ab] ? L(X.AB[d.ab]) : '', parts = ab.split(/[:：]/), melee = d.rng <= 1;
+    box.innerHTML = '<div class="cd-head ' + COST[d.cost] + '"><img src="' + img(id) + '" alt=""><div><b>' + esc(nm(id)) + '</b><span class="role ' + (melee ? 'm' : 'r') + '">' + esc(melee ? t('roleMelee') : t('roleRanged', { n: d.rng })) + '</span><em>' + A.ICON.coin + d.cost + '</em></div></div>' +
+      '<h4>' + esc(t('ab')) + ' · ' + esc(parts[0]) + ' <small>' + esc(t('manaN', { n: d.mana })) + '</small></h4><p>' + esc(parts.slice(1).join('：')) + '</p>' +
+      '<h4>' + esc(t('traits')) + '</h4>' + d.tr.map(function (x) { return '<p class="cd-tr">' + A.traitSvg(x) + '<span><b>' + esc(L(X.TR[x])) + '</b> ' + esc(L(X.TR[x].d)) + '</span></p>'; }).join('') +
+      '<div class="cd-stats">' + [['❤', d.hp], ['⚔', d.atk], ['⚡', d.as], ['🎯', d.rng], ['🛡', d.arm]].map(function (s) { return '<span><i>' + s[0] + '</i>' + s[1] + '</span>'; }).join('') + '</div>' +
+      '<p class="hint2">' + esc(melee ? t('posTipMelee') : t('posTipRanged')) + '</p>';
+  }
+  // ---------- 玩法说明 ----------
+  function howto() {
+    var steps = [['🎰', 1], ['🛒', 2], ['🧩', 3], ['⚔️', 4], ['🪙', 5], ['✨', 6]];
+    overlay('<h2 class="ov-h">💡 ' + esc(t('howto')) + '</h2><div class="how">' + steps.map(function (s) { return '<div class="how-c"><span class="how-n">' + s[1] + '</span><span class="how-i">' + s[0] + '</span><b>' + esc(t('how' + s[1] + 't')) + '</b><p>' + esc(t('how' + s[1] + 'd')) + '</p></div>'; }).join('') + '</div>' +
+      '<button class="tm-btn gold how-go" data-ov="x"><b>' + esc(t('howGo')) + '</b></button>');
   }
   function exit() { if (BACK) location.href = BACK; else window.close(); }
 

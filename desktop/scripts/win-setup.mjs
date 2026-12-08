@@ -39,6 +39,7 @@ console.log('icon + version info set on Budoudou.exe');
 // ---- 安装包 ----
 const out = path.join(here, 'dist', 'Budoudou-Setup.exe');   // 固定文件名（不带版本号）：发新版就在 R2 覆盖同名文件
 const icon = path.join(here, 'build', 'icon.ico');
+const brawlIcon = path.join(here, 'build', 'brawl.ico');
 const nsi = `Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
@@ -70,8 +71,12 @@ Section "Budoudou"
   SetOutPath "$INSTDIR"
   File /r "${unpacked}/*.*"
   File "${icon}"
+  File "${brawlIcon}"
   CreateShortcut "$SMPROGRAMS\\Budoudou.lnk" "$INSTDIR\\Budoudou.exe" "" "$INSTDIR\\icon.ico" 0
   CreateShortcut "$DESKTOP\\Budoudou.lnk" "$INSTDIR\\Budoudou.exe" "" "$INSTDIR\\icon.ico" 0
+  ; 布兜兜大作战：单独的入口（同一个程序，带 --game 直接开游戏）
+  CreateShortcut "$SMPROGRAMS\\Budoudou Brawl.lnk" "$INSTDIR\\Budoudou.exe" "--game" "$INSTDIR\\brawl.ico" 0
+  CreateShortcut "$DESKTOP\\Budoudou Brawl.lnk" "$INSTDIR\\Budoudou.exe" "--game" "$INSTDIR\\brawl.ico" 0
   WriteUninstaller "$INSTDIR\\Uninstall Budoudou.exe"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Budoudou" "DisplayName" "Budoudou"
   WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Budoudou" "DisplayIcon" "$INSTDIR\\icon.ico"
@@ -88,6 +93,8 @@ Section "Uninstall"
   Sleep 1200
   Delete "$SMPROGRAMS\\Budoudou.lnk"
   Delete "$DESKTOP\\Budoudou.lnk"
+  Delete "$SMPROGRAMS\\Budoudou Brawl.lnk"
+  Delete "$DESKTOP\\Budoudou Brawl.lnk"
   DeleteRegValue HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "Budoudou"
   DeleteRegValue HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "electron.app.Budoudou"
   DeleteRegKey HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Budoudou"

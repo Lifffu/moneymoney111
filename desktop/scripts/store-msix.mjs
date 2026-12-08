@@ -44,7 +44,8 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap desktop rescap">
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  IgnorableNamespaces="uap desktop rescap uap10">
   <Identity Name="${esc(ID.name || 'Budoudou.Test')}" Publisher="${esc(ID.publisher || 'CN=Budoudou Test')}" Version="${VERSION}" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Budoudou</DisplayName>
@@ -52,7 +53,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
     <Logo>storeassets\\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Resources>
     <Resource Language="zh-CN" />
@@ -70,6 +71,12 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
           <desktop:StartupTask TaskId="BudoudouAtLogin" Enabled="true" DisplayName="Budoudou" />
         </desktop:Extension>
       </Extensions>
+    </Application>
+    <Application Id="Brawl" Executable="Budoudou.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--game">
+      <uap:VisualElements DisplayName="Budoudou Brawl" Description="Budoudou Brawl: an endless auto battler with your plushies" BackgroundColor="transparent"
+        Square150x150Logo="storeassets\\BrawlSquare150x150Logo.png" Square44x44Logo="storeassets\\BrawlSquare44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="storeassets\\BrawlWide310x150Logo.png" Square71x71Logo="storeassets\\BrawlSquare71x71Logo.png" ShortName="Brawl" />
+      </uap:VisualElements>
     </Application>
   </Applications>
   <Capabilities>

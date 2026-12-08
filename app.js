@@ -100,6 +100,7 @@
     if (state.page === 'download' && window.Download) window.Download.render();
     // 用 JS 画出来的块也要跟着换语言（比如首页「把布兜兜装进手机」）
     if (typeof renderHomeApp === 'function') renderHomeApp();
+    if (typeof renderBrawlPromo === 'function') renderBrawlPromo();
     if (typeof renderAppCard === 'function') renderAppCard();
   }
 
@@ -653,6 +654,30 @@
   }
   // 确认邮件里的链接：回到网站，并带上待激活的卡号（在别的手机/浏览器打开也能激活）
   // 网站自己的地址；在 App 里用正式网址（App 内部地址 capacitor://localhost 别人打不开）
+  // ---------- 布兜兜大作战宣传区：轮播截图（跟着语言换）、Windows 按钮（商店上线后跳商店） ----------
+  var bpIdx = 0, bpTimer = null;
+  function renderBrawlPromo() {
+    var img = $('#bp-shot'); if (!img) return;
+    var lg = state.lang === 'en' || state.lang === 'fr' ? state.lang : 'zh', n = 5;
+    var show = function (i) {
+      bpIdx = (i + n) % n;
+      img.classList.remove('in'); void img.offsetWidth;
+      img.src = 'images/brawl/' + lg + '_' + (bpIdx + 1) + '.webp'; img.classList.add('in');
+      $('#bp-cap').textContent = t('bpS' + (bpIdx + 1));
+      $$('#bp-dots button').forEach(function (d, k) { d.classList.toggle('on', k === bpIdx); });
+    };
+    $('#bp-dots').innerHTML = [0, 1, 2, 3, 4].map(function (k) { return '<button type="button" aria-label="' + (k + 1) + '"></button>'; }).join('');
+    $$('#bp-dots button').forEach(function (d, k) { d.onclick = function () { show(k); clearInterval(bpTimer); bpTimer = setInterval(function () { show(bpIdx + 1); }, 4500); }; });
+    show(bpIdx);
+    clearInterval(bpTimer); bpTimer = setInterval(function () { show(bpIdx + 1); }, 4500);
+    // Windows：Microsoft Store 上线后直接去商店（不会被“智能应用控制”拦）；之前先去下载页
+    var w = $('#bp-win'), D = CFG.downloads || {};
+    if (w) {
+      if (D.winStore && D.winStoreLive) { w.href = D.winStore; w.target = '_blank'; w.rel = 'noopener'; w.onclick = null; }
+      else { w.href = '#download'; w.onclick = function (e) { e.preventDefault(); if (window.Download) window.Download.open(); }; }
+    }
+    if (window.BDD_NATIVE) { w && (w.hidden = true); var g = $('.bp-ctas .ghost'); if (g) g.hidden = true; var nt = $('.bp-note'); if (nt) nt.hidden = true; }
+  }
   function siteBase() { return window.BDD_NATIVE ? (CFG.siteUrl || 'https://budoudou.ca/') : location.origin + location.pathname; }
   function confirmRedirect() {
     var pending = getPending();
@@ -2574,6 +2599,7 @@
         else if (to === 'buy') { openBuy('box'); }
         else if (to === 'games') { if (window.Games) window.Games.open('merge'); return; }
         else if (to === 'bakery') { if (window.Bakery) window.Bakery.open(); return; }
+        else if (to === 'brawl') { show('home'); setTimeout(function () { var b = $('#brawl'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); }
         else if (to === 'profile') { openProfile(); return; }
         else if (to === 'download') { if (window.Download) window.Download.open(); return; }
         setActiveNav(to);
@@ -2584,6 +2610,7 @@
     document.addEventListener('click', function (e) { if (e.target.closest('[data-open-bakery]') && window.Bakery) { closeMenu(); window.Bakery.open(); } });
     // 布兜兜大作战：只在手机 App 里有（游戏文件打包在 App 里，网站上没有）
     if (window.BDD_NATIVE) $$('[data-open-brawl]').forEach(function (b) { b.hidden = false; });
+    renderBrawlPromo();
     document.addEventListener('click', function (e) {
       if (!e.target.closest('[data-open-brawl]') || !window.BDD_NATIVE) return;
       location.href = 'game/index.html?p=mobile&img=' + encodeURIComponent('../images/illus/') + '&lang=' + state.lang + '&back=' + encodeURIComponent('../index.html');

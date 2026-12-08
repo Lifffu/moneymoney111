@@ -3,7 +3,8 @@
 //   2. 客户端窗口：磨砂玻璃外壳里打开 budoudou.ca，网站所有功能都能用（登录、图鉴、游戏、商店……）
 // 桌宠只在本机运行，不收集任何信息；客户端窗口就是网站本身（隐私政策同网站）
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, nativeImage, powerMonitor, protocol, net } = require('electron');
-const STORE = !!process.windowsStore;   // 从 Microsoft Store 装的：商店自己会更新、开机自启由系统的“启动应用”管
+const STORE = !!process.windowsStore;
+const WANT_GAME = process.argv.includes('--game');   // 从「Budoudou Brawl」入口打开：直接进游戏   // 从 Microsoft Store 装的：商店自己会更新、开机自启由系统的“启动应用”管
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -447,11 +448,16 @@ function openGame() {
   gameWin = new BrowserWindow({
     // 游戏是横屏 16:9 的舞台，窗口也按横屏开
     width: Math.round(Math.min(1280, wa.width - 60, (wa.height - 60) * 16 / 9)), height: Math.round(Math.min(1280, wa.width - 60, (wa.height - 60) * 16 / 9) * 9 / 16), useContentSize: true,
-    minWidth: 800, minHeight: 450, show: false, title: 'Budoudou',
-    icon: path.join(__dirname, 'assets', 'icon.png'), backgroundColor: '#0d0820', autoHideMenuBar: true,
+    minWidth: 800, minHeight: 450, show: false, title: 'Budoudou Brawl',
+    icon: path.join(__dirname, 'assets', 'brawl.png'), backgroundColor: '#0d0820', autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   gameWin.setMenuBarVisibility(false);
+  // Windows：游戏窗口在任务栏单独一组、用游戏自己的图标（右键还能“固定到任务栏”直接开游戏）
+  if (process.platform === 'win32' && app.isPackaged && !STORE) {
+    const ico = path.join(path.dirname(process.execPath), 'brawl.ico');
+    if (fs.existsSync(ico)) gameWin.setAppDetails({ appId: 'ca.budoudou.brawl', appIconPath: ico, appIconIndex: 0, relaunchCommand: '"' + process.execPath + '" --game', relaunchDisplayName: 'Budoudou Brawl' });
+  }
   gameWin.loadURL('app://pet/game/index.html?p=desk&img=' + encodeURIComponent('../assets/dolls/') + '&lang=' + S.lang + '&mu=' + encodeURIComponent(mu));
   gameWin.once('ready-to-show', () => gameWin.show());
   if (process.platform === 'darwin' && app.dock) app.dock.show();
@@ -593,9 +599,11 @@ app.whenReady().then(() => {
   }, 3000);
   // 鼠标在哪：布兜兜会看着它、跟着它，或者（生气的时候）躲开它
   setInterval(() => { if (win && !hidden) { const c = screen.getCursorScreenPoint(); sendAll('pet:cursor', c); } }, 120);
-  if (!S.clientSeen) setTimeout(() => openClient(), 2500);
+  if (WANT_GAME) setTimeout(openGame, 300);
+  else if (!S.clientSeen) setTimeout(() => openClient(), 2500);
+  if (process.platform === 'darwin' && app.dock) app.dock.setMenu(Menu.buildFromTemplate([{ label: 'Budoudou Brawl', click: () => openGame() }]));
   setTimeout(checkUpdate, 20000); setInterval(checkUpdate, 6 * 3600 * 1000);   // 开机 20 秒后看一次，之后每 6 小时   // 第一次打开：顺便打开客户端，告诉用户可以登录
 });
-app.on('second-instance', () => { if (gone) startVisit(REGULAR[Math.floor(Math.random() * REGULAR.length)]); else if (hidden) toggleHidden(); else send('pet:wave'); openClient(); });
+app.on('second-instance', (e, argv) => { if (argv && argv.includes('--game')) { openGame(); return; } if (gone) startVisit(REGULAR[Math.floor(Math.random() * REGULAR.length)]); else if (hidden) toggleHidden(); else send('pet:wave'); openClient(); });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => cursor.stop());
