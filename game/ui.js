@@ -170,15 +170,14 @@
     stage.innerHTML =
       '<div class="game">' +
       // 顶栏
-      '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div><div class="tb-stat gold">' + A.ICON.coin + '<b></b></div><button class="tb-stat tok" data-tok="1">' + A.ICON.token + '<b></b></button><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div>' +
-        '<div class="tb-stat pop"><i>🧸</i><b></b></div><div class="tb-lv"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="pr"/></svg><b></b><small></small></div><div class="tb-augs"></div></header>' +
+      '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div><div class="tb-traits"></div><button class="tb-stat tok" data-tok="1">' + A.ICON.token + '<b></b></button><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div><div class="tb-augs"></div></header>' +
       // 左：转转机 + 道具 + 羁绊
       '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t('slotTitle')) + '</b><span class="mc-luck"></span></div>' +
         '<div class="mc-roster" data-help="1"></div><button class="mc-odds" data-help="1">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<span class="pay t' + k + '">' + A.hex(k, 'rune') + '<i>' + (k + 2) + '</i></span>'; }).join('') + '</button>' +
         '<div class="reels"></div><div class="mc-flash"></div><button class="lever" data-a="spin"><i class="stick"></i><i class="knob"></i></button></div>' +
         '<button class="spin" data-a="spin"></button><div class="got"></div>' +
         '<div class="lab">' + esc(t('items')) + '</div><div class="items"></div>' +
-        '<div class="lab">' + esc(t('traits')) + '</div><div class="traits"></div></aside>' +
+        '<div class="lab">' + esc(t('relTitle')) + '</div><div class="traits rels"></div></aside>' +
       // 中：战场
       '<main class="bf"><div class="bf-scene">' + A.scene() + '</div><i class="portal dream">' + A.PORTAL.dream + '</i><i class="portal nm">' + A.PORTAL.nightmare + '</i>' +
         '<div class="power"><span class="pw-l"><b></b></span><i class="pw-mid">🌙</i><span class="pw-r"><b></b></span></div>' +
@@ -186,9 +185,12 @@
       // 板凳（候场）
       '<section class="bench panel"><span class="lab">' + esc(t('bench')) + '</span><div class="slots"></div></section>' +
       // 商店
-      '<footer class="shop panel"><div class="sbtn"><button class="sb rr" data-a="reroll"></button><button class="sb xp" data-a="xp"></button></div><div class="cards"></div><div class="sellzone"></div></footer>' +
+      '<footer class="shop panel"><div class="sh-head"><div class="sh-lv"><b class="lvn"></b><span class="xpbar"><i></i></span><small class="xpt"></small></div>' +
+        '<div class="sh-gold gold">' + A.ICON.coin + '<b></b></div><div class="sh-pop pop"><i>🧸</i><b></b></div><div class="sh-odds"></div>' +
+        '<button class="sh-lock" data-a="lock"></button></div>' +
+        '<div class="sh-body"><div class="sbtn"><button class="sb xp" data-a="xp"></button><button class="sb rr" data-a="reroll"></button></div><div class="cards"></div></div><div class="sellzone"></div></footer>' +
       // 右：竖着的按钮
-      '<nav class="right"><button class="go" data-a="fight"></button><button class="rbtn" data-sp></button><button class="rbtn" data-menu>' + A.ICON.menu + '</button></nav>' +
+      '<nav class="right"><button class="go" data-a="fight"></button><button class="rbtn" data-sp></button><button class="rbtn skip" data-skip hidden>⏭</button><button class="rbtn" data-menu>' + A.ICON.menu + '</button><button class="rbtn keys" data-keys>⌨</button></nav>' +
       '<div class="info" hidden></div><div class="banner" hidden></div><div class="intro"></div><div class="toast"></div></div>';
     var g = $('.game', stage);
     ui = { g: g, bf: $('.bf', g), cells: $('.cells', g), units: $('.units', g), fx: $('.fx', g), cap: $('.cap', g), slots: $('.bench .slots', g), items: $('.items', g), cards: $('.cards', g), traits: $('.traits', g),
@@ -205,6 +207,11 @@
     ui.slots.innerHTML = sl;
     g.addEventListener('click', onClick);
     g.addEventListener('pointerdown', onDown); g.addEventListener('contextmenu', onContext);
+    g.addEventListener('dblclick', onDbl);
+    g.addEventListener('mouseover', function (e) {
+      var u = e.target.closest('.u.mine, .u.bn'); hoverUid = u ? +u.dataset.uid : null;
+      var tr = e.target.closest('[data-tr]'); if (tr !== hoverTr) { hoverTr = tr; if (phase === 'plan') hiTrait(tr ? tr.dataset.tr : null); }
+    });
     $('[data-sp]', g).textContent = speed + '×';
   }
   // 战场里：4 条纵深（后排在上、小一点），8 列；左边 4 列是自己
@@ -243,19 +250,21 @@
     var boss = G.bossOf(run.wave), toBoss = 5 - (run.wave % 5);
     $('.tb-wave small', ui.g).textContent = boss ? '👑 ' + t(boss === 'king' ? 'bigBoss' : 'miniBoss') : t('bossIn', { n: toBoss });
     $('.tb-wave b', ui.g).textContent = t('wave', { n: run.wave });
-    $('.gold b', ui.g).textContent = run.gold;
+    $('.sh-gold b', ui.g).textContent = run.gold;
     $('.tok b', ui.g).textContent = run.tokens || 0;
     $('.hp b', ui.g).textContent = run.hp;
     $('.pop b', ui.g).textContent = run.board.length + '/' + G.slots(run);
-    $('.tb-lv b', ui.g).textContent = run.level;
-    $('.tb-lv small', ui.g).textContent = run.level >= 9 ? 'MAX' : run.xp + '/' + G.XP_NEED[run.level];
-    var p = run.level >= 9 ? 1 : run.xp / G.XP_NEED[run.level], C = 2 * Math.PI * 16, pr = $('.tb-lv .pr', ui.g);
-    pr.style.strokeDasharray = C; pr.style.strokeDashoffset = C * (1 - p);
+    $('.lvn', ui.g).textContent = t('lv', { n: run.level });
+    $('.xpt', ui.g).textContent = run.level >= 9 ? 'MAX' : run.xp + '/' + G.XP_NEED[run.level];
+    $('.xpbar i', ui.g).style.width = (run.level >= 9 ? 100 : run.xp / G.XP_NEED[run.level] * 100) + '%';
+    var od = G.ODDS[run.level] || [];
+    $('.sh-odds', ui.g).innerHTML = od.map(function (v, i) { return v ? '<span class="od ' + COST[i + 1] + '" title="' + esc(t('oddsTip', { c: i + 1 })) + '">' + v + '%</span>' : ''; }).join('');
+    var lk = $('.sh-lock', ui.g); lk.innerHTML = run.shopLock ? '🔒' : '🔓'; lk.classList.toggle('on', !!run.shopLock); lk.title = t(run.shopLock ? 'unlockShop' : 'lockShop');
     $('.tb-augs', ui.g).innerHTML = (run.augs || []).map(G.augParse).filter(function (p) { return p && G.HEX[p.id]; }).map(function (p) { return '<button class="augchip t' + p.t + '" data-augi="' + p.id + ':' + p.t + '" title="' + esc(hexName(p.id) + ' · ' + hexDesc(p.id, p.t)) + '">' + A.augIcon(p.id, p.t) + '</button>'; }).join('');
     renderUnits(); renderBench(); renderItems(); renderShop(); renderTraits(); renderSlot(); renderAugPick(); renderPower();
     var n = run.board.length, max = G.slots(run);
     ui.cap.innerHTML = n ? '' : '<span>' + esc(t('hintDrag')) + '</span>';
-    $('.go', ui.g).innerHTML = A.ICON.sword + '<b>' + esc(t('fight')) + '</b>';
+    $('.go', ui.g).innerHTML = A.ICON.sword + '<b>' + esc(t('fight')) + '</b><kbd>␣</kbd>';
     ui.g.classList.toggle('full', n >= max);
   }
   // 战场上方：我方 vs 噩梦 的总血量对比
@@ -270,9 +279,56 @@
     $('.pw-l b', ui.power).textContent = Math.round(mine);
     $('.pw-r b', ui.power).textContent = Math.round(foes);
   }
+  // ================= 手脚动画：用桌宠那套网格变形，按动作画出一帧帧（缓存起来），战斗里每只按自己的动作播放 =================
+  var RIG = (function () {
+    var W = window.BDD_WARP2D, PIX = !!window.BDD_PIXEL, FR = PIX ? 52 : 128, cache = {}, budget = 0;
+    var POSES = {   // [帧数, 一轮多少毫秒, 是否循环, 每帧的 [左手, 右手, 左脚, 右脚] 角度 + [左脚抬, 右脚抬]]
+      idle:  [6, 1800, true, function (p) { var s = Math.sin(p * 6.283); return [[6 * s, -6 * s, 0, 0], [0, 0]]; }],
+      walk:  [8, 520, true, function (p) { var s = Math.sin(p * 6.283); return [[26 * s, 26 * s, 12 * s, 12 * s], [-.045 * Math.max(0, s), -.045 * Math.max(0, -s)]]; }],
+      atk:   [7, 360, false, function (p) { var a = p < .45 ? -75 * (p / .45) : p < .62 ? -75 + 140 * ((p - .45) / .17) : 65 * (1 - (p - .62) / .38); return [[10 * Math.sin(p * 3.14), a, 0, 0], [0, 0]]; }],
+      throw: [7, 360, false, function (p) { var a = p < .5 ? -110 * (p / .5) : -110 + 150 * ((p - .5) / .5); return [[25 * Math.sin(p * 3.14), a, 0, 0], [0, 0]]; }],
+      cast:  [7, 520, false, function (p) { var u = Math.sin(Math.min(1, p * 1.6) * 1.571) * (p > .8 ? (1 - p) / .2 : 1); return [[120 * u, -120 * u, 0, 0], [-.03 * u, -.03 * u]]; }],
+      hurt:  [4, 240, false, function (p) { var u = Math.sin(p * 3.14); return [[35 * u, -35 * u, 8 * u, -8 * u], [0, 0]]; }],
+      cheer: [8, 700, true, function (p) { var u = (Math.sin(p * 6.283) + 1) / 2; return [[70 + 60 * u, -70 - 60 * u, 0, 0], [-.04 * u, -.04 * u]]; }]
+    };
+    function has(id) { return !!(W && W.limbs(id)); }
+    function frame(id, pose, i) {
+      var key = id + '|' + pose + '|' + i; if (cache[key]) return cache[key];
+      if (budget <= 0) return null;   // 这一帧画够了，下一帧再画（不卡）
+      var P = POSES[pose], c = document.createElement('canvas'); c.width = c.height = FR;
+      var v = P[3](i / P[0]); if (!W.draw(id, c.getContext('2d'), FR, v[0], v[1])) return null;
+      if (PIX && window.BDD_PIXEL_OUTLINE) { var cx = c.getContext('2d'); cx.setTransform(1, 0, 0, 1, 0, 0); window.BDD_PIXEL_OUTLINE(cx, FR, FR); }
+      budget--; return (cache[key] = c);
+    }
+    var last = 0;
+    function tick(now) {
+      requestAnimationFrame(tick);
+      if (now - last < 33) return; last = now; budget = 6;
+      var list = document.querySelectorAll('canvas.rig');
+      for (var i = 0; i < list.length; i++) {
+        var cv = list[i], id = cv.dataset.rig, st = cv.__a || { pose: 'idle', t0: cv.__t0 || (cv.__t0 = now - Math.random() * 2000) };
+        var P = POSES[st.pose] || POSES.idle, el = now - st.t0, p = el / (P[1] / speed);
+        if (!P[2] && p >= 1) { cv.__a = null; st = { pose: cv.__walk ? 'walk' : 'idle', t0: now }; P = POSES[st.pose]; p = 0; }
+        var fi = Math.floor((p % 1) * P[0]) % P[0], f = frame(id, st.pose, fi) || cv.__last;
+        if (!f) continue;
+        var im = cv.previousElementSibling; if (!im || im.tagName !== 'IMG') continue;
+        var w = im.offsetWidth, h = im.offsetHeight; if (!w) continue;
+        var M = W.M, cw = w * (1 + 2 * M), px = Math.round(cw * scale * (window.devicePixelRatio || 1));
+        if (cv.width !== px) { cv.width = cv.height = px; }
+        if (cv.__w !== w || cv.__l !== im.offsetLeft) { cv.__w = w; cv.__l = im.offsetLeft; cv.style.width = cv.style.height = cw + 'px'; cv.style.left = (im.offsetLeft - w * M) + 'px'; cv.style.top = (im.offsetTop - h * M) + 'px'; }
+        if (cv.__last !== f || cv.__drawn !== px) { var x = cv.getContext('2d'); x.imageSmoothingEnabled = !PIX; x.clearRect(0, 0, px, px); x.drawImage(f, 0, 0, px, px); cv.__last = f; cv.__drawn = px; }
+        if (!cv.__on) { cv.__on = true; cv.classList.add('on'); im.classList.add('rigged'); }
+      }
+    }
+    if (W) requestAnimationFrame(tick);
+    function play(node, pose) { var cv = node && node.querySelector('canvas.rig'); if (cv) cv.__a = { pose: pose, t0: performance.now() }; }
+    function walking(node, on) { var cv = node && node.querySelector('canvas.rig'); if (!cv) return; cv.__walk = on; if (!cv.__a || cv.__a.pose === 'walk' || cv.__a.pose === 'idle') cv.__a = on ? { pose: 'walk', t0: cv.__a && cv.__a.pose === 'walk' ? cv.__a.t0 : performance.now() } : null; }
+    function loopPose(node, pose) { var cv = node && node.querySelector('canvas.rig'); if (cv) cv.__a = { pose: pose, t0: performance.now(), loop: true }; }
+    return { has: has, play: play, walking: walking, loopPose: loopPose };
+  })();
   function sprite(u, rel) {
     var d = G.UNITS[u.id];
-    return '<div class="spr"><i class="sh"></i><img src="' + img(u.id) + '" alt="" draggable="false">' +
+    return '<div class="spr"><i class="sh"></i><img src="' + img(u.id) + '" alt="" draggable="false">' + (RIG.has(u.id) ? '<canvas class="rig" data-rig="' + u.id + '"></canvas>' : '') +
       '<div class="tag ' + COST[d.cost] + '">' + stars(u.star) + '</div>' +
       (u.items.length ? '<span class="its">' + u.items.map(function (it) { return itemIcon(it); }).join('') + '</span>' : '') +
       (rel && rel.sulk ? '<span class="mk sulk">💢</span>' : rel && rel.friend ? '<span class="mk fr">♥</span>' : '') + '</div>';
@@ -303,8 +359,8 @@
   }
   function renderShop() {
     var xp = $('[data-a=xp]', ui.g), rr = $('[data-a=reroll]', ui.g);
-    xp.innerHTML = A.ICON.up + '<b>' + esc(t('buyxp')) + '</b><small>' + A.ICON.coin + '4</small>';
-    rr.innerHTML = A.ICON.reroll + '<b>' + esc(t('reroll')) + '</b><small>' + (run.freeRr > 0 ? '<em class="free">' + esc(t('freeRr', { n: run.freeRr })) + '</em>' : A.ICON.coin + '2') + '</small>';
+    xp.innerHTML = A.ICON.up + '<b>' + esc(t('buyxp')) + '</b><small>' + A.ICON.coin + '4</small><kbd>F</kbd>';
+    rr.innerHTML = A.ICON.reroll + '<b>' + esc(t('reroll')) + '</b><small>' + (run.freeRr > 0 ? '<em class="free">' + esc(t('freeRr', { n: run.freeRr })) + '</em>' : A.ICON.coin + '2') + '</small><kbd>D</kbd>';
     xp.disabled = run.gold < 4 || run.level >= 9; rr.disabled = run.gold < 2 && !(run.freeRr > 0);
     var have = {}; run.board.concat(run.bench.filter(Boolean)).forEach(function (u) { if (u.star === 1) have[u.id] = (have[u.id] || 0) + 1; });
     ui.cards.innerHTML = run.shop.map(function (id, i) {
@@ -316,23 +372,32 @@
         '<span class="nm"><b>' + esc(nm(id)) + '</b><em>' + A.ICON.coin + d.cost + '</em></span>' + (have[id] >= 2 ? '<span class="up">★★</span>' : '') + '</button>';
     }).join('');
   }
-  function renderTraits() {
+  function renderTraits() {   // 羁绊放在顶栏正中间（一眼能看到）；好朋友 / 闹别扭放左边
     var at = G.activeTraits(run.board), keys = Object.keys(at).sort(function (a, b) { return at[b].lv - at[a].lv || at[b].n - at[a].n; });
     var rl = G.relations(run, run.board);
-    var html = keys.map(function (k) {
+    $('.tb-traits', ui.g).innerHTML = keys.map(function (k) {
       var x = at[k], ths = G.TRAITS[k].at, tier = x.lv === 0 ? 'off' : x.lv === ths.length ? 'gold' : x.lv === 1 && ths.length > 1 ? 'bronze' : 'silver';
-      return '<button class="trc ' + tier + '" data-tr="' + k + '"><span class="hex">' + A.traitSvg(k) + '</span><b>' + esc(L(X.TR[k])) + '</b><span class="pips">' + ths.map(function (n) { return '<i class="' + (x.n >= n ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</span><em>' + x.n + '</em></button>';
-    }).join('');
-    html += rl.friends.map(function (p) { return '<button class="relc fr" data-rel="friend"><img src="' + img(p.a) + '"><i>♥</i><img src="' + img(p.b) + '"></button>'; }).join('');
+      var next = ths.filter(function (n) { return n > x.n; })[0];
+      return '<button class="tch ' + tier + '" data-tr="' + k + '"><span class="hex">' + A.traitSvg(k) + '</span><span class="tn"><b>' + esc(L(X.TR[k])) + '</b><small>' + x.n + (next ? ' / ' + next : ' ✓') + '</small></span></button>';
+    }).join('') || '<span class="tch-none">' + esc(t('none')) + '</span>';
+    var html = rl.friends.map(function (p) { return '<button class="relc fr" data-rel="friend"><img src="' + img(p.a) + '"><i>♥</i><img src="' + img(p.b) + '"></button>'; }).join('');
     html += rl.sulks.map(function (p) { return '<button class="relc sk" data-rel="sulk"><img src="' + img(p.a) + '"><i>💢</i><img src="' + img(p.b) + '"></button>'; }).join('');
-    ui.traits.innerHTML = html || '<p class="none">' + esc(t('none')) + '</p>';
+    ui.traits.innerHTML = html || '<p class="none">' + esc(t('relNone')) + '</p>';
+  }
+  // 鼠标放在羁绊上：场上、板凳、商店里有这个羁绊的都亮起来
+  function hiTrait(k) {
+    ui.g.querySelectorAll('.hl').forEach(function (n) { n.classList.remove('hl'); });
+    if (!k) return;
+    var has = function (id) { return G.UNITS[id] && G.UNITS[id].tr.indexOf(k) > -1; };
+    run.board.concat(run.bench.filter(Boolean)).forEach(function (u) { if (G.unitTraits(u).indexOf(k) > -1) { var n = ui.g.querySelector('.u[data-uid="' + u.uid + '"]'); if (n) n.classList.add('hl'); } });
+    ui.cards.querySelectorAll('[data-buy]').forEach(function (c) { if (has(run.shop[+c.dataset.buy])) c.classList.add('hl'); });
   }
 
   // ---------- 幸运转转机 ----------
   function reelFace(id) { var d = G.UNITS[id]; return '<span class="rf ' + COST[d ? d.cost : 1] + '"><img src="' + img(id) + '" alt="" draggable="false"></span>'; }
   function renderSlot(spinning) {
     var free = run.freeSpin > 0, last = run.slot, off = !!run.augOffer || (!free && (run.tokens || 0) < 1) || phase !== 'plan';
-    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.hex(7, 'rune') + '</span><b>' + esc(t('spin')) + '</b><small>' + (free ? esc(t('freeN', { n: run.freeSpin })) : A.ICON.token + '1') + '</small>';
+    ui.spinBtn.innerHTML = '<span class="sp-gem">' + A.hex(7, 'rune') + '</span><b>' + esc(t('spin')) + '</b><kbd>Q</kbd><small>' + (free ? esc(t('freeN', { n: run.freeSpin })) : A.ICON.token + '1') + '</small>';
     ui.spinBtn.disabled = off; ui.lever.disabled = off;
     ui.spinBtn.classList.toggle('free', free);
     var lk = run.luck || 0; $('.mc-luck', ui.g).innerHTML = [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < lk ? 'on' : '') + '"></i>'; }).join(''); $('.mc-luck', ui.g).title = t('luck');
@@ -432,17 +497,20 @@
     var b;
     if ((b = e.target.closest('[data-sp]'))) { speed = speed >= 3 ? 1 : speed + 1; b.textContent = speed + '×'; try { localStorage.setItem('bdd_brawl_speed', speed); } catch (er) { /* ignore */ } return; }
     if ((b = e.target.closest('[data-menu]'))) { showMenu(); return; }
+    if ((b = e.target.closest('[data-keys]'))) { showKeys(); return; }
+    if ((b = e.target.closest('[data-skip]'))) { skipBattle(); return; }
     if ((b = e.target.closest('[data-augi]'))) { var pp = G.augParse(b.dataset.augi); tip(t('tier' + pp.t) + ' · ' + hexName(pp.id) + ' · ' + hexDesc(pp.id, pp.t)); return; }
     if ((b = e.target.closest('[data-help]'))) { tip(t('slotHelp')); return; }
     if ((b = e.target.closest('[data-tok]'))) { tip(t('tokHelp')); return; }
-    if (phase !== 'plan') { if (e.target.closest('.u')) showInfo(e.target.closest('.u')); return; }
+    if (phase !== 'plan') { if (lastPtr === 'touch' && e.target.closest('.u')) showInfo(e.target.closest('.u')); return; }
     if (dragJustEnded) return;
     if ((b = e.target.closest('[data-augrr]'))) { if (G.act(run, 'augrr')) { persist(); renderAugPick(); } return; }
     if ((b = e.target.closest('[data-aug]'))) { if (G.act(run, 'aug', +b.dataset.aug)) { persist(); plan(); } return; }
     if ((b = e.target.closest('[data-buy]'))) { var id0 = run.shop[+b.dataset.buy]; if (G.act(run, 'buy', +b.dataset.buy)) { b.classList.add('bought'); setTimeout(function () { plan(); }, 150); } else toast(run.gold < G.UNITS[id0].cost ? '🪙 ×' : t('hintBench')); return; }
     if ((b = e.target.closest('[data-a]'))) {
       var a = b.dataset.a;
-      if (a === 'xp') { if (G.act(run, 'xp')) { plan(); var lv = $('.tb-lv', ui.g); lv.classList.remove('pulse'); void lv.offsetWidth; lv.classList.add('pulse'); } return; }
+      if (a === 'xp') { if (G.act(run, 'xp')) { plan(); var lv = $('.sh-lv', ui.g); lv.classList.remove('pulse'); void lv.offsetWidth; lv.classList.add('pulse'); } return; }
+      if (a === 'lock') { G.act(run, 'lock'); persist(); renderAll(); return; }
       if (a === 'reroll') { if (G.act(run, 'reroll')) { plan(); ui.cards.classList.remove('roll'); void ui.cards.offsetWidth; ui.cards.classList.add('roll'); } return; }
       if (a === 'spin') { doSpin(); return; }
       if (a === 'fight') { if (run.augOffer) { renderAugPick(); return; } doFight(); return; }
@@ -451,7 +519,7 @@
     if ((b = e.target.closest('[data-tr]'))) { tip(L(X.TR[b.dataset.tr].d)); return; }
     if ((b = e.target.closest('[data-rel]'))) { tip(t(b.dataset.rel)); return; }
     if ((b = e.target.closest('[data-it]'))) { showItem(run.items[+b.dataset.it]); return; }
-    if ((b = e.target.closest('.u'))) { showInfo(b); return; }
+    if ((b = e.target.closest('.u'))) { if (lastPtr === 'touch') showInfo(b); return; }   // 电脑上：右键看详情、双击上下场
     ui.info.hidden = true;
   }
   function tip(s) { ui.info.innerHTML = '<p>' + esc(s) + '</p>'; ui.info.hidden = false; clearTimeout(tip.t); tip.t = setTimeout(function () { ui.info.hidden = true; }, 3500); }
@@ -513,9 +581,41 @@
     ui.info.querySelector('[data-quit]').onclick = function () { persist(); title(); };
   }
 
+  // ---------- 快捷操作：双击上场 / 下场，键盘快捷键 ----------
+  var hoverUid = null, hoverTr = null;
+  function quickPlace(uid) {   // 板凳上的 → 场上空位（近战放前排，远程放后排）；场上的 → 板凳
+    var onBoard = run.board.some(function (u) { return u.uid === uid; });
+    if (onBoard) { var b = run.bench.indexOf(null); if (b < 0) { toast(t('benchFull')); return false; } return G.act(run, 'move', uid, { bench: b }); }
+    var u = run.bench.filter(Boolean).filter(function (x) { return x.uid === uid; })[0]; if (!u) return false;
+    if (run.board.length >= G.slots(run)) { toast(t('hintFull')); return false; }
+    var melee = G.UNITS[u.id].rng <= 1, cols = melee ? [3, 2, 1, 0] : [0, 1, 2, 3], rows = [1, 2, 0, 3];
+    for (var ci = 0; ci < 4; ci++) for (var ri = 0; ri < 4; ri++) { var r = rows[ri], c = cols[ci]; if (!run.board.some(function (x) { return x.r === r && x.c === c; })) return G.act(run, 'move', uid, { r: r, c: c }); }
+    return false;
+  }
+  function onDbl(e) { if (phase !== 'plan') return; var u = e.target.closest('.u.mine, .u.bn'); if (!u) return; if (quickPlace(+u.dataset.uid)) { persist(); plan(); } }
+  document.addEventListener('keydown', function (e) {
+    if (!ui.g || !document.body.contains(ui.g) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var k = e.key.toLowerCase();
+    if (k === 'escape') { ui.info.hidden = true; return; }
+    if (phase === 'battle' && (k === ' ' || k === 's')) { e.preventDefault(); skipBattle(); return; }
+    if (phase !== 'plan' || run.augOffer) return;
+    var btn = function (sel) { var b = $(sel, ui.g); if (b && !b.disabled) b.click(); };
+    if (k === 'd') btn('[data-a=reroll]');
+    else if (k === 'f') btn('[data-a=xp]');
+    else if (k === 'q') btn('.spin');
+    else if (k === ' ') { e.preventDefault(); btn('[data-a=fight]'); }
+    else if (k === 'e' && hoverUid != null) { if (G.act(run, 'sell', hoverUid)) { hoverUid = null; persist(); plan(); } }
+    else if (k === 'w' && hoverUid != null) { if (quickPlace(hoverUid)) { persist(); plan(); } }
+    else if (/^[1-5]$/.test(k)) { var c = ui.cards.querySelector('[data-buy="' + (+k - 1) + '"]'); if (c) c.click(); }
+  });
+  function showKeys() { tip(t('keysHelp')); }
+
   // ---------- 拖动（坐标换算到 1280×720 舞台里） ----------
   var drag = null, dragJustEnded = false;
+  var lastPtr = 'mouse';
   function onDown(e) {
+    lastPtr = e.pointerType || 'mouse';
     if (phase !== 'plan' || e.button > 0) return;
     var u = e.target.closest('.u'), it = e.target.closest('[data-it]');
     if (!u && !it) return;
@@ -542,6 +642,13 @@
     var over = hit(e.clientX, e.clientY);
     ui.g.querySelectorAll('.over').forEach(function (n) { n.classList.remove('over'); });
     if (over) over.classList.add('over');
+    // 拖零件到一只身上：提前告诉你会合成什么
+    if (drag.it != null) {
+      var it = run.items[drag.it], made = null, tu = over && over.dataset.uid ? findUnit(+over.dataset.uid) : null;
+      if (tu && G.ITEMS[it] && G.ITEMS[it].comp) tu.items.forEach(function (x) { if (!made && G.ITEMS[x] && G.ITEMS[x].comp) made = G.combine(x, it); });
+      var pv = drag.pv || (drag.pv = el('div', 'combo-pv')); if (!pv.parentNode) ui.g.appendChild(pv);
+      pv.hidden = !made; if (made) { pv.innerHTML = '→ ' + itemIcon(made) + '<b>' + esc(itemName(made)) + '</b><small>' + esc(itemStats(made)) + '</small>'; pv.style.transform = 'translate(' + (p.x + 26) + 'px,' + (p.y - 10) + 'px)'; }
+    }
   }
   function findUnit(uid) { var r = null; run.board.concat(run.bench.filter(Boolean)).forEach(function (u) { if (u.uid === uid) r = u; }); return r; }
   // 放下的目标：板凳 / 卖掉区看手指下面是什么；场上的格子按“离手指最近的格子中心”算，不会被前排的模型挡住
@@ -575,7 +682,7 @@
     if (!d.moved) { drag = null; return; }
     dragJustEnded = true; setTimeout(function () { dragJustEnded = false; }, 50);
     var target = hit(e.clientX, e.clientY);
-    drag = null; d.ghost.remove();
+    drag = null; d.ghost.remove(); if (d.pv) d.pv.remove();
     ui.g.classList.remove('dragging-u', 'dragging-it');
     ui.g.querySelectorAll('.over,.lifted').forEach(function (n) { n.classList.remove('over', 'lifted'); });
     if (d.uid != null) {
@@ -606,7 +713,8 @@
   // ================= 战斗动画 =================
   // 规则（谁打谁、掉多少血）全在 core.js 里算好了；这里只负责把它演得好看：
   // 从传送门登场、蹦蹦跳跳走路、蓄力挥砍、抛物线子弹、受击闪白击退、技能特效、倒下爆开、金币飞进钱包
-  var curLoot = {}, hold = {}, coinShown = 0;
+  var curLoot = {}, hold = {}, coinShown = 0, skipNow = false, curRes = null;
+  function skipBattle() { if (phase === 'battle') skipNow = true; }
   var PORTAL_L = { x: 38, y: 250 }, PORTAL_R = { x: 852, y: 250 }, BF_X = 292, BF_Y = 56;
   function ms(x) { return x / speed; }
   function anim(n, frames, dur, opt) { if (!n || !n.animate) return null; var o = { duration: ms(dur), easing: 'ease-out' }; if (opt) Object.keys(opt).forEach(function (k) { o[k] = opt[k]; }); return n.animate(frames, o); }
@@ -632,8 +740,8 @@
   }
   function face(f, dir) { if (!dir) return; f.dir = dir; f.face.style.transform = 'scaleX(' + (f.side ? -dir : dir) + ')'; }
   function wrapBody(n) {   // spr > face > body > 图（走路、挥砍、受击都动 body；转身动 face）
-    var spr = n.querySelector('.spr'), pic = spr.querySelector('img, .foe-svg');
-    var fc = el('i', 'face'), body = el('i', 'body'); fc.appendChild(body); spr.insertBefore(fc, pic); body.appendChild(pic);
+    var spr = n.querySelector('.spr'), pic = spr.querySelector('img, .foe-svg'), rig = spr.querySelector('canvas.rig');
+    var fc = el('i', 'face'), body = el('i', 'body'); fc.appendChild(body); spr.insertBefore(fc, pic); body.appendChild(pic); if (rig) body.appendChild(rig);
     return { face: fc, body: body };
   }
   function hopTo(f, r, c, dur) {   // 走路：平滑地滑过去，身体左右摇摆（不再蹦）
@@ -642,8 +750,8 @@
     f.n.style.transition = 'left ' + ms(dur) + 'ms linear, top ' + ms(dur) + 'ms linear, width ' + ms(dur) + 'ms linear, height ' + ms(dur) + 'ms linear';
     place(f.n, r, c);
     f.n.style.zIndex = 10 + r * 10;
-    if (!f.walking) { f.walking = true; f.n.classList.add('walking'); f.n.style.setProperty('--wd', ms(420) + 'ms'); }
-    clearTimeout(f.walkT); f.walkT = setTimeout(function () { f.walking = false; f.n.classList.remove('walking'); }, ms(dur + 120));
+    if (!f.walking) { f.walking = true; f.n.classList.add('walking'); f.n.style.setProperty('--wd', ms(420) + 'ms'); RIG.walking(f.n, true); }
+    clearTimeout(f.walkT); f.walkT = setTimeout(function () { f.walking = false; f.n.classList.remove('walking'); RIG.walking(f.n, false); }, ms(dur + 120));
   }
   function delayFor(uid) { var t = hold[uid] || 0, now = performance.now(); return t > now ? t - now : 0; }
   function later(uid, fn) { var d = delayFor(uid); if (d) setTimeout(fn, d); else fn(); }
@@ -652,7 +760,7 @@
     ui.units.innerHTML = ''; ui.fx.innerHTML = '';
     var tm = 0, tf = 0, mine = 0, foes = 0;
     coinShown = run.gold - res.income - (res.drops || []).reduce(function (a, d) { return a + (d[0] === 'gold' ? d[1] : 0); }, 0);
-    $('.gold b', ui.g).textContent = coinShown;
+    $('.sh-gold b', ui.g).textContent = coinShown;
     res.start.forEach(function (f) {
       var foe = f.side === 1, kind = foe ? f.id.slice(4) : null;
       var n = el('div', 'u ' + (foe ? 'foe k-' + kind : 'mine s' + f.star));
@@ -670,16 +778,18 @@
       n.style.opacity = '0';
       setTimeout(function () {
         n.style.opacity = '';
-        n.classList.add('walking'); n.style.setProperty('--wd', ms(420) + 'ms');
+        n.classList.add('walking'); n.style.setProperty('--wd', ms(420) + 'ms'); RIG.walking(n, true);
         anim(n, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.35)', opacity: 0 }, { transform: 'translate(' + dx * .85 + 'px,' + dy * .85 + 'px) scale(.8)', opacity: 1, offset: .15 }, { transform: 'none' }], 900, { easing: 'cubic-bezier(.25,.6,.4,1)' });
-        setTimeout(function () { n.classList.remove('walking'); }, ms(900));
+        setTimeout(function () { n.classList.remove('walking'); RIG.walking(n, false); }, ms(900));
         sparks(P.x, P.y, foe ? '#c58cff' : '#fff0b0', 6, 30, 6);
       }, ms(delay));
     });
     renderPower(tm, tf);
     var intro = 80 + Math.max(mine, foes) * 90 + 700;
     var i = 0, ev = res.ev, tk = -intro / 1000 * 20, last = performance.now(), endAt = null, step;
+    skipNow = false; curRes = res; $('[data-skip]', ui.g).hidden = false;
     step = function (now) {
+      if (skipNow) { ui.fx.innerHTML = ''; finish(res); return; }
       var dt = Math.min(.1, (now - last) / 1000); last = now;
       tk += dt * 20 * speed;
       while (i < ev.length && ev[i][0] <= tk) handle(ev[i++]);
@@ -692,7 +802,7 @@
   function cheer(res) {   // 打完：赢的一方蹦起来
     Object.keys(fighters).forEach(function (k, j) {
       var f = fighters[k]; if (f.hp <= 0 || (f.side === 0) !== !!res.win) return;
-      setTimeout(function () { anim(f.body, [{ transform: 'none' }, { transform: 'translateY(-14%) rotate(-5deg)', offset: .45 }, { transform: 'none' }], 520); }, j * 70);
+      setTimeout(function () { RIG.loopPose(f.n, 'cheer'); anim(f.body, [{ transform: 'none' }, { transform: 'translateY(-10%)', offset: .45 }, { transform: 'none' }], 520); }, j * 70);
     });
   }
   function livePower() { var m = 0, f = 0; Object.keys(fighters).forEach(function (k) { var x = fighters[k]; if (x.hp > 0) { if (x.side) f += x.hp; else m += x.hp; } }); renderPower(m, f); }
@@ -710,14 +820,14 @@
   function float(f, text, cls) { var n = el('span', 'num ' + (cls || ''), text); n.style.setProperty('--jx', (Math.random() * 40 - 20).toFixed(0) + '%'); n.style.animationDuration = ms(900) + 'ms'; f.s.appendChild(n); setTimeout(function () { n.remove(); }, ms(900)); }
   function skillName(f, ab) { var a = X.AB[ab]; if (!a) return; var s = L(a).split(/[:：]/)[0]; var n = el('span', 'skname', esc(s)); f.s.appendChild(n); setTimeout(function () { n.remove(); }, ms(1100)); n.style.animationDuration = ms(1100) + 'ms'; }
   function coinFly(x, y, n) {   // 金币从怪身上蹦出来，再飞进顶上的钱包
-    var tgt = $('.gold', ui.g).getBoundingClientRect(), T = toStage(tgt.left + 16, tgt.top + tgt.height / 2), sx = x + BF_X, sy = y + BF_Y;
+    var tgt = $('.sh-gold', ui.g).getBoundingClientRect(), T = toStage(tgt.left + 16, tgt.top + tgt.height / 2), sx = x + BF_X, sy = y + BF_Y;
     for (var i = 0; i < n; i++) (function (i) {
       var c = el('i', 'flycoin', A.ICON.coin); c.style.left = sx + 'px'; c.style.top = sy + 'px'; ui.g.appendChild(c);
       var ux = (Math.random() * 70 - 35), uy = -50 - Math.random() * 40;
       anim(c, [{ transform: 'translate(-50%,-50%) scale(.4)' }, { transform: 'translate(calc(-50% + ' + ux + 'px), calc(-50% + ' + uy + 'px)) scale(1.15)', offset: .3 },
         { transform: 'translate(calc(-50% + ' + ux * 1.1 + 'px), calc(-50% + ' + (uy + 22) + 'px)) scale(1)', offset: .45 },
         { transform: 'translate(calc(-50% + ' + (T.x - sx) + 'px), calc(-50% + ' + (T.y - sy) + 'px)) scale(.7)' }], 950 + i * 90, { easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
-      setTimeout(function () { c.remove(); coinShown++; var g = $('.gold', ui.g); $('b', g).textContent = coinShown; anim(g, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 200); }, ms(950 + i * 90));
+      setTimeout(function () { c.remove(); coinShown++; var g = $('.sh-gold', ui.g); $('b', g).textContent = coinShown; anim(g, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 200); }, ms(950 + i * 90));
     })(i);
   }
   function loot(f) {
@@ -749,6 +859,7 @@
       var dir = Math.sign(to.c - f.c) || f.dir; face(f, dir);
       var mx = f.side ? -1 : 1;   // body 里的“向前”（face 已经转过身了）
       var ranged = Math.max(Math.abs(to.r - f.r), Math.abs(to.c - f.c)) > 1, wait;
+      RIG.play(f.n, ranged ? 'throw' : 'atk');
       if (ranged) {
         anim(f.body, [{ transform: 'none' }, { transform: 'translateX(' + -6 + '%) scale(.94,1.06)', offset: .4 }, { transform: 'translateX(6%) scale(1.06,.95)', offset: .6 }, { transform: 'none' }], 260);
         wait = 110 + shoot(f, to, e[5]);
@@ -762,6 +873,7 @@
       f.hp -= e[3]; f.shield = e[5] || 0; bar(f); shieldFx(f);
       var big = e[3] > f.max * .25, src = f.lastFrom, kb = src ? Math.sign(f.c - src.c) || (f.side ? 1 : -1) : (f.side ? 1 : -1), mx = kb * (f.side ? -f.dir : f.dir);   // 往远离打它的方向退
       float(f, Math.round(e[3]), (f.side ? 'dmg' : 'hurt') + (big ? ' crit' : ''));
+      if (f.hp > 0 && (big || Math.random() < .5)) RIG.play(f.n, 'hurt');
       anim(f.body, [{ transform: 'none', filter: 'brightness(2.6) saturate(0)' }, { transform: 'translateX(' + 6 * mx + '%) rotate(' + 3 * mx + 'deg)', filter: 'brightness(1.4)', offset: .35 }, { transform: 'none', filter: 'none' }], 240);
       var c = center(f); sparks(c.x, c.y - 6, f.side ? '#ffe7a0' : '#d9c2ff', big ? 10 : 5, big ? 55 : 32, big ? 9 : 6);
       if (big) shake(5);
@@ -785,6 +897,7 @@
   function castFx(f, ab, to) {
     var c = center(f), t = to ? center(to) : c;
     if (ab) skillName(f, ab);
+    RIG.play(f.n, 'cast');
     anim(f.body, [{ transform: 'none', filter: 'none' }, { transform: 'scale(1.1)', filter: 'brightness(1.5) drop-shadow(0 0 12px #ffe08a)', offset: .4 }, { transform: 'none', filter: 'none' }], 460);
     ring(c.x, c.y + 10, f.side ? 'foe' : 'cast', 120, 520);
     if (ab === 'smash' || ab === 'pounce') { setTimeout(function () { ring(t.x, t.y, 'impact', 150, 420); sparks(t.x, t.y, '#ffe08a', 12, 70, 9); shake(8); }, ms(200)); }
@@ -795,15 +908,25 @@
     else if (ab === 'heal') { ring(c.x, c.y, 'heal', 150, 600); }
     else if (ab === 'shield') { ring(c.x, c.y, 'shield', 150, 600); }
   }
+  function dmgChart(res) {   // 这一场谁输出最多
+    var by = {}, names = {};
+    res.start.forEach(function (f) { if (f.side === 0) names[f.uid] = f.id; });
+    res.ev.forEach(function (e) { if (e[1] === 'hit' && names[e[4]] !== undefined) by[e[4]] = (by[e[4]] || 0) + e[3]; });
+    var rows = Object.keys(by).map(function (k) { return [k, by[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+    if (!rows.length) return '';
+    var top = rows[0][1];
+    return '<div class="dmg"><small>' + esc(t('dmgTitle')) + '</small>' + rows.map(function (r) { return '<p><img src="' + img(names[r[0]]) + '" alt=""><i><s style="width:' + (r[1] / top * 100).toFixed(0) + '%"></s></i><b>' + Math.round(r[1]) + '</b></p>'; }).join('') + '</div>';
+  }
   function finish(res) {
+    var sk = $('[data-skip]', ui.g); if (sk) sk.hidden = true;
     ui.banner.innerHTML = '<div class="bn-in ' + (res.win ? 'win' : 'lose') + '"><div class="rib">' + esc(res.win ? t('win') : t('lose', { n: res.lose })) + '</div>' +
       (res.drops.length ? '<p class="drops">' + esc(t('drops')) + res.drops.map(function (d) { return '<span class="drop" title="' + esc(dropName(d)) + '">' + dropIcon(d) + '</span>'; }).join('') + '</p>' : '') +
       (run.over ? '' : '<p class="inc">' + A.ICON.coin + '+' + res.income + (res.tokens ? '<span class="tk">' + A.ICON.token + '+' + res.tokens + '</span>' : '') + '</p>') +
-      (run.over ? '' : '<p class="kl">' + esc(t('killLine', { a: res.kills.blob + res.kills.spike, b: res.kills.big, c: res.kills.chief + res.kills.king })) + '</p>') + '</div>';
+      (run.over ? '' : '<p class="kl">' + esc(t('killLine', { a: res.kills.blob + res.kills.spike, b: res.kills.big, c: res.kills.chief + res.kills.king })) + '</p>') + dmgChart(res) + '</div>';
     ui.banner.hidden = false;
     if (res.win) confetti();
     if (run.over) { setTimeout(gameOver, 1400); return; }
-    setTimeout(function () { if (phase === 'battle') plan(true); }, 1600);
+    setTimeout(function () { if (phase === 'battle') plan(true); }, 2600);
   }
   function confetti() {
     for (var i = 0; i < 30; i++) {
@@ -826,5 +949,5 @@
   document.documentElement.lang = lang;
   document.title = t('title');
   title();
-  window.BDD_BRAWL = { _run: function () { return run; }, _phase: function () { return phase; } };   // 测试用
+  window.BDD_BRAWL = { _rig: function () { return RIG; }, _run: function () { return run; }, _phase: function () { return phase; } };   // 测试用
 })();

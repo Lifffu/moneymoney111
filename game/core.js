@@ -346,7 +346,8 @@
       return true;
     },
     augrr: function (run) { if (!run.augOffer || !run.augRr) return false; var old = run.augOffer, t = run.augTier; if (!hexOffer(run, t, old)) { run.augOffer = old; run.augTier = t; } run.augRr = 0; return true; },
-    reroll: function (run) { if (run.freeRr > 0) run.freeRr--; else { if (run.gold < 2) return false; run.gold -= 2; } rollShop(run); return true; },
+    reroll: function (run) { if (run.freeRr > 0) run.freeRr--; else { if (run.gold < 2) return false; run.gold -= 2; } run.shopLock = false; rollShop(run); return true; },
+    lock: function (run) { run.shopLock = !run.shopLock; return true; },   // 锁住商店：下一波不换（像金铲铲）
     xp: function (run) { if (run.gold < 4 || run.level >= 9) return false; run.gold -= 4; addXp(run, 4); return true; },
     equip: function (run, itemIdx, uid) {
       var it = run.items[itemIdx], f = findUnit(run, uid); if (!it || !f) return false;
@@ -640,7 +641,7 @@
     if (res.win) run.best = run.wave;
     if (run.hp <= 0) { run.hp = 0; run.over = true; }
     else {
-      run.gold += income; addXp(run, 2); run.wave++; rollShop(run); run.spins = 0; run.slot = null; run.freeSpin = 2; rollReel(run);
+      run.gold += income; addXp(run, 2); run.wave++; if (!run.shopLock) rollShop(run); run.spins = 0; run.slot = null; run.freeSpin = 2; rollReel(run);
       // 固定节奏的海克斯：第 3 波绿、第 7 波蓝、第 12 波橙，之后每 6 波橙红轮流（主要还是靠转转机抽）
       var w = run.wave, tier = w === 3 ? 2 : w === 7 ? 3 : w === 12 ? 4 : (w > 12 && (w - 12) % 6 === 0) ? ((w - 12) / 6 % 2 ? 4 : 5) : 0;
       if (!run.augOffer && tier) hexOffer(run, tier);
