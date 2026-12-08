@@ -17,76 +17,106 @@ canvas{image-rendering:pixelated;display:block}
 <script src="../../game/pixelart.js"></script>
 <script>
 const P = window.BDD_PIXELART, st = document.getElementById('st');
-const PLUM = '#6b3f8a';
-// ---------- 9 宫格像素框（12×12 源图，放大 3 倍） ----------
+const Q = new URLSearchParams(location.search), THEME = Q.get('t') || 'pink', TIP = Q.get('tip'), STILL = Q.get('still');
+// ---------- 主题：每套 = 背景 + 面板 + 三种按钮色 + 场景 ----------
+// 框的颜色顺序：[里面, 边, 亮边, 暗边, 最外描边]
+const THEMES = {
+  pink:  { name: '草莓奶糖', bg: '#fde3ee', bg2: '#fbd8e7', ink: '#6b3f8a', soft: '#b9a0cc', scene: 'dream',
+           panel: ['#fff5fa', '#d9b2ef', '#ffffff', '#f3dcec', '#6b3f8a'], inset: ['#f6e7f4', '#e6cdef', '#ead4ec', '#fffafd', '#c9a4e0'],
+           a: ['#ffc4da', '#ff8fb8', '#ffe6f0', '#f6a3c4', '#8a3a64'], b: ['#dbeaff', '#93b8f4', '#f3f8ff', '#bcd3fa', '#3b5a96'], go: ['#cdf6e0', '#72d2a2', '#efFff6', '#a8e8c6', '#2f6b55'], hp: ['#5fd69a', '#ff7fae'] },
+  mint:  { name: '薄荷汽水', bg: '#dcf5ec', bg2: '#cfefe3', ink: '#2f6158', soft: '#9cc4b8', scene: 'day',
+           panel: ['#f5fffb', '#9fe0c8', '#ffffff', '#dcf3ea', '#2f6158'], inset: ['#e6f6f0', '#c4e8da', '#d4eee4', '#f8fffc', '#8fcbb6'],
+           a: ['#ffd0c0', '#ff9c80', '#ffe8e0', '#f6b4a0', '#8a3f2a'], b: ['#d6f0ff', '#7cc4ec', '#f0faff', '#b0dcf4', '#2a5f80'], go: ['#fff1a8', '#f2c94a', '#fffbe0', '#f6dc80', '#7a5a10'], hp: ['#4cc98a', '#ff7f6a'] },
+  night: { name: '星空夜', bg: '#1a1433', bg2: '#211a40', ink: '#f2ecff', soft: '#7a70a8', scene: 'night',
+           panel: ['#2a2352', '#5a4aa8', '#3a3170', '#1f1a40', '#0e0a20'], inset: ['#1d173c', '#3a3078', '#17122e', '#2a2352', '#0e0a20'],
+           a: ['#5a3a8a', '#c86ad8', '#7a52b0', '#43306a', '#0e0a20'], b: ['#24406a', '#5a9ae0', '#36588a', '#1a3050', '#0e0a20'], go: ['#ffcf4a', '#ff9a2a', '#fff0a0', '#e0a020', '#3a2004'], hp: ['#4be38f', '#ff4f7a'], dark: true },
+  cocoa: { name: '奶油可可', bg: '#f6eadb', bg2: '#efdfcc', ink: '#6b4a2a', soft: '#c4a888', scene: 'sunset',
+           panel: ['#fffaf2', '#e0c09a', '#ffffff', '#f2e4d0', '#6b4a2a'], inset: ['#f4e8d8', '#e4d0b6', '#eadcc8', '#fffaf2', '#c8a882'],
+           a: ['#f8c8b0', '#e0906a', '#fde0d0', '#ecaa8c', '#7a3a1a'], b: ['#eadfcc', '#b08a60', '#f6efe4', '#d0b894', '#5a3a1a'], go: ['#d8ecb0', '#9cc46a', '#eef8d8', '#bcd890', '#3f5a1a'], hp: ['#7cc46a', '#e86a5a'] },
+  sea:   { name: '海盐苏打', bg: '#e3efff', bg2: '#d6e7fc', ink: '#2f4a7a', soft: '#9fb4d6', scene: 'day',
+           panel: ['#f7fbff', '#a8c8f0', '#ffffff', '#e0ecfa', '#2f4a7a'], inset: ['#eaf2fc', '#cadcf4', '#d8e6f8', '#f8fbff', '#98b4dc'],
+           a: ['#c8d8ff', '#7f9cf0', '#e6eeff', '#a8bcf6', '#2a3a8a'], b: ['#d0f4f0', '#6ccfc4', '#eefffc', '#a8e6de', '#1f5f58'], go: ['#ffd6e0', '#ff8fae', '#ffeef3', '#f6b0c4', '#8a2a4a'], hp: ['#4cc9a0', '#ff7f9e'] }
+};
+const T = THEMES[THEME] || THEMES.pink, INK = T.ink;
+st.style.background = T.bg; st.style.backgroundImage = 'linear-gradient(45deg,' + T.bg2 + ' 25%,transparent 25% 75%,' + T.bg2 + ' 75%),linear-gradient(45deg,' + T.bg2 + ' 25%,transparent 25% 75%,' + T.bg2 + ' 75%)';
+// ---------- 9 宫格像素框 ----------
 function frame(fill, edge, light, shadow, outer) {
   const c = document.createElement('canvas'); c.width = c.height = 12; const x = c.getContext('2d');
-  x.fillStyle = outer || PLUM; x.fillRect(1, 0, 10, 12); x.fillRect(0, 1, 12, 10);
+  x.fillStyle = outer || INK; x.fillRect(1, 0, 10, 12); x.fillRect(0, 1, 12, 10);
   x.fillStyle = edge; x.fillRect(2, 1, 8, 10); x.fillRect(1, 2, 10, 8);
   x.fillStyle = fill; x.fillRect(3, 3, 6, 6); x.fillRect(2, 3, 8, 6); x.fillRect(3, 2, 6, 8);
   x.fillStyle = light; x.fillRect(3, 2, 6, 1); x.fillRect(2, 3, 1, 6);
   x.fillStyle = shadow; x.fillRect(3, 9, 6, 1); x.fillRect(9, 3, 1, 6);
   return 'url(' + c.toDataURL() + ')';
 }
-const F_PANEL = frame('#fff5fa', '#d9b2ef', '#ffffff', '#f3dcec'),
-      F_PINK = frame('#ffc4da', '#ff8fb8', '#ffe6f0', '#f6a3c4', '#8a3a64'),
+const F = (k) => frame(...k);
+const F_PANEL = F(T.panel), F_INSET = F(T.inset), F_A = F(T.a), F_B = F(T.b), F_GO = F(T.go),
       F_GOLD = frame('#ffe28a', '#f2a93a', '#fff7cc', '#f6c650', '#8a5a1a'),
-      F_MINT = frame('#cdf6e0', '#72d2a2', '#efffF6', '#a8e8c6', '#2f6b55'),
-      F_SKY = frame('#dbeaff', '#93b8f4', '#f3f8ff', '#bcd3fa', '#3b5a96'),
-      F_INSET = frame('#f6e7f4', '#e6cdef', '#ead4ec', '#fffafd', '#c9a4e0'),
-      F_CARD = (c) => frame('#fffafd', c, '#ffffff', '#f3e3ef');
-function box(cls, x, y, w, h, img) { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderImageSource: img }); st.appendChild(d); return d; }
-// 文字：真正的像素字体（12px 字模，放大 2/3 倍），描边用整像素阴影
+      F_CARD = (c) => frame(T.panel[0], c, T.panel[2], T.panel[3], T.panel[4]);
+function box(cls, x, y, w, h, img, parent) { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderImageSource: img }); (parent || st).appendChild(d); return d; }
 function ol(c, n) { n = n || 2; const o = []; for (let dx = -n; dx <= n; dx += n) for (let dy = -n; dy <= n; dy += n) if (dx || dy) o.push(dx + 'px ' + dy + 'px 0 ' + c); return o.join(','); }
-function txt(s, x, y, o) { o = o || {}; const d = document.createElement('div'); d.className = 't' + (o.big ? ' l' : '') + (o.small ? ' s' : ''); d.textContent = s; d.style.left = x + 'px'; d.style.top = y + 'px'; if (o.c) d.style.color = o.c; if (o.ol) d.style.textShadow = ol(o.ol, o.big ? 3 : 2) + (o.drop ? ',0 ' + (o.big ? 6 : 4) + 'px 0 ' + o.ol : ''); if (o.w) { d.style.width = o.w + 'px'; d.style.textAlign = 'center'; } (o.parent || st).appendChild(d); return d; }
+function txt(s, x, y, o) { o = o || {}; const d = document.createElement('div'); d.className = 't' + (o.big ? ' l' : '') + (o.small ? ' s' : ''); d.textContent = s; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = o.c || INK; if (o.ol) d.style.textShadow = ol(o.ol, o.big ? 3 : 2); if (o.w) { d.style.width = o.w + 'px'; d.style.textAlign = 'center'; } if (o.html) d.innerHTML = s; (o.parent || st).appendChild(d); return d; }
 function cv(c, x, y, s, parent) { c.style.position = 'absolute'; c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.width = c.width * s + 'px'; c.style.height = c.height * s + 'px'; (parent || st).appendChild(c); return c; }
 function pix(w, h, rows, pal) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } })); return c; }
 const COIN = ['..oooo..', '.oyyyyo.', 'oywyyyyo', 'oywyyyyo', 'oyyyyyyo', 'oyyyyddo', '.oyyddo.', '..oooo..'], CP = { o: '#9a5a12', y: '#ffd24a', w: '#fff8d0', d: '#f0a830' };
 const HEART = ['.oo.oo.', 'oppopwo', 'oppppwo', 'opppppo', '.opppo.', '..opo..', '...o...'], HP_ = { o: '#8a2a54', p: '#ff6f9e', w: '#ffd6e6' };
 const STAR = ['...o...', '..oyo..', 'ooyyyoo', 'oyywyyo', '.oyyyo.', '.oyoyo.', '.o...o.'];
-function coin(x, y, s) { return cv(pix(8, 8, COIN, CP), x, y, s || 3); }
-function heart(x, y, s) { return cv(pix(7, 7, HEART, HP_), x, y, s || 3); }
-function star(x, y, s) { return cv(pix(7, 7, STAR, CP), x, y, s || 3); }
-function spark(x, y, col) { return cv(pix(5, 5, ['..w..', '..w..', 'ww.ww', '..w..', '..w..'], { w: col || '#fff' }), x, y, 3); }
+const coin = (x, y, s) => cv(pix(8, 8, COIN, CP), x, y, s || 3), heart = (x, y, s) => cv(pix(7, 7, HEART, HP_), x, y, s || 3);
+const spark = (x, y, col) => cv(pix(5, 5, ['..w..', '..w..', 'ww.ww', '..w..', '..w..'], { w: col || '#fff' }), x, y, 3);
+function head(id, x, y, s, parent, gray) { const sp = P.sprite(id, 'idle', 0); const c = document.createElement('canvas'); c.width = 30; c.height = 24; c.getContext('2d').drawImage(sp, -1, 0); if (gray) c.style.filter = 'grayscale(1) opacity(.45)'; return cv(c, x, y, s, parent); }
+// ---------- 羁绊数据（和游戏里一样） ----------
+const TR = { meow: ['喵喵', [2]], woof: ['汪汪', [2]], bear: ['熊熊', [2, 3]], splash: ['水边', [2, 3]], forest: ['森林', [2, 4]], farm: ['田园', [2, 3]], guard: ['守护', [2, 4]], snack: ['贪吃', [2, 3]], prank: ['调皮', [2, 3]], sing: ['元气', [2, 4]], dream: ['梦幻', [1, 3]] };
+const UTR = { duck: ['splash', 'snack'], piggy: ['farm', 'snack'], bunny: ['forest', 'snack'], dog: ['woof', 'sing'], otter: ['splash', 'sing'], teddy: ['bear', 'guard'], monkey: ['forest', 'prank'], siamese: ['meow', 'prank'], penguin: ['splash', 'sing'], fox: ['forest', 'prank'], husky: ['woof', 'guard'], redpanda: ['bear', 'sing'], panda: ['bear', 'guard'], elephant: ['farm', 'guard'], secret_sheep: ['farm', 'dream'], secret_cat: ['meow', 'dream'], secret_bunny: ['forest', 'dream'] };
+const EMB = {
+  meow: ['x....x', 'xx..xx', 'xxxxxx', 'x.xx.x', 'xxxxxx', '.xxxx.'], woof: ['.x..x.', 'x.xx.x', '......', '..xx..', '.xxxx.', '.xxxx.'],
+  bear: ['xx..xx', 'xxxxxx', 'x.xx.x', 'xx..xx', '.xxxx.', '......'], splash: ['..x...', '..xx..', '.xxxx.', 'xxx.xx', 'xxxx.x', '.xxxx.'],
+  forest: ['...xxx', '.xxxxx', 'xxxx.x', 'xx.xxx', 'x.xxx.', 'x.....'], farm: ['xx..xx', '.xxxx.', '..xx..', '..xx..', '.xxxx.', 'xxxxxx'],
+  guard: ['xxxxxx', 'x.xx.x', 'xxxxxx', 'xxxxxx', '.xxxx.', '..xx..'], snack: ['.xxxx.', 'xx.xxx', 'xxxx.x', 'x.xxxx', 'xxx.xx', '.xxxx.'],
+  prank: ['..xxx.', '.xxx..', 'xxxxx.', '..xxx.', '..xx..', '.x....'], sing: ['..xxxx', '..x..x', '..x..x', '.xx.xx', 'xxx.xx', '.x....'],
+  dream: ['..xxx.', '.xx...', 'xx....', 'xx....', '.xx..x', '..xxx.']
+};
+const TIERC = { gold: ['#ffd24a', '#9a5a12', '#fff3b0'], silver: ['#dfe6f2', '#5a6a8a', '#ffffff'], bronze: ['#eaa874', '#7a4220', '#ffd8b8'], off: T.dark ? ['#3a3170', '#5a4aa8', '#4a3f88'] : ['#e2d8ea', '#a898bc', '#f2ecf6'] };
+function badge(tr, tier, x, y, s, parent) {
+  const C = TIERC[tier], hexRows = ['...oooo...', '..obbbbo..', '.obbbbbbo.', 'obbbbbbbbo', 'obbbbbbbbo', 'obbbbbbbbo', 'obbbbbbbbo', 'obbbbbbbbo', '.obbbbbbo.', '..obbbbo..', '...oooo...'];
+  const c = pix(10, 11, hexRows, { o: C[1], b: C[0] }); const g = c.getContext('2d'); g.fillStyle = C[2]; g.fillRect(3, 1, 4, 1); g.fillRect(1, 3, 1, 3);
+  g.fillStyle = C[1]; EMB[tr].forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === 'x') g.fillRect(2 + xx, 2 + yy, 1, 1); }));
+  if (tier !== 'off') { g.fillStyle = C[1]; EMB[tr].forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === 'x' && (r[xx + 1] !== 'x') && (!EMB[tr][yy + 1] || EMB[tr][yy + 1][xx] !== 'x')) { } })); }
+  return cv(c, x, y, s || 3, parent);
+}
 // ---------- 战场 ----------
 const BX = 292, BY = 60, S = 3;
-box('pf', BX - 12, BY - 12, 900 + 24, 450 + 24, F_PINK);
-cv(P.scene(300, 150), BX, BY, S);
+box('pf', BX - 12, BY - 12, 900 + 24, 450 + 24, F_A);
+cv(P.scene(300, 150, T.scene), BX, BY, S);
 const cellsC = document.createElement('canvas'); cellsC.width = 300; cellsC.height = 150; const cx = cellsC.getContext('2d');
-const cellPos = (r, c) => ({ x: 22 + c * 33 + (c >= 4 ? 6 : 0) - r * 2, y: 88 + r * 14 });
-for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { const p = cellPos(r, c); cx.fillStyle = c < 4 ? 'rgba(255,255,255,.45)' : 'rgba(196,140,220,.35)'; cx.fillRect(p.x + 2, p.y, 26, 10); cx.fillRect(p.x, p.y + 2, 30, 6); cx.fillStyle = c < 4 ? 'rgba(255,255,255,.8)' : 'rgba(255,220,250,.5)'; cx.fillRect(p.x + 2, p.y, 26, 1); }
-cx.fillStyle = 'rgba(255,255,255,.85)'; for (let y = 80; y < 146; y += 4) cx.fillRect(152, y, 1, 2);
+const cellPos = (r, c) => ({ x: 64 + c * 28 + (c >= 4 ? 6 : 0) - r * 2, y: 88 + r * 14 });
+for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { const p = cellPos(r, c); cx.fillStyle = c < 4 ? 'rgba(255,255,255,.42)' : 'rgba(150,100,190,.3)'; cx.fillRect(p.x + 2, p.y, 22, 10); cx.fillRect(p.x, p.y + 2, 26, 6); cx.fillStyle = c < 4 ? 'rgba(255,255,255,.8)' : 'rgba(255,220,250,.45)'; cx.fillRect(p.x + 2, p.y, 22, 1); }
+cx.fillStyle = 'rgba(255,255,255,.85)'; for (let y = 80; y < 146; y += 4) cx.fillRect(177, y, 1, 2);
 cv(cellsC, BX, BY, S);
-// 门：左边是梦之门（彩虹拱门），右边是噩梦漩涡
-const portal = (side) => { const c = document.createElement('canvas'); c.width = 22; c.height = 30; const g = c.getContext('2d');
-  if (side === 'L') { ['#ff8fb8', '#ffd24a', '#8fe0b0', '#93b8f4', '#c9a4e8'].forEach((col, i) => { g.fillStyle = col; for (let a = 0; a <= 40; a++) { const t = Math.PI * a / 40; g.fillRect(11 + Math.round(Math.cos(t) * (10 - i)), 14 - Math.round(Math.sin(t) * (10 - i)), 1, 1); } g.fillRect(1 + i, 14, 1, 16); g.fillRect(20 - i, 14, 1, 16); }); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(6, 10, 10, 20); g.fillRect(8, 7, 6, 3); }
-  else { for (let r = 12; r > 0; r -= 2) { g.fillStyle = ['#c86ad8', '#ff8fb8', '#8a5ad8', '#f2c4ff'][(r / 2) % 4]; for (let a = 0; a < 48; a++) { const t = a / 48 * 6.283 + r * .3; g.fillRect(11 + Math.round(Math.cos(t) * r * .75), 15 + Math.round(Math.sin(t) * r), 1, 1); } } }
-  return c; };
-cv(portal('L'), BX + 4, BY + 228, S); cv(portal('R'), BX + 836, BY + 198, S);
 // 战力条
-box('pf', BX + 230, BY + 8, 440, 46, F_PANEL);
-const pw = document.createElement('div'); Object.assign(pw.style, { position: 'absolute', left: BX + 244 + 'px', top: BY + 22 + 'px', width: '412px', height: '18px', background: 'linear-gradient(90deg,#8fe6b4 0 58%,#ff9ec4 58% 100%)', boxShadow: 'inset 0 -6px 0 rgba(0,0,0,.08),inset 0 3px 0 rgba(255,255,255,.6)' }); st.appendChild(pw);
-txt('5285', BX + 250, BY + 19, { c: '#ffffff', ol: '#2f6b55' }); txt('3912', BX + 596, BY + 19, { c: '#ffffff', ol: '#8a3a64' });
+box('pf', BX + 270, BY + 8, 440, 46, F_PANEL);
+const pw = document.createElement('div'); Object.assign(pw.style, { position: 'absolute', left: BX + 284 + 'px', top: BY + 22 + 'px', width: '412px', height: '18px', background: 'linear-gradient(90deg,' + T.hp[0] + ' 0 58%,' + T.hp[1] + ' 58% 100%)', boxShadow: 'inset 0 -6px 0 rgba(0,0,0,.1),inset 0 3px 0 rgba(255,255,255,.5)' }); st.appendChild(pw);
+txt('5285', BX + 290, BY + 19, { c: '#ffffff', ol: '#2f5a44' }); txt('3912', BX + 636, BY + 19, { c: '#ffffff', ol: '#7a2a4a' });
 // ---------- 单位 ----------
 const units = [
-  { id: 'dog', r: 0, c: 3 }, { id: 'teddy', r: 1, c: 3 }, { id: 'fox', r: 2, c: 3 }, { id: 'panda', r: 3, c: 2 },
-  { id: 'duck', r: 1, c: 1 }, { id: 'penguin', r: 2, c: 0 }, { id: 'bunny', r: 3, c: 0 }
+  { id: 'redpanda', r: 0, c: 2 }, { id: 'teddy', r: 1, c: 3 }, { id: 'fox', r: 2, c: 3 }, { id: 'panda', r: 3, c: 3 },
+  { id: 'duck', r: 1, c: 1 }, { id: 'penguin', r: 2, c: 0 }, { id: 'bunny', r: 3, c: 1 }, { id: 'dog', r: 0, c: 0 }
 ];
+const myTr = {}; units.forEach((u) => UTR[u.id].forEach((t) => { myTr[t] = (myTr[t] || 0) + 1; }));
 const foes = [{ k: 'blob', r: 0, c: 4 }, { k: 'big', r: 1, c: 5 }, { k: 'blob', r: 2, c: 4 }, { k: 'chief', r: 3, c: 6 }, { k: 'spike', r: 0, c: 7 }, { k: 'spike', r: 2, c: 7 }];
 const layer = document.createElement('div'); layer.className = 'abs'; layer.style.left = BX + 'px'; layer.style.top = BY + 'px'; st.appendChild(layer);
 const actors = [];
-function place(a) { const p = cellPos(a.r, a.c); a.el.style.left = (p.x + 15 - a.w / 2 + (a.dx || 0)) * S + 'px'; a.el.style.top = (p.y + 8 - a.h + (a.dy || 0)) * S + 'px'; a.el.style.zIndex = 10 + a.r; }
-function shadow(a) { const p = cellPos(a.r, a.c); const sh = document.createElement('div'); Object.assign(sh.style, { position: 'absolute', left: (p.x + 7) * S + 'px', top: (p.y + 5) * S + 'px', width: 16 * S + 'px', height: 3 * S + 'px', background: 'rgba(107,63,138,.22)', zIndex: 5 }); layer.appendChild(sh); }
+function place(a) { const p = cellPos(a.r, a.c); a.el.style.left = (p.x + 13 - a.w / 2 + (a.dx || 0)) * S + 'px'; a.el.style.top = (p.y + 8 - a.h + (a.dy || 0)) * S + 'px'; a.el.style.zIndex = 10 + a.r; }
+function shadow(a) { const p = cellPos(a.r, a.c); const sh = document.createElement('div'); Object.assign(sh.style, { position: 'absolute', left: (p.x + 5) * S + 'px', top: (p.y + 5) * S + 'px', width: 16 * S + 'px', height: 3 * S + 'px', background: 'rgba(60,30,90,.2)', zIndex: 5 }); layer.appendChild(sh); }
 units.forEach((u, i) => { const el = document.createElement('canvas'); el.width = 32; el.height = 36; el.style.position = 'absolute'; el.style.width = '96px'; el.style.height = '108px'; layer.appendChild(el);
   const a = { ...u, el, w: 32, h: 36, t: i * 3, mine: true, hp: .55 + (i * .07) % .45, star: i % 3 === 1 ? 2 : 1 }; actors.push(a); place(a); shadow(a);
-  const hb = document.createElement('div'); hb.className = 'hpbar'; hb.innerHTML = '<i style="width:' + a.hp * 100 + '%;background:#5fd69a"></i>'; layer.appendChild(hb); a.hb = hb;
+  if (TIP && UTR[a.id].includes(TIP)) el.style.filter = 'drop-shadow(3px 0 0 #ffd24a) drop-shadow(-3px 0 0 #ffd24a) drop-shadow(0 3px 0 #ffd24a) drop-shadow(0 -3px 0 #ffd24a)';
+  const hb = document.createElement('div'); hb.className = 'hpbar'; hb.style.outlineColor = T.panel[4]; hb.innerHTML = '<i style="width:' + a.hp * 100 + '%;background:' + T.hp[0] + '"></i>'; layer.appendChild(hb); a.hb = hb;
   if (a.star === 2) { a.stars = document.createElement('div'); a.stars.style.position = 'absolute'; a.stars.style.zIndex = 51; layer.appendChild(a.stars); for (let k = 0; k < 2; k++) { const s2 = pix(7, 7, STAR, CP); s2.style.cssText = 'position:absolute;left:' + k * 18 + 'px;width:21px;height:21px;image-rendering:pixelated'; a.stars.appendChild(s2); } } });
 foes.forEach((f, i) => { const s = P.foe(f.k, 0); const el = document.createElement('canvas'); el.width = s.width; el.height = s.height; el.style.position = 'absolute'; el.style.width = s.width * S + 'px'; el.style.height = s.height * S + 'px'; layer.appendChild(el);
   const a = { ...f, el, w: s.width, h: s.height, t: i * 2, mine: false, hp: .3 + (i * .17) % .6 }; actors.push(a); place(a); shadow(a);
-  const hb = document.createElement('div'); hb.className = 'hpbar'; hb.innerHTML = '<i style="width:' + a.hp * 100 + '%;background:#ff7fae"></i>'; layer.appendChild(hb); a.hb = hb; });
-// 伤害数字（像素字）
+  const hb = document.createElement('div'); hb.className = 'hpbar'; hb.style.outlineColor = T.panel[4]; hb.innerHTML = '<i style="width:' + a.hp * 100 + '%;background:' + T.hp[1] + '"></i>'; layer.appendChild(hb); a.hb = hb; });
 const nums = [];
-function pop(a, n, crit) { const p = cellPos(a.r, a.c); const d = txt(String(n), 0, 0, { c: crit ? '#ffe14a' : '#ffffff', ol: crit ? '#c0501a' : PLUM, big: crit, parent: layer }); d.style.zIndex = 99; nums.push({ d, x: (p.x + 8) * S, y: (p.y - a.h + 4) * S, t: 0 }); }
+function pop(a, n, crit) { const p = cellPos(a.r, a.c); const d = txt(String(n), 0, 0, { c: crit ? '#ffe14a' : '#ffffff', ol: crit ? '#c0501a' : '#5a2a6a', big: crit, parent: layer }); d.style.zIndex = 99; nums.push({ d, x: (p.x + 6) * S, y: (p.y - a.h + 4) * S, t: 0 }); }
 let tick = 0;
 function frame_() {
   tick++;
@@ -97,69 +127,93 @@ function frame_() {
       if (a.c >= 2) { if (ph < 9) { pose = 'atk'; fr = Math.min(2, Math.floor(ph / 3)); a.dx = ph >= 6 ? 3 : 0; } else { a.dx = 0; } }
       else if (a.id === 'duck') { if (ph < 6) { pose = 'cast'; fr = Math.floor(ph / 3) % 2; } }
       else { if (ph < 9) { pose = 'throw'; fr = Math.min(2, Math.floor(ph / 3)); } }
-      if (a.id === 'panda' && (tick % 48) < 12) { pose = 'walk'; fr = Math.floor(tick / 3) % 4; }
       const s = P.sprite(a.id, pose, fr); const g = a.el.getContext('2d'); g.clearRect(0, 0, 32, 36); g.drawImage(s, 0, 0);
       const tgt = actors.find((f) => !f.mine && f.r === a.r) || actors.find((f) => !f.mine);
-      if (ph === 7 && a.c >= 2) pop(tgt, 20 + (tick * 7) % 60, tick % 5 === 0);
-      if (ph === 8 && a.c < 2 && a.id !== 'duck') pop(tgt, 15 + (tick * 3) % 40, false);
+      if (!STILL && ph === 7 && a.c >= 2) pop(tgt, 20 + (tick * 7) % 60, tick % 5 === 0);
+      if (!STILL && ph === 8 && a.c < 2 && a.id !== 'duck') pop(tgt, 15 + (tick * 3) % 40, false);
     } else {
       const s = P.foe(a.k, Math.floor((tick + a.t) / 5) % 2); const g = a.el.getContext('2d'); g.clearRect(0, 0, a.w, a.h); g.drawImage(s, 0, 0);
       a.el.style.transform = 'scaleX(-1)';
     }
     place(a);
-    const p = cellPos(a.r, a.c); a.hb.style.left = (p.x + 15 - 12 + (a.dx || 0)) * S + 'px'; a.hb.style.top = (p.y + 8 - a.h - 3) * S + 'px'; a.hb.style.width = '72px'; a.hb.style.zIndex = 50;
-    if (a.stars) { a.stars.style.left = (p.x + 15 - 6 + (a.dx || 0)) * S + 'px'; a.stars.style.top = (p.y + 8 - a.h - 11) * S + 'px'; }
+    const p = cellPos(a.r, a.c); a.hb.style.left = (p.x + 13 - 12 + (a.dx || 0)) * S + 'px'; a.hb.style.top = (p.y + 8 - a.h - 3) * S + 'px'; a.hb.style.width = '72px'; a.hb.style.zIndex = 50;
+    if (a.stars) { a.stars.style.left = (p.x + 13 - 6 + (a.dx || 0)) * S + 'px'; a.stars.style.top = (p.y + 8 - a.h - 11) * S + 'px'; }
   });
   for (let i = nums.length - 1; i >= 0; i--) { const n = nums[i]; n.t++; n.d.style.left = n.x + 'px'; n.d.style.top = n.y - Math.round(n.t * 3 * (n.t < 8 ? 1 : .5)) + 'px'; n.d.style.opacity = n.t > 14 ? 0 : 1; if (n.t > 16) { n.d.remove(); nums.splice(i, 1); } }
 }
 setInterval(frame_, 70); frame_();
-// ---------- 顶栏 ----------
+// ---------- 羁绊栏（战场左边，像金铲铲） ----------
+const trList = Object.keys(myTr).map((t) => { const at = TR[t][1], n = myTr[t]; let lv = 0; at.forEach((v, i) => { if (n >= v) lv = i + 1; }); const tier = lv === 0 ? 'off' : lv === at.length ? 'gold' : lv === 1 && at.length === 3 ? 'bronze' : lv === 1 ? 'bronze' : 'silver'; return { t, n, at, lv, tier }; })
+  .sort((a, b) => (b.lv > 0) - (a.lv > 0) || ['gold', 'silver', 'bronze', 'off'].indexOf(a.tier) - ['gold', 'silver', 'bronze', 'off'].indexOf(b.tier) || b.n - a.n);
+const TX = BX + 6, TY = BY + 66, RH = 44;
+trList.forEach((r, i) => {
+  const y = TY + i * RH, on = r.lv > 0, sel = TIP === r.t;
+  const row = box('btn', TX, y, 172, RH - 4, sel ? frame(T.panel[0], '#ffd24a', '#fff3b0', T.panel[3], T.panel[4]) : on ? F_PANEL : F_INSET); row.style.opacity = on || sel ? 1 : .92;
+  badge(r.t, r.tier, TX + 6, y + 3, 3);
+  txt(TR[r.t][0], TX + 42, y + 8, { c: on ? INK : T.soft });
+  // 档位：到了的亮，没到的灰；没激活的显示 1/2
+  const html = on ? r.at.map((v, k) => '<span style="color:' + (k < r.lv ? (r.tier === 'gold' ? '#d08a10' : r.tier === 'silver' ? '#6a7a9a' : '#c0642a') : T.soft) + '">' + v + '</span>').join('<span style="color:' + T.soft + '">&gt;</span>') : r.n + '/' + r.at[0];
+  txt(html, TX + 96, y + 8, { html: true, c: T.soft });
+});
+// 悬停说明（?tip=bear）
+const DESC = { bear: ['开场送护盾', [[2, '护盾 200'], [3, '护盾 450']]], forest: ['闪避攻击', [[2, '闪避 15%'], [4, '闪避 30%']]], sing: ['全队攒能量更快', [[2, '+20%'], [4, '+45%']]] };
+if (TIP && DESC[TIP]) {
+  const r = trList.find((x) => x.t === TIP), D = DESC[TIP], tx = TX + 182, ty = TY;
+  box('pf', tx, ty, 300, 236, F_PANEL).style.zIndex = 200;
+  const wrap = document.createElement('div'); wrap.className = 'abs'; wrap.style.cssText = 'left:0;top:0;z-index:201'; st.appendChild(wrap);
+  badge(TIP, r.tier, tx + 16, ty + 16, 3, wrap); txt(TR[TIP][0], tx + 56, ty + 18, { parent: wrap, big: false }); txt(r.n + ' 只', tx + 230, ty + 18, { parent: wrap, c: '#d08a10' });
+  txt(D[0], tx + 18, ty + 62, { parent: wrap });
+  D[1].forEach((l, k) => { const ok = r.n >= l[0]; txt('(' + l[0] + ') ' + l[1], tx + 18, ty + 96 + k * 30, { parent: wrap, c: ok ? (ok && k === r.lv - 1 ? '#d08a10' : INK) : T.soft }); });
+  const mem = Object.keys(UTR).filter((id) => UTR[id].includes(TIP)); const owned = new Set(units.map((u) => u.id));
+  mem.forEach((id, k) => { box('btn', tx + 16 + k * 66, ty + 166, 62, 62, owned.has(id) ? F_GOLD : F_INSET, wrap); head(id, tx + 22 + k * 66, ty + 174, 1.7, wrap, !owned.has(id)); });
+}
+// ---------- 顶栏：波次进度 ----------
 box('pf', 280, 0, 924, 56, F_PANEL);
-box('btn', 290, 8, 112, 40, F_PINK); txt('第6波', 290, 16, { c: '#ffffff', ol: '#8a3a64', w: 112 });
-const traits = [['元气', '2/4', 1, '#ff8fb8'], ['森林', '2/4', 1, '#72d2a2'], ['贪吃', '2/3', 1, '#f2a93a'], ['水边', '2/3', 1, '#93b8f4'], ['汪汪', '1/2', 0, '#c9a4e8']];
-traits.forEach((t, i) => { const x = 410 + i * 134; box('btn', x, 8, 130, 40, t[2] ? frame('#fffafd', t[3], '#ffffff', '#f3e3ef') : F_INSET);
-  const hx = pix(7, 8, ['..ooo..', '.ommmo.', 'ommwmmo', 'ommmmmo', 'ommmmmo', 'ommmmmo', '.ommmo.', '..ooo..'], { o: t[2] ? PLUM : '#c9a4e0', m: t[2] ? t[3] : '#eadcf2', w: '#ffffff' }); cv(hx, x + 11, 16, 3);
-  txt(t[0], x + 34, 16, { c: t[2] ? PLUM : '#b9a0cc' }); txt(t[1], x + 84, 16, { c: t[2] ? '#d0507e' : '#c9b4d8' }); });
-heart(1092, 16, 3); txt('100', 1120, 16, { c: '#d0507e' });
+box('btn', 290, 8, 112, 40, F_A); txt('第6波', 290, 16, { c: '#ffffff', ol: T.a[4], w: 112 });
+const waves = [[6, 'blob', 1], [7, 'blob', 0], [8, 'chief', 0], [9, 'blob', 0], [10, 'king', 0]];
+const lineD = document.createElement('div'); Object.assign(lineD.style, { position: 'absolute', left: '440px', top: '27px', width: '400px', height: '0', borderTop: '6px dotted ' + T.soft }); st.appendChild(lineD);
+waves.forEach((w, i) => { const x = 420 + i * 100; box('btn', x, 6, 48, 44, w[2] ? F_GOLD : w[1] === 'king' ? F_A : w[1] === 'chief' ? F_B : F_INSET); const s = P.foe(w[1], 0); const c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); const sc = w[1] === 'king' ? .75 : w[1] === 'chief' ? .85 : 1; cv(c, x + 24 - s.width * sc / 2, 28 - s.height * sc / 2, sc); });
+heart(940, 16, 3); txt('100', 970, 16, { c: '#d0507e' });
+coin(1060, 16, 3); txt('30', 1090, 16, { c: '#c07a10' }); cv(pix(7, 8, ['..ooo..', '.ohhho.', 'ohhwhho', 'ohwhhho', 'ohhhhho', 'ohhhhho', '.ohhho.', '..ooo..'], { o: '#5a2a8a', h: '#b98cff', w: '#ffffff' }), 1140, 16, 3); txt('1', 1166, 16, { c: '#8a4ad0' });
 // ---------- 左：转转机 ----------
 box('pf', 6, 0, 276, 718, F_PANEL);
 box('pf', 20, 24, 232, 300, F_GOLD);
-// 机器顶上的小牌子
-box('btn', 52, 10, 168, 44, F_PINK); txt('召唤转转机', 52, 20, { c: '#ffffff', ol: '#8a3a64', w: 168 }); spark(30, 20, '#ffffff'); spark(232, 30, '#fff7cc');
+box('btn', 52, 10, 168, 44, F_A); txt('召唤转转机', 52, 20, { c: '#ffffff', ol: T.a[4], w: 168 }); spark(30, 20, '#ffffff'); spark(232, 30, '#fff7cc');
 const roster = ['bunny', 'dog', 'duck', 'fox', 'piggy', 'elephant'];
 box('pf', 34, 62, 204, 46, F_PANEL);
 roster.forEach((id, i) => { const s = P.sprite(id, 'idle', 0); const c = document.createElement('canvas'); c.width = 20; c.height = 16; c.getContext('2d').drawImage(s, -6, -1); cv(c, 44 + i * 32, 70, 1.5); });
 const reels = ['fox', 'fox', 'fox', 'dog', 'duck', 'bunny', 'piggy', 'fox', 'duck'];
 box('pf', 34, 112, 204, 204, F_INSET);
-reels.forEach((id, i) => { const x = 46 + (i % 3) * 62, y = 124 + Math.floor(i / 3) * 62; box('btn', x, y, 58, 58, i < 3 ? F_GOLD : F_PANEL); const s = P.sprite(id, i < 3 ? 'cheer' : 'idle', 0); const c = document.createElement('canvas'); c.width = 22; c.height = 20; c.getContext('2d').drawImage(s, -5, -1); cv(c, x + 8, y + 8, 1.9); });
+reels.forEach((id, i) => { const x = 46 + (i % 3) * 62, y = 124 + Math.floor(i / 3) * 62; box('btn', x, y, 58, 58, i < 3 ? F_GOLD : F_PANEL); const s = P.sprite(id, i < 3 ? 'cheer' : 'idle', 0); const c = document.createElement('canvas'); c.width = 22; c.height = 20; c.getContext('2d').drawImage(s, -5, 0); cv(c, x + 8, y + 8, 1.9); });
 spark(40, 128, '#ffe14a'); spark(222, 172, '#ffe14a');
-box('btn', 20, 334, 232, 56, F_MINT); txt('转一下!', 34, 343, { c: '#ffffff', ol: '#2f6b55', big: true }); box('btn', 164, 344, 80, 36, F_PANEL); txt('免费2', 164, 350, { c: '#2f8a62', w: 80 });
-txt('道具', 20, 404, { c: PLUM, w: 232 });
+box('btn', 20, 334, 232, 56, F_GO); txt('转一下!', 34, 343, { c: '#ffffff', ol: T.go[4], big: true }); box('btn', 164, 344, 80, 36, F_PANEL); txt('免费2', 164, 350, { w: 80 });
+txt('道具', 20, 404, { w: 232 });
 const ITM = [['#ff8fb8', 'b'], ['#ffd24a', 's'], ['#93b8f4', 'g'], null, null, null, null, null];
 const ICONS = { b: ['..oo..', '.oppo.', 'oppwpo', 'oppppo', '.oppo.', '..oo..'], s: ['o....o', 'oo..oo', '.oooo.', '.oppo.', 'oppppo', '.oooo.'], g: ['.oooo.', 'oppppo', 'opwppo', 'oppppo', '.oppo.', '..oo..'] };
-ITM.forEach((it, i) => { const x = 26 + (i % 4) * 56, y = 434 + Math.floor(i / 4) * 56; box('btn', x, y, 52, 52, it ? F_PANEL : F_INSET); if (it) cv(pix(6, 6, ICONS[it[1]], { o: PLUM, p: it[0], w: '#fff' }), x + 11, y + 11, 5); });
-txt('好朋友', 20, 556, { c: PLUM, w: 232 });
+ITM.forEach((it, i) => { const x = 26 + (i % 4) * 56, y = 434 + Math.floor(i / 4) * 56; box('btn', x, y, 52, 52, it ? F_PANEL : F_INSET); if (it) cv(pix(6, 6, ICONS[it[1]], { o: '#5a2a6a', p: it[0], w: '#fff' }), x + 11, y + 11, 5); });
+txt('好朋友', 20, 556, { w: 232 });
 box('pf', 20, 586, 232, 120, F_INSET);
-[['dog', 'teddy'], ['bunny', 'duck']].forEach((pair, i) => { pair.forEach((id, k) => { const s = P.sprite(id, 'cheer', 0); cv(s, 36 + k * 52 + i * 112, 600, 1.5); }); heart(70 + i * 112, 664, 2); });
+[['dog', 'teddy'], ['bunny', 'duck']].forEach((pair, i) => { pair.forEach((id, k) => { cv(P.sprite(id, 'cheer', 0), 36 + k * 52 + i * 112, 600, 1.5); }); heart(70 + i * 112, 664, 2); });
 // ---------- 板凳 ----------
 box('pf', 280, 516, 924, 70, F_PANEL);
 for (let i = 0; i < 9; i++) box('btn', 296 + i * 100, 524, 94, 54, F_INSET);
 cv(P.sprite('siamese', 'idle', 0), 318, 506, 2.2); cv(P.sprite('piggy', 'idle', 1), 418, 506, 2.2);
 // ---------- 商店 ----------
 box('pf', 280, 588, 924, 132, F_PANEL);
-box('btn', 292, 598, 112, 40, F_SKY); txt('6级', 292, 606, { c: '#3b5a96', w: 112 });
-const xb = document.createElement('div'); Object.assign(xb.style, { position: 'absolute', left: '414px', top: '612px', width: '150px', height: '12px', background: 'linear-gradient(90deg,#93b8f4 0 40%,#f3e3ef 40%)', outline: '3px solid #3b5a96' }); st.appendChild(xb);
-txt('14/36', 572, 606, { c: '#3b5a96' });
-box('btn', 292, 642, 112, 36, F_SKY); txt('升级', 300, 648, { c: '#3b5a96' }); coin(358, 653, 2); txt('4', 378, 648, { c: '#c07a10' });
-box('btn', 292, 680, 112, 36, F_PINK); txt('刷新', 300, 686, { c: '#8a3a64' }); coin(358, 691, 2); txt('2', 378, 686, { c: '#c07a10' });
-coin(660, 604, 3); txt('30', 690, 606, { c: '#c07a10', big: false });
+box('btn', 292, 598, 112, 40, F_B); txt('6级', 292, 606, { c: T.b[4], w: 112 });
+const xb = document.createElement('div'); Object.assign(xb.style, { position: 'absolute', left: '414px', top: '612px', width: '150px', height: '12px', background: 'linear-gradient(90deg,' + T.b[1] + ' 0 40%,' + T.inset[0] + ' 40%)', outline: '3px solid ' + T.b[4] }); st.appendChild(xb);
+txt('14/36', 572, 606, { c: T.b[4] });
+box('btn', 292, 642, 112, 36, F_B); txt('升级', 300, 648, { c: T.b[4] }); coin(358, 653, 2); txt('4', 378, 648, { c: '#c07a10' });
+box('btn', 292, 680, 112, 36, F_A); txt('刷新', 300, 686, { c: T.a[4] }); coin(358, 691, 2); txt('2', 378, 686, { c: '#c07a10' });
 [['30%', '#9aa0b8'], ['40%', '#3fb07a'], ['25%', '#4a8ae8'], ['5%', '#b060e8']].forEach((o, i) => txt(o[0], 930 + i * 66, 606, { c: o[1] }));
 const shop = [['bunny', 1, '#b9bfd4', '蜜桃'], ['elephant', 4, '#c07bff', '蓝莓'], ['penguin', 2, '#72d2a2', '浓缩'], ['husky', 3, '#93b8f4', '伯爵灰'], ['monkey', 2, '#72d2a2', '焦糖']];
-shop.forEach((s2, i) => { const x = 416 + i * 156; box('btn', x, 638, 150, 78, F_CARD(s2[2])); const sp = P.sprite(s2[0], 'idle', i % 2); const c = document.createElement('canvas'); c.width = 32; c.height = 24; c.getContext('2d').drawImage(sp, 0, 0); cv(c, x + 6, 644, 2); txt(s2[3], x + 72, 652, { c: PLUM }); coin(x + 74, 684, 2); txt(String(s2[1]), x + 94, 680, { c: '#c07a10' }); });
+shop.forEach((s2, i) => { const x = 416 + i * 156; box('btn', x, 638, 150, 78, F_CARD(s2[2])); const sp = P.sprite(s2[0], 'idle', i % 2); const c = document.createElement('canvas'); c.width = 32; c.height = 24; c.getContext('2d').drawImage(sp, 0, 0); cv(c, x + 2, 644, 2);
+  txt(s2[3], x + 66, 648, {}); UTR[s2[0]].forEach((t, k) => badge(t, myTr[t] ? 'bronze' : 'off', x + 66 + k * 22, 680, 2)); coin(x + 112, 684, 2); txt(String(s2[1]), x + 128, 680, { c: '#c07a10' }); });
 // ---------- 右边按钮 ----------
-box('btn', 1208, 6, 66, 176, F_MINT); txt('开', 1208, 46, { c: '#ffffff', ol: '#2f6b55', big: true, w: 66 }); txt('打', 1208, 96, { c: '#ffffff', ol: '#2f6b55', big: true, w: 66 });
-box('btn', 1208, 190, 66, 56, F_PANEL); txt('1x', 1208, 206, { c: PLUM, w: 66 });
-box('btn', 1208, 254, 66, 56, F_PANEL); txt('图鉴', 1208, 270, { c: PLUM, w: 66, small: false });
-box('btn', 1208, 318, 66, 56, F_PANEL); txt('?', 1208, 334, { c: PLUM, w: 66 });
+box('btn', 1208, 6, 66, 176, F_GO); txt('开', 1208, 46, { c: '#ffffff', ol: T.go[4], big: true, w: 66 }); txt('打', 1208, 96, { c: '#ffffff', ol: T.go[4], big: true, w: 66 });
+box('btn', 1208, 190, 66, 56, F_PANEL); txt('1x', 1208, 206, { w: 66 });
+box('btn', 1208, 254, 66, 56, F_PANEL); txt('图鉴', 1208, 270, { w: 66 });
+box('btn', 1208, 318, 66, 56, F_PANEL); txt('主题', 1208, 334, { w: 66 });
+box('btn', 1208, 382, 66, 56, F_PANEL); txt('?', 1208, 398, { w: 66 });
 document.fonts.ready.then(() => { window.done = 1; });
 </script>
