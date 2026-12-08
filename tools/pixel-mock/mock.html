@@ -1,0 +1,138 @@
+<!doctype html><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#0b0618;overflow:hidden}
+#st{position:relative;width:1280px;height:720px;overflow:hidden;background:#140c2c}
+canvas{image-rendering:pixelated;display:block}
+.abs{position:absolute}
+.pf{position:absolute;border-style:solid;border-width:12px;border-image-slice:4 fill;border-image-width:12px;border-image-repeat:stretch;image-rendering:pixelated;box-sizing:border-box}
+.btn{position:absolute;display:grid;place-items:center;box-sizing:border-box;border-style:solid;border-width:12px;border-image-slice:4 fill;border-image-width:12px;image-rendering:pixelated}
+.tx{position:absolute}
+.u{position:absolute}
+.hpbar{position:absolute;height:6px;background:#120a24;outline:3px solid #120a24}
+.hpbar i{display:block;height:100%}
+</style>
+<div id="st"></div>
+<script src="../../game/pixelart.js"></script>
+<script>
+const P = window.BDD_PIXELART, st = document.getElementById('st');
+// ---------- 9 宫格像素框（12×12，每格 3 倍） ----------
+function frame(fill, edge, light, shadow) {
+  const c = document.createElement('canvas'); c.width = c.height = 12; const x = c.getContext('2d');
+  x.fillStyle = '#0d0820'; x.fillRect(1, 0, 10, 12); x.fillRect(0, 1, 12, 10);
+  x.fillStyle = edge; x.fillRect(2, 1, 8, 10); x.fillRect(1, 2, 10, 8);
+  x.fillStyle = fill; x.fillRect(3, 3, 6, 6); x.fillRect(2, 3, 8, 6); x.fillRect(3, 2, 6, 8);
+  x.fillStyle = light; x.fillRect(3, 2, 6, 1); x.fillRect(2, 3, 1, 6);
+  x.fillStyle = shadow; x.fillRect(3, 9, 6, 1); x.fillRect(9, 3, 1, 6);
+  return 'url(' + c.toDataURL() + ')';
+}
+const F_PANEL = frame('#2a1d52', '#6b4a92', '#3b2a6a', '#1e1440'), F_GOLD = frame('#ffcf4a', '#8a5a08', '#fff3b0', '#c98a12'),
+      F_PLUM = frame('#3b2a6a', '#120a24', '#5a4596', '#271a4a'), F_DARK = frame('#150d2e', '#4a3780', '#1e1440', '#0d0820'),
+      F_CARD = (c) => frame('#2a1d52', c, '#3b2a6a', '#1e1440');
+function box(cls, x, y, w, h, img) { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderImageSource: img }); st.appendChild(d); return d; }
+function txt(s, px, col, x, y, scale, ol, parent) { if (/[\u4e00-\u9fff]/.test(s) && px < 11) px = 11; const c = P.text(s, px, col, ol || '#120a24'); c.className = 'tx'; c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.width = c.width * (scale || 2) + 'px'; (parent || st).appendChild(c); return c; }
+function cv(c, x, y, s, parent) { c.style.position = 'absolute'; c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.width = c.width * s + 'px'; c.style.height = c.height * s + 'px'; (parent || st).appendChild(c); return c; }
+function coin(x, y, s) { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.fillStyle = '#8a5a08'; g.fillRect(2, 0, 4, 8); g.fillRect(0, 2, 8, 4); g.fillRect(1, 1, 6, 6); g.fillStyle = '#ffcf4a'; g.fillRect(2, 1, 4, 6); g.fillRect(1, 2, 6, 4); g.fillStyle = '#fff3b0'; g.fillRect(2, 2, 2, 1); g.fillRect(2, 2, 1, 2); return cv(c, x, y, s || 3); }
+function heart(x, y) { const c = document.createElement('canvas'); c.width = 9; c.height = 8; const g = c.getContext('2d'); g.fillStyle = '#7a0a2e'; [[1,0,3,1],[5,0,3,1],[0,1,9,3],[1,4,7,1],[2,5,5,1],[3,6,3,1],[4,7,1,1]].forEach(r => g.fillRect(...r)); g.fillStyle = '#ff4f7a'; [[1,1,3,2],[5,1,3,2],[1,3,7,1],[2,4,5,1],[3,5,3,1]].forEach(r => g.fillRect(...r)); g.fillStyle = '#ffd0dc'; g.fillRect(2, 1, 1, 1); return cv(c, x, y, 3); }
+// ---------- 战场 ----------
+const BX = 292, BY = 56, S = 3;
+box('pf', BX - 12, BY - 12, 900 + 24, 450 + 24, F_GOLD);
+cv(P.scene(300, 150), BX, BY, S);
+// 格子：每格一个像素小方台
+const cellsC = document.createElement('canvas'); cellsC.width = 300; cellsC.height = 150; const cx = cellsC.getContext('2d');
+const cellPos = (r, c) => ({ x: 22 + c * 33 + (c >= 4 ? 6 : 0) - r * 2, y: 88 + r * 14 });
+for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { const p = cellPos(r, c); cx.fillStyle = c < 4 ? 'rgba(255,255,255,.16)' : 'rgba(30,14,70,.28)'; cx.fillRect(p.x + 2, p.y, 26, 10); cx.fillRect(p.x, p.y + 2, 30, 6); cx.fillStyle = c < 4 ? 'rgba(255,255,255,.35)' : 'rgba(200,170,255,.18)'; cx.fillRect(p.x + 2, p.y, 26, 1); }
+cx.fillStyle = 'rgba(255,240,180,.55)'; for (let y = 80; y < 146; y += 4) cx.fillRect(152, y, 1, 2);
+cv(cellsC, BX, BY, S);
+// 门
+const portal = (side) => { const c = document.createElement('canvas'); c.width = 20; c.height = 30; const g = c.getContext('2d');
+  if (side === 'L') { g.fillStyle = '#8a5a08'; g.fillRect(2, 2, 16, 28); g.fillRect(4, 0, 12, 2); g.fillStyle = '#ffcf4a'; g.fillRect(3, 3, 14, 26); g.fillRect(5, 1, 10, 2); g.fillStyle = '#ffd6f0'; g.fillRect(5, 4, 10, 24); g.fillStyle = '#fff'; g.fillRect(7, 6, 6, 20); }
+  else { for (let r = 13; r > 0; r -= 3) { g.fillStyle = ['#ff4f7a', '#8a2ac8', '#ff8fb3', '#3a1060'][r % 4]; for (let a = 0; a < 40; a++) { const t = a / 40 * 6.283; g.fillRect(10 + Math.round(Math.cos(t) * r * .7), 15 + Math.round(Math.sin(t) * r), 1, 1); } } }
+  return c; };
+cv(portal('L'), BX + 6, BY + 230, S); cv(portal('R'), BX + 840, BY + 200, S);
+// 战力条
+box('pf', BX + 240, BY + 8, 420, 40, F_DARK);
+const pw = document.createElement('div'); Object.assign(pw.style, { position: 'absolute', left: BX + 252 + 'px', top: BY + 20 + 'px', width: '396px', height: '16px', background: 'linear-gradient(90deg,#4be38f 0 62%,#ff4f7a 62% 100%)' }); st.appendChild(pw);
+txt('5285', 8, '#0d3a1e', BX + 258, BY + 20, 2, '#9cffbf'); txt('3912', 8, '#4a0b1e', BX + 600, BY + 20, 2, '#ffb3c6');
+// ---------- 单位（按格子摆，动起来） ----------
+const units = [
+  { id: 'dog', r: 0, c: 3 }, { id: 'teddy', r: 1, c: 3 }, { id: 'fox', r: 2, c: 3 }, { id: 'panda', r: 3, c: 2 },
+  { id: 'duck', r: 1, c: 1 }, { id: 'penguin', r: 2, c: 0 }, { id: 'bunny', r: 3, c: 0 }
+];
+const foes = [{ k: 'blob', r: 0, c: 4 }, { k: 'big', r: 1, c: 5 }, { k: 'blob', r: 2, c: 4 }, { k: 'chief', r: 3, c: 6 }, { k: 'spike', r: 0, c: 7 }, { k: 'spike', r: 2, c: 7 }];
+const layer = document.createElement('div'); layer.className = 'abs'; layer.style.left = BX + 'px'; layer.style.top = BY + 'px'; st.appendChild(layer);
+const actors = [];
+function place(a) { const p = cellPos(a.r, a.c); a.el.style.left = (p.x + 15 - a.w / 2 + (a.dx || 0)) * S + 'px'; a.el.style.top = (p.y + 8 - a.h + (a.dy || 0)) * S + 'px'; a.el.style.zIndex = 10 + a.r; }
+units.forEach((u, i) => { const el = document.createElement('canvas'); el.width = 32; el.height = 36; el.style.position = 'absolute'; el.style.width = 96 + 'px'; el.style.height = 108 + 'px'; layer.appendChild(el);
+  const a = { ...u, el, w: 32, h: 36, pose: 'idle', t: i * 3, mine: true, hp: .55 + (i * .07) % .45, star: i % 3 === 1 ? 2 : 1 }; actors.push(a); place(a);
+  const hb = document.createElement('div'); hb.className = 'hpbar'; hb.innerHTML = '<i style="width:' + a.hp * 100 + '%;background:#4be38f"></i>'; layer.appendChild(hb); a.hb = hb; });
+foes.forEach((f, i) => { const s = P.foe(f.k, 0); const el = document.createElement('canvas'); el.width = s.width; el.height = s.height; el.style.position = 'absolute'; el.style.width = s.width * S + 'px'; el.style.height = s.height * S + 'px'; layer.appendChild(el);
+  const a = { ...f, el, w: s.width, h: s.height, t: i * 2, mine: false, hp: .3 + (i * .17) % .6 }; actors.push(a); place(a);
+  const hb = document.createElement('div'); hb.className = 'hpbar'; hb.innerHTML = '<i style="width:' + a.hp * 100 + '%;background:#ff4f7a"></i>'; layer.appendChild(hb); a.hb = hb; });
+// 伤害数字
+const nums = [];
+function pop(a, n, col) { const c = P.text(String(n), 9, col, '#120a24'); c.style.position = 'absolute'; c.style.width = c.width * 3 + 'px'; c.style.zIndex = 99; layer.appendChild(c); nums.push({ c, x: (cellPos(a.r, a.c).x + 10) * S, y: (cellPos(a.r, a.c).y - a.h + 2) * S, t: 0 }); }
+// 动画：近战轮流打，远程扔，偶尔施法；怪一抖一抖
+let tick = 0;
+function frame_() {
+  tick++;
+  actors.forEach((a) => {
+    if (a.mine) {
+      const ph = (tick + a.t) % 24;
+      let pose = 'idle', fr = Math.floor(tick / 6) % 2;
+      if (a.c >= 2) { if (ph < 9) { pose = 'atk'; fr = Math.min(2, Math.floor(ph / 3)); a.dx = ph >= 6 ? 3 : 0; } else { a.dx = 0; } }
+      else if (a.id === 'duck') { if (ph < 6) { pose = 'cast'; fr = Math.floor(ph / 3) % 2; } }
+      else { if (ph < 9) { pose = 'throw'; fr = Math.min(2, Math.floor(ph / 3)); } }
+      if (a.id === 'panda' && (tick % 48) < 12) { pose = 'walk'; fr = Math.floor(tick / 3) % 4; }
+      const s = P.sprite(a.id, pose, fr); const g = a.el.getContext('2d'); g.clearRect(0, 0, 32, 36); g.drawImage(s, 0, 0);
+      if (a.star === 2) { a.el.style.filter = 'drop-shadow(3px 0 0 #dfe8ff) drop-shadow(-3px 0 0 #dfe8ff)'; }
+      if (ph === 7 && a.c >= 2) pop(actors.find((f) => !f.mine && f.r === a.r) || actors.find((f) => !f.mine), 20 + (tick * 7) % 60, tick % 5 === 0 ? '#ffe066' : '#ffffff');
+      if (ph === 8 && a.c < 2 && a.id !== 'duck') pop(actors.find((f) => !f.mine && f.r === a.r) || actors.find((f) => !f.mine), 15 + (tick * 3) % 40, '#ffffff');
+    } else {
+      const s = P.foe(a.k, Math.floor((tick + a.t) / 5) % 2); const g = a.el.getContext('2d'); g.clearRect(0, 0, a.w, a.h); g.drawImage(s, 0, 0);
+      a.el.style.transform = 'scaleX(-1)';
+    }
+    place(a);
+    const p = cellPos(a.r, a.c); a.hb.style.left = (p.x + 15 - 12 + (a.dx || 0)) * S + 'px'; a.hb.style.top = (p.y + 8 - a.h - 3) * S + 'px'; a.hb.style.width = 72 + 'px'; a.hb.style.zIndex = 50;
+  });
+  for (let i = nums.length - 1; i >= 0; i--) { const n = nums[i]; n.t++; n.c.style.left = n.x + 'px'; n.c.style.top = n.y - n.t * 3 * (n.t < 8 ? 1 : .5) + 'px'; n.c.style.opacity = n.t > 14 ? 0 : 1; if (n.t > 16) { n.c.remove(); nums.splice(i, 1); } }
+}
+setInterval(frame_, 70); frame_();
+// ---------- 顶栏 ----------
+box('pf', 280, 0, 924, 54, F_PANEL);
+txt('第 6 波', 14, '#ffffff', 300, 12, 2);
+const traits = [['元气', '2/4', '#e9a774'], ['森林', '2/4', '#e9a774'], ['贪吃', '2/3', '#e9a774'], ['水边', '2/3', '#e9a774'], ['汪汪', '1/2', '#6b5f93'], ['熊熊', '1/2', '#6b5f93']];
+traits.slice(0, 5).forEach((t, i) => { const x = 410 + i * 132; box('btn', x, 8, 126, 40, t[2] === '#6b5f93' ? F_DARK : F_PLUM); const hx = document.createElement('canvas'); hx.width = 7; hx.height = 8; const g = hx.getContext('2d'); g.fillStyle = t[2]; g.fillRect(2, 0, 3, 8); g.fillRect(1, 1, 5, 6); g.fillRect(0, 2, 7, 4); cv(hx, x + 10, 16, 3); txt(t[0], 10, '#ffffff', x + 36, 12, 2); txt(t[1], 8, t[2] === '#6b5f93' ? '#8f86b3' : '#ffe3a0', x + 82, 15, 2); });
+heart(1090, 15); txt('100', 12, '#ffffff', 1124, 12, 2);
+// ---------- 左：转转机 ----------
+box('pf', 6, 0, 276, 718, F_PANEL);
+box('pf', 22, 30, 228, 296, F_GOLD);
+txt('召唤转转机', 12, '#3a2204', 80, 40, 2, '#fff3b0');
+const roster = ['bunny', 'dog', 'duck', 'fox', 'piggy', 'elephant'];
+roster.forEach((id, i) => { const s = P.sprite(id, 'idle', 0); const c = document.createElement('canvas'); c.width = 20; c.height = 18; c.getContext('2d').drawImage(s, -6, -1); cv(c, 38 + i * 34, 76, 1.6); });
+const reels = ['fox', 'fox', 'fox', 'dog', 'duck', 'bunny', 'piggy', 'fox', 'duck'];
+box('pf', 34, 108, 204, 206, F_DARK);
+reels.forEach((id, i) => { const x = 46 + (i % 3) * 62, y = 120 + Math.floor(i / 3) * 62; box('btn', x, y, 58, 58, i < 3 ? F_GOLD : F_PLUM); const s = P.sprite(id, 'idle', 0); const c = document.createElement('canvas'); c.width = 22; c.height = 20; c.getContext('2d').drawImage(s, -5, -1); cv(c, x + 8, y + 8, 1.9); });
+box('btn', 22, 340, 228, 52, F_GOLD); txt('转一下', 13, '#3a2204', 64, 352, 2, '#fff3b0'); txt('免费×2', 8, '#0f5a2a', 160, 356, 2, '#c8ffd9');
+txt('道具', 9, '#e8c87a', 118, 410, 2);
+const ITM = ['#f5b5c2', '#ffd45e', '#e9f0ff', null, null, null, null, null];
+ITM.forEach((c2, i) => { const x = 26 + (i % 4) * 58, y = 438 + Math.floor(i / 4) * 58; box('btn', x, y, 54, 54, c2 ? F_PLUM : F_DARK); if (c2) { const c = document.createElement('canvas'); c.width = 8; c.height = 8; const g = c.getContext('2d'); g.fillStyle = '#120a24'; g.fillRect(1, 1, 6, 6); g.fillStyle = c2; g.fillRect(2, 2, 4, 4); g.fillStyle = '#fff'; g.fillRect(2, 2, 1, 1); cv(c, x + 12, y + 12, 3.8); } });
+txt('好朋友 / 闹别扭', 9, '#e8c87a', 70, 572, 2);
+// ---------- 板凳 ----------
+box('pf', 280, 512, 924, 70, F_PANEL);
+for (let i = 0; i < 9; i++) box('btn', 300 + i * 99, 520, 92, 54, F_DARK);
+const bs = P.sprite('siamese', 'idle', 0); cv(bs, 314, 500, 2.2);
+// ---------- 商店 ----------
+box('pf', 280, 584, 924, 136, F_PANEL);
+txt('6级', 10, '#ffe3a0', 298, 594, 2); const xb = document.createElement('div'); Object.assign(xb.style, { position: 'absolute', left: '350px', top: '600px', width: '180px', height: '9px', background: 'linear-gradient(90deg,#8ee6ff 0 40%,#150d2e 40%)', outline: '3px solid #120a24' }); st.appendChild(xb); txt('14/36', 8, '#b5e1ff', 540, 594, 2);
+coin(612, 594); txt('30', 11, '#ffd45e', 642, 592, 2);
+[['30%', '#a3abc2'], ['40%', '#4fd18b'], ['25%', '#4aa8ff'], ['5%', '#c07bff']].forEach((o, i) => txt(o[0], 8, o[1], 920 + i * 56, 594, 2));
+box('btn', 292, 620, 120, 44, F_PLUM); txt('升级', 10, '#ffe9b0', 312, 630, 2); coin(372, 632, 2); txt('4', 8, '#ffd45e', 390, 630, 2);
+box('btn', 292, 668, 120, 44, F_PLUM); txt('刷新', 10, '#ffe9b0', 312, 678, 2); coin(372, 680, 2); txt('2', 8, '#ffd45e', 390, 678, 2);
+const shop = [['bunny', 1, '#a3abc2', '蜜桃'], ['elephant', 4, '#c07bff', '蓝莓'], ['penguin', 2, '#4fd18b', '浓缩'], ['husky', 3, '#4aa8ff', '伯爵灰'], ['monkey', 2, '#4fd18b', '焦糖']];
+shop.forEach((s2, i) => { const x = 424 + i * 154; box('btn', x, 618, 148, 96, F_CARD(s2[2])); const sp = P.sprite(s2[0], 'idle', 0); cv(sp, x + 46, 614, 1.8); txt(s2[3], 9, '#ffffff', x + 14, 690, 2); coin(x + 112, 692, 2); txt(String(s2[1]), 8, '#ffd45e', x + 130, 690, 2); });
+// ---------- 右边按钮 ----------
+box('btn', 1208, 6, 66, 170, F_GOLD); txt('开', 16, '#3a2204', 1226, 50, 2, '#fff3b0'); txt('打', 16, '#3a2204', 1226, 94, 2, '#fff3b0');
+box('btn', 1208, 186, 66, 56, F_PLUM); txt('1x', 12, '#ffe9b0', 1224, 200, 2);
+box('btn', 1208, 252, 66, 56, F_PLUM); txt('≡', 14, '#ffe9b0', 1228, 262, 2);
+window.done = 1;
+</script>
