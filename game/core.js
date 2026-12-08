@@ -444,7 +444,7 @@
     spike: { hp: 210, atk: 32, as: .7, rng: 3, arm: 5,  mana: 0 },    // 小怪（远程）
     big:   { hp: 850, atk: 44, as: .55, rng: 1, arm: 35, mana: 0 },   // 精英
     chief: { hp: 1500, atk: 62, as: .6, rng: 1, arm: 30, mana: 90, ab: 'kingSlam' },   // 小 Boss
-    king:  { hp: 2600, atk: 80, as: .6, rng: 1, arm: 40, mana: 100, ab: 'kingSlam' }
+    king:  { hp: 1600, atk: 60, as: .6, rng: 1, arm: 30, mana: 120, ab: 'kingSlam' }
   };
   // ---------- 掉落：多种多样 ----------
   // 每一项 [类型, 数值]：item 道具 / gold 金币袋 / tok 海克斯币 / xp 经验书 / hp 回血 / rr 免费刷新券 / unit 送一只布兜兜
@@ -482,10 +482,11 @@
   function bossOf(wave) { return wave % 10 === 0 ? 'king' : wave % 5 === 0 ? 'chief' : null; }   // 每 5 波小 Boss，每 10 波大 Boss
   function waveFoes(wave) {
     var R = rng(9973 * wave + 17), list = [], boss = bossOf(wave);
-    var n = Math.min(10, 3 + Math.floor(wave / 2)) - (boss ? 2 : 0), eliteP = wave >= 3 ? Math.min(.35, .1 + wave * .015) : 0;
-    for (var i = 0; i < n; i++) { var x = R(); list.push(x < eliteP ? 'big' : x < .62 ? 'blob' : 'spike'); }
+    // 前几波是热身：第 1 波只有 2 个软软的近战小怪，之后慢慢加
+    var n = wave === 1 ? 2 : wave === 2 ? 3 : Math.min(10, 3 + Math.floor(wave / 2)) - (boss ? 2 : 0), eliteP = wave >= 4 ? Math.min(.35, .08 + wave * .015) : 0;
+    for (var i = 0; i < n; i++) { var x = R(); list.push(wave === 1 ? 'blob' : x < eliteP ? 'big' : x < .62 ? 'blob' : 'spike'); }
     if (boss) list.push(boss);
-    var sc = powi(1.13, wave - 1), cells = [], out = [];
+    var EARLY = [0, .5, .65, .8, .9, .95], sc = powi(1.13, wave - 1) * (EARLY[wave] || 1), cells = [], out = [];
     for (var r = 0; r < ROWS; r++) for (var c = MY_COLS; c < COLS; c++) cells.push([r, c]);
     list.forEach(function (k, j) {
       var cols = k === 'spike' || k === 'king' || k === 'chief' ? [6, 7] : [4, 5], pick = null, tries = 0;   // 远程的在后排
