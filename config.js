@@ -69,10 +69,10 @@ window.SHOP_CONFIG = {
   // 下载页（网站「下载」）：安装包放在 Cloudflare R2（download.budoudou.ca），文件太大不能放在网站里
   // 空着 '' 的显示「即将上线」。文件名固定不带版本号；发新版：R2 上传同名文件覆盖，再把下面的 v= 换个新值（防 Cloudflare 缓存旧文件）
   downloads: {
-    win: 'https://download.budoudou.ca/Budoudou-Setup.exe?v=152', winSize: 110,
+    win: 'https://download.budoudou.ca/Budoudou-Setup.exe?v=160', winSize: 110,
     winStore: 'https://apps.microsoft.com/detail/9N67T9RF5MFC', winStoreLive: false,   // 商店审核通过、页面能打开以后，把 winStoreLive 改成 true
-    macArm: 'https://download.budoudou.ca/Budoudou-Mac-Apple.zip?v=152', macArmSize: 122,
-    macIntel: 'https://download.budoudou.ca/Budoudou-Mac-Intel.zip?v=152', macIntelSize: 126,
+    macArm: 'https://download.budoudou.ca/Budoudou-Mac-Apple.zip?v=160', macArmSize: 123,
+    macIntel: 'https://download.budoudou.ca/Budoudou-Mac-Intel.zip?v=160', macIntelSize: 127,
     ios: '',       // 上架 App Store 以后填 App Store 链接
     android: ''    // 上架 Google Play 以后填 Google Play 链接
   },

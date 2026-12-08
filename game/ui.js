@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   var G = window.BDD_GAME, X = window.BDD_GAME_TXT, A = window.BDD_GAME_ART, Q = new URLSearchParams(location.search);
+  var PXS = window.BDD_PX || { on: false }, PX = !!PXS.on;   // 像素皮肤（默认开；主题里选「经典」就是原来的高清画风）
   var lang = Q.get('lang') || (function () { try { return localStorage.getItem('budoudou_lang'); } catch (e) { return null; } })() || 'zh';
   if (!X.T[lang]) lang = 'zh';
   var IMG = Q.get('img') || '../images/illus/', PLAT = Q.get('p') === 'desk' ? 'desk' : 'mobile', BACK = Q.get('back') || '';
@@ -15,13 +16,14 @@
   var madeUp = (Q.get('mu') || '').split(',').filter(Boolean);
   try { var bonds = JSON.parse(localStorage.getItem('budoudou_bonds') || '{}'); Object.keys(bonds).forEach(function (k) { if (bonds[k] >= 3 && madeUp.indexOf(k) < 0) madeUp.push(k); }); } catch (e) { /* ignore */ }
 
-  function t(k, v) { var s = (X.T[lang] || X.T.zh)[k] || X.T.zh[k] || k; Object.keys(v || {}).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); }); return s; }
-  function L(o) { return o ? (o[lang] || o.zh) : ''; }
+  function t(k, v) { var s = (X.T[lang] || X.T.zh)[k] || X.T.zh[k] || k; Object.keys(v || {}).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); }); return apo(s); }
+  function L(o) { return o ? apo(o[lang] || o.zh) : ''; }
+  function apo(s) { return PX && typeof s === 'string' ? s.replace(/\u2019/g, "'") : s; }   // 像素字体里 ’ 是全角的，法语看着像多了空格
   function nm(id) { return G.NAMES[id] ? L(G.NAMES[id]) : ''; }
   function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function $(s, r) { return (r || document).querySelector(s); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-  function img(id) { return IMG + id + '.webp'; }
+  function img(id) { return PX ? PXS.url(id) : IMG + id + '.webp'; }
   function itemIcon(it) { if (it.indexOf('helm_') === 0) { var tr = it.slice(5); return '<span class="helm tr-' + tr + '">' + A.traitSvg(tr) + '</span>'; } return '<span class="emo">' + ((X.IT[it] || {}).i || '?') + '</span>'; }
   function dropIcon(d) {   // 掉落：道具 / 金币袋 / 海克斯币 / 经验书 / 回血 / 刷新券 / 布兜兜
     if (typeof d === 'string') return itemIcon(d);
@@ -76,6 +78,7 @@
 
   var run = null, phase = 'title', speed = 1, ui = {};
   try { speed = +localStorage.getItem('bdd_brawl_speed') || 1; } catch (e) { /* ignore */ }
+  window.BDD_PX_SPEED = speed;
 
   // ================= 标题 =================
   function title() {
@@ -98,6 +101,7 @@
         '</div>' +
         (best ? '<p class="t-best">🏆 ' + esc(t('best', { n: best })) + '</p>' : '') +
       '</div>' +
+      '<button class="t-theme" data-a="themes">' + THEME_ICON + '<b>' + esc(t('theme')) + '</b></button>' +
       (BACK || PLAT === 'desk' ? '<button class="t-exit" data-a="exit" title="' + esc(t('back')) + '">✕</button>' : '') +
       '<div class="t-over" hidden></div></div>';
     stage.querySelector('[data-a=new]').onclick = function () { if (cont) { try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } } start(null); };
@@ -105,6 +109,7 @@
     var x = stage.querySelector('[data-a=exit]'); if (x) x.onclick = exit;
     stage.querySelector('[data-a=codex]').onclick = function () { codex('units'); };
     stage.querySelector('[data-a=howto]').onclick = howto;
+    stage.querySelector('[data-a=themes]').onclick = function () { overlay('<h2 class="ov-h">' + esc(t('theme')) + '</h2>' + themeList()).querySelector('.thl').onclick = function (e) { var b = e.target.closest('[data-theme]'); if (b) PXS.set(b.dataset.theme); }; };
   }
   // ---------- 图鉴：布兜兜 / 装备 / 海克斯 / 羁绊 / 怪物 ----------
   function overlay(html) {
@@ -130,7 +135,7 @@
     } else if (tab === 'traits') {
       body = '<div class="cx-traits">' + Object.keys(X.TR).filter(function (k) { return G.TRAITS[k]; }).map(function (k) {
         var who = G.IDS.filter(function (id) { return G.UNITS[id].tr.indexOf(k) > -1; });
-        return '<div class="cx-t"><span class="hex">' + A.traitSvg(k) + '</span><div><b>' + esc(L(X.TR[k])) + ' <i>' + G.TRAITS[k].at.join(' / ') + '</i></b><small>' + esc(L(X.TR[k].d)) + '</small><span class="cx-who">' + who.map(function (id) { return '<img src="' + img(id) + '" title="' + esc(nm(id)) + '" alt="">'; }).join('') + '</span></div></div>';
+        return '<div class="cx-t">' + (PX ? PXS.badge(k, 'gold') : '<span class="hex">' + A.traitSvg(k) + '</span>') + '<div><b>' + esc(L(X.TR[k])) + ' <i>' + G.TRAITS[k].at.join(' / ') + '</i></b><small>' + esc(L(X.TR[k].d)) + '</small><span class="cx-who">' + who.map(function (id) { return '<img src="' + img(id) + '" title="' + esc(nm(id)) + '" alt="">'; }).join('') + '</span></div></div>';
       }).join('') + '</div>';
     } else {
       var nmF = { blob: t('foeMinion'), spike: t('foeMinionR'), big: t('foeElite'), chief: t('miniBoss'), king: t('bigBoss') };
@@ -170,9 +175,9 @@
     stage.innerHTML =
       '<div class="game">' +
       // 顶栏
-      '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div><div class="tb-traits"></div><button class="tb-stat tok" data-tok="1">' + A.ICON.token + '<b></b></button><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div><div class="tb-augs"></div></header>' +
+      '<header class="topbar panel"><div class="tb-wave"><small></small><b></b></div>' + (PX ? '<div class="tb-track"></div>' : '<div class="tb-traits"></div>') + '<button class="tb-stat tok" data-tok="1">' + A.ICON.token + '<b></b></button><div class="tb-stat hp">' + A.ICON.heart + '<b></b></div><div class="tb-augs"></div></header>' +
       // 左：转转机 + 道具 + 羁绊
-      '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t('slotTitle')) + '</b><span class="mc-luck"></span></div>' +
+      '<aside class="left panel"><div class="crest">' + A.CREST + '</div><div class="machine"><div class="mc-marq"><i class="bulbs"></i><b>' + esc(t(PX ? 'slotTitleS' : 'slotTitle')) + '</b><span class="mc-luck"></span></div>' +
         '<div class="mc-roster" data-help="1"></div><button class="mc-odds" data-help="1">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<span class="pay t' + k + '">' + A.hex(k, 'rune') + '<i>' + (k + 2) + '</i></span>'; }).join('') + '</button>' +
         '<div class="reels"></div><div class="mc-flash"></div><button class="lever" data-a="spin"><i class="stick"></i><i class="knob"></i></button></div>' +
         '<button class="spin" data-a="spin"></button><div class="got"></div>' +
@@ -181,7 +186,7 @@
       // 中：战场
       '<main class="bf"><div class="bf-scene">' + A.scene() + '</div><i class="portal dream">' + A.PORTAL.dream + '</i><i class="portal nm">' + A.PORTAL.nightmare + '</i>' +
         '<div class="power"><span class="pw-l"><b></b></span><i class="pw-mid">🌙</i><span class="pw-r"><b></b></span></div>' +
-        '<div class="cells"></div><i class="divider"></i><div class="units"></div><div class="fx"></div><div class="cap"></div></main>' +
+        '<div class="cells"></div><i class="divider"></i><div class="units"></div><div class="fx"></div><div class="cap"></div>' + (PX ? '<div class="trcol"></div><div class="trtip" hidden></div>' : '') + '</main>' +
       // 板凳（候场）
       '<section class="bench panel"><span class="lab">' + esc(t('bench')) + '</span><div class="slots"></div></section>' +
       // 商店
@@ -190,7 +195,7 @@
         '<button class="sh-lock" data-a="lock"></button></div>' +
         '<div class="sh-body"><div class="sbtn"><button class="sb xp" data-a="xp"></button><button class="sb rr" data-a="reroll"></button></div><div class="cards"></div></div><div class="sellzone"></div></footer>' +
       // 右：竖着的按钮
-      '<nav class="right"><button class="go" data-a="fight"></button><button class="rbtn" data-sp></button><button class="rbtn skip" data-skip hidden>⏭</button><button class="rbtn" data-menu>' + A.ICON.menu + '</button><button class="rbtn keys" data-keys>⌨</button></nav>' +
+      '<nav class="right"><button class="go" data-a="fight"></button><button class="rbtn" data-sp></button><button class="rbtn skip" data-skip hidden>⏭</button><button class="rbtn" data-menu>' + A.ICON.menu + '</button><button class="rbtn" data-themes title="' + esc(t('theme')) + '">' + THEME_ICON + '</button><button class="rbtn keys" data-keys>⌨</button></nav>' +
       '<div class="info" hidden></div><div class="banner" hidden></div><div class="intro"></div><div class="toast"></div></div>';
     var g = $('.game', stage);
     ui = { g: g, bf: $('.bf', g), cells: $('.cells', g), units: $('.units', g), fx: $('.fx', g), cap: $('.cap', g), slots: $('.bench .slots', g), items: $('.items', g), cards: $('.cards', g), traits: $('.traits', g),
@@ -198,6 +203,7 @@
     var ch = '';
     for (var r = 0; r < G.ROWS; r++) for (var c = 0; c < G.COLS; c++) {
       var R = cellRect(r, c);
+      if (PX) { ch += '<i class="cell ' + (c < G.MY_COLS ? 'mine' : 'foe') + '" data-r="' + r + '" data-c="' + c + '" style="left:' + (R.x - 36) + 'px;top:' + (R.bottom - 24) + 'px;width:72px;height:30px"></i>'; continue; }
       ch += '<i class="cell ' + (c < G.MY_COLS ? 'mine' : 'foe') + ((r + c) % 2 ? ' alt' : '') + '" data-r="' + r + '" data-c="' + c + '" style="left:' + (R.x - R.w * .46).toFixed(1) + 'px;top:' + (R.bottom - R.lh * .82).toFixed(1) + 'px;width:' + (R.w * .92).toFixed(1) + 'px;height:' + (R.lh * .74).toFixed(1) + 'px"></i>';
     }
     ui.cells.innerHTML = ch;
@@ -210,18 +216,20 @@
     g.addEventListener('dblclick', onDbl);
     g.addEventListener('mouseover', function (e) {
       var u = e.target.closest('.u.mine, .u.bn'); hoverUid = u ? +u.dataset.uid : null;
-      var tr = e.target.closest('[data-tr]'); if (tr !== hoverTr) { hoverTr = tr; if (phase === 'plan') hiTrait(tr ? tr.dataset.tr : null); }
+      var tr = e.target.closest('[data-tr]'); if (tr !== hoverTr) { hoverTr = tr; if (phase === 'plan') hiTrait(tr ? tr.dataset.tr : null); if (PX && run) trTip(tr && tr.classList.contains('trr') ? tr.dataset.tr : null, tr); }
     });
     $('[data-sp]', g).textContent = speed + '×';
   }
   // 战场里：4 条纵深（后排在上、小一点），8 列；左边 4 列是自己
   var BF = { w: 900, h: 448, cx: 450, top: 262, lh: 50, cw: 102 };
   function cellRect(r, c) {
+    // 像素版：格子一样大（3 倍像素），只往左错一点做出纵深；左边留给羁绊栏
+    if (PX) return { x: (88 + c * 26 + (c >= 4 ? 6 : 0) - r * 2) * 3, bottom: (96 + r * 14) * 3, w: 78, lh: 42, k: 1 };
     var k = .8 + r * .067, w = BF.cw * k, x = BF.cx + (c - 3.5) * w + (c < 4 ? -8 : 8), bottom = BF.top + r * BF.lh;
     return { x: x, bottom: bottom, w: w, lh: BF.lh, k: k };
   }
   function place(n, r, c, instant) {
-    var R = cellRect(r, c), w = R.w * 1.08;
+    var R = cellRect(r, c), w = PX ? 96 : R.w * 1.08;
     if (instant) n.style.transition = 'none';
     n.style.width = w + 'px'; n.style.height = w + 'px';
     n.style.left = (R.x - w / 2) + 'px'; n.style.top = (R.bottom - w * .96) + 'px';
@@ -280,7 +288,7 @@
     $('.pw-r b', ui.power).textContent = Math.round(foes);
   }
   // ================= 手脚动画：用桌宠那套网格变形，按动作画出一帧帧（缓存起来），战斗里每只按自己的动作播放 =================
-  var RIG = (function () {
+  var RIG = PX ? PXS.rig : (function () {
     var W = window.BDD_WARP2D, PIX = !!window.BDD_PIXEL, FR = PIX ? 52 : 128, cache = {}, budget = 0;
     var POSES = {   // [帧数, 一轮多少毫秒, 是否循环, 每帧的 [左手, 右手, 左脚, 右脚] 角度 + [左脚抬, 右脚抬]]
       idle:  [6, 1800, true, function (p) { var s = Math.sin(p * 6.283); return [[6 * s, -6 * s, 0, 0], [0, 0]]; }],
@@ -328,7 +336,7 @@
   })();
   function sprite(u, rel) {
     var d = G.UNITS[u.id];
-    return '<div class="spr"><i class="sh"></i><img src="' + img(u.id) + '" alt="" draggable="false">' + (RIG.has(u.id) ? '<canvas class="rig" data-rig="' + u.id + '"></canvas>' : '') +
+    return '<div class="spr"><i class="sh"></i>' + (PX ? PXS.unitHTML(u.id) : '<img src="' + img(u.id) + '" alt="" draggable="false">' + (RIG.has(u.id) ? '<canvas class="rig" data-rig="' + u.id + '"></canvas>' : '')) +
       '<div class="tag ' + COST[d.cost] + '">' + stars(u.star) + '</div>' +
       (u.items.length ? '<span class="its">' + u.items.map(function (it) { return itemIcon(it); }).join('') + '</span>' : '') +
       (rel && rel.sulk ? '<span class="mk sulk">💢</span>' : rel && rel.friend ? '<span class="mk fr">♥</span>' : '') + '</div>';
@@ -372,10 +380,36 @@
         '<span class="nm"><b>' + esc(nm(id)) + '</b><em>' + A.ICON.coin + d.cost + '</em></span>' + (have[id] >= 2 ? '<span class="up">★★</span>' : '') + '</button>';
     }).join('');
   }
+  function trTier(x, ths) { return x.lv === 0 ? 'off' : x.lv === ths.length ? 'gold' : x.lv === 1 && ths.length > 1 ? 'bronze' : 'silver'; }
+  function renderTrack() {   // 像素版顶栏：接下来 5 波（精英、小 Boss、大 Boss 一眼看到）
+    var h = '';
+    for (var w = run.wave; w < run.wave + 5; w++) { var b = G.bossOf(w), fs = b ? null : G.waveFoes(w), k = b || (fs.some(function (f) { return f.kind === 'big'; }) ? 'big' : 'blob'); h += (w > run.wave ? '<i class="tk-dot"></i>' : '') + '<span class="tk-w' + (w === run.wave ? ' now' : '') + (b ? ' boss k-' + b : k === 'big' ? ' elite' : '') + '" title="' + esc(t('wave', { n: w })) + '"><img src="' + PXS.foeURL(k) + '" alt=""><s>' + w + '</s></span>'; }
+    $('.tb-track', ui.g).innerHTML = h;
+  }
+  function renderTrCol(at, keys) {   // 像素版：羁绊竖着放在战场左边（像金铲铲）
+    var col = $('.trcol', ui.g); if (!col) return;
+    col.innerHTML = keys.map(function (k) {
+      var x = at[k], ths = G.TRAITS[k].at, tier = trTier(x, ths);
+      var bp = x.lv ? ths.map(function (n, i) { return '<s class="' + (i < x.lv ? 'on' : '') + '">' + n + '</s>'; }).join('<s>&gt;</s>') : x.n + '/' + ths[0];
+      return '<button class="trr ' + tier + '" data-tr="' + k + '">' + PXS.badge(k, tier) + '<b>' + esc(L(X.TR[k])) + '</b><em>' + bp + '</em></button>';
+    }).join('');
+  }
+  function trTip(k, anchor) {   // 鼠标放在羁绊上：效果 + 这个羁绊的所有成员（有的亮、没有的灰）
+    var tp = $('.trtip', ui.g); if (!tp) return;
+    if (!k) { tp.hidden = true; return; }
+    var at = G.activeTraits(run.board), x = at[k] || { n: 0, lv: 0 }, ths = G.TRAITS[k].at, tier = trTier(x, ths);
+    var own = {}; run.board.concat(run.bench.filter(Boolean)).forEach(function (u) { own[u.id] = 1; });
+    var mem = G.IDS.filter(function (id) { return G.UNITS[id].tr.indexOf(k) > -1; });
+    tp.innerHTML = '<div class="tt-h">' + PXS.badge(k, tier) + '<b>' + esc(L(X.TR[k])) + '</b><em>' + x.n + '</em></div><p>' + esc(L(X.TR[k].d)) + '</p>' +
+      '<div class="tt-m">' + mem.map(function (id) { return '<span class="' + (own[id] ? 'on' : '') + '"><img src="' + img(id) + '" alt=""></span>'; }).join('') + '</div>';
+    tp.hidden = false;
+    var r = anchor.getBoundingClientRect(), b = ui.bf.getBoundingClientRect(); tp.style.top = Math.max(6, Math.min((r.top - b.top) / scale, 448 - tp.offsetHeight - 6)) + 'px';
+  }
   function renderTraits() {   // 羁绊放在顶栏正中间（一眼能看到）；好朋友 / 闹别扭放左边
     var at = G.activeTraits(run.board), keys = Object.keys(at).sort(function (a, b) { return at[b].lv - at[a].lv || at[b].n - at[a].n; });
     var rl = G.relations(run, run.board);
-    $('.tb-traits', ui.g).innerHTML = keys.map(function (k) {
+    if (PX) { renderTrCol(at, keys); renderTrack(); }
+    else $('.tb-traits', ui.g).innerHTML = keys.map(function (k) {
       var x = at[k], ths = G.TRAITS[k].at, tier = x.lv === 0 ? 'off' : x.lv === ths.length ? 'gold' : x.lv === 1 && ths.length > 1 ? 'bronze' : 'silver';
       var next = ths.filter(function (n) { return n > x.n; })[0];
       return '<button class="tch ' + tier + '" data-tr="' + k + '"><span class="hex">' + A.traitSvg(k) + '</span><span class="tn"><b>' + esc(L(X.TR[k])) + '</b><small>' + x.n + (next ? ' / ' + next : ' ✓') + '</small></span></button>';
@@ -495,8 +529,10 @@
   // ---------- 点击 ----------
   function onClick(e) {
     var b;
-    if ((b = e.target.closest('[data-sp]'))) { speed = speed >= 3 ? 1 : speed + 1; b.textContent = speed + '×'; try { localStorage.setItem('bdd_brawl_speed', speed); } catch (er) { /* ignore */ } return; }
+    if ((b = e.target.closest('[data-sp]'))) { speed = speed >= 3 ? 1 : speed + 1; window.BDD_PX_SPEED = speed; b.textContent = speed + '×'; try { localStorage.setItem('bdd_brawl_speed', speed); } catch (er) { /* ignore */ } return; }
     if ((b = e.target.closest('[data-menu]'))) { showMenu(); return; }
+    if ((b = e.target.closest('[data-themes]'))) { showThemes(ui.info); return; }
+    if ((b = e.target.closest('[data-theme]'))) { if (run) persist(); PXS.set(b.dataset.theme); return; }
     if ((b = e.target.closest('[data-keys]'))) { showKeys(); return; }
     if ((b = e.target.closest('[data-skip]'))) { skipBattle(); return; }
     if ((b = e.target.closest('[data-augi]'))) { var pp = G.augParse(b.dataset.augi); tip(t('tier' + pp.t) + ' · ' + hexName(pp.id) + ' · ' + hexDesc(pp.id, pp.t)); return; }
@@ -539,7 +575,7 @@
     var at = G.activeTraits(run.board);
     var tr = G.unitTraits(u).map(function (x) {
       var a = at[x] || { n: 0, lv: 0 }, ths = G.TRAITS[x].at;
-      return '<div class="itr2 ' + (a.lv ? 'on' : '') + '"><span class="hex">' + A.traitSvg(x) + '</span><div><b>' + esc(L(X.TR[x])) + '</b><span class="pips">' + ths.map(function (n) { return '<i class="' + (a.n >= n ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</span><small>' + esc(L(X.TR[x].d)) + '</small></div></div>';
+      return '<div class="itr2 ' + (a.lv ? 'on' : '') + '">' + (PX ? PXS.badge(x, a.lv ? 'gold' : 'off') : '<span class="hex">' + A.traitSvg(x) + '</span>') + '<div><b>' + esc(L(X.TR[x])) + '</b><span class="pips">' + ths.map(function (n) { return '<i class="' + (a.n >= n ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</span><small>' + esc(L(X.TR[x].d)) + '</small></div></div>';
     }).join('');
     ui.info.innerHTML = '<button class="ix" data-close>×</button><div class="ihead ' + COST[d.cost] + '"><span class="iart"><img src="' + img(u.id) + '"></span><div><b>' + esc(nm(u.id)) + '</b>' + stars(u.star) + '<span class="role ' + (melee ? 'm' : 'r') + '">' + esc(role) + '</span></div><em>' + A.ICON.coin + d.cost + '</em></div>' +
       '<div class="isec"><h4>' + esc(t('ab')) + ' · ' + esc(abName) + '<span class="mana">' + esc(t('manaN', { n: d.mana })) + '</span></h4><p>' + esc(abDesc) + '</p></div>' +
@@ -575,6 +611,14 @@
     else if (n.dataset.it != null) showItem(run.items[+n.dataset.it]);
     else if (n.dataset.tr) tip(L(X.TR[n.dataset.tr].d));
   }
+  var THEME_ICON = '<svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="currentColor" d="M2 0h4v1h1v1h1v3h-1v1h-2v1h-1v1h-2v-1h-1v-1h-1v-4h1v-1h1z"/><rect x="2" y="2" width="1" height="1" fill="#ff6f9e"/><rect x="4" y="1" width="1" height="1" fill="#ffd24a"/><rect x="6" y="3" width="1" height="1" fill="#6cb4ff"/><rect x="2" y="4" width="1" height="1" fill="#5fd69a"/></svg>';
+  function themeList() {
+    return '<div class="thl">' + PXS.ORDER.map(function (k) {
+      var T = PXS.THEMES[k], sw = T ? '<i style="background:' + T.panel[0] + ';box-shadow:inset 0 0 0 3px ' + T.panel[1] + '"></i><i style="background:' + T.a[1] + '"></i><i style="background:' + T.go[1] + '"></i><i style="background:' + T.b[1] + '"></i>' : '<i class="hd">HD</i>';
+      return '<button class="thb' + (PXS.theme === k ? ' on' : '') + '" data-theme="' + k + '"><span class="sw">' + sw + '</span><b>' + esc(PXS.name(k, lang)) + '</b></button>';
+    }).join('') + '</div>';
+  }
+  function showThemes(box) { box.innerHTML = '<button class="ix" data-close>×</button><h3 class="thh">' + esc(t('theme')) + '</h3>' + themeList(); box.hidden = false; var x = box.querySelector('[data-close]'); if (x) x.onclick = function () { box.hidden = true; }; }
   function showMenu() {
     ui.info.innerHTML = '<button class="sellbtn" data-quit>' + esc(t('quit')) + '</button>';
     ui.info.hidden = false;
@@ -632,7 +676,7 @@
     if (!drag.moved && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 8) return;
     if (!drag.moved) {
       drag.moved = true; clearTimeout(drag.lp);
-      drag.ghost = el('div', 'ghost', drag.uid != null ? '<img src="' + drag.src.querySelector('img').getAttribute('src') + '">' : drag.src.innerHTML);
+      drag.ghost = el('div', 'ghost', drag.uid != null ? '<img src="' + img(findUnit(drag.uid).id) + '">' : drag.src.innerHTML);
       ui.g.appendChild(drag.ghost); drag.src.classList.add('lifted');
       ui.g.classList.add(drag.uid != null ? 'dragging-u' : 'dragging-it');
       if (drag.uid != null) { var u = findUnit(drag.uid); if (u) ui.sell.innerHTML = A.ICON.coin + esc(t('sell', { n: G.sellValue(u) })); }
@@ -740,7 +784,7 @@
   }
   function face(f, dir) { if (!dir) return; f.dir = dir; f.face.style.transform = 'scaleX(' + (f.side ? -dir : dir) + ')'; }
   function wrapBody(n) {   // spr > face > body > 图（走路、挥砍、受击都动 body；转身动 face）
-    var spr = n.querySelector('.spr'), pic = spr.querySelector('img, .foe-svg'), rig = spr.querySelector('canvas.rig');
+    var spr = n.querySelector('.spr'), pic = spr.querySelector('canvas.pxs, img, .foe-svg'), rig = spr.querySelector('canvas.rig');
     var fc = el('i', 'face'), body = el('i', 'body'); fc.appendChild(body); spr.insertBefore(fc, pic); body.appendChild(pic); if (rig) body.appendChild(rig);
     return { face: fc, body: body };
   }
