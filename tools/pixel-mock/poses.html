@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:FP;src:url(../../game/fonts/fusion-pixel-12.woff2) format('woff2')}
+html,body{margin:0;background:#fde3ee}
+#g{display:grid;grid-template-columns:repeat(6,200px);gap:8px;padding:16px;width:1264px;box-sizing:border-box}
+.c{position:relative;height:216px;background:#fff5fa;outline:3px solid #d9b2ef;box-shadow:0 0 0 6px #6b3f8a}
+canvas{image-rendering:pixelated;position:absolute;left:52px;top:12px;width:96px;height:108px}
+.n,.p{position:absolute;left:0;width:200px;text-align:center;font-family:FP;-webkit-font-smoothing:none;color:#6b3f8a}
+.n{top:136px;font-size:24px;line-height:24px}.p{top:176px;font-size:24px;line-height:24px;color:#d0507e}
+</style>
+<div id="g"></div>
+<script src="../../game/pixelart.js"></script>
+<script>
+// 每只布兜兜把所有动作轮一遍：走路 → 攻击 → 投掷 → 施法 → 受伤 → 欢呼
+const P = window.BDD_PIXELART, Q = new URLSearchParams(location.search), LANG = Q.get('l') || 'zh';
+const NM = {"dog":{"zh":"白松露","en":"White Truffle","fr":"Truffe Blanche"},"panda":{"zh":"芝麻","en":"Sesame","fr":"Sésame"},"siamese":{"zh":"摩卡","en":"Mocha","fr":"Moka"},"husky":{"zh":"伯爵灰","en":"Earl Grey","fr":"Earl Grey"},"otter":{"zh":"拿铁","en":"Latte","fr":"Latté"},"fox":{"zh":"枫糖","en":"Maple","fr":"Érable"},"penguin":{"zh":"浓缩","en":"Espresso","fr":"Espresso"},"teddy":{"zh":"可可","en":"Cocoa","fr":"Cacao"},"redpanda":{"zh":"肉桂","en":"Cinnamon","fr":"Cannelle"},"elephant":{"zh":"蓝莓","en":"Blueberry","fr":"Bleuet"},"piggy":{"zh":"草莓","en":"Strawberry","fr":"Fraise"},"duck":{"zh":"柠檬","en":"Lemon","fr":"Citron"},"bunny":{"zh":"蜜桃","en":"Peach","fr":"Pêche"},"monkey":{"zh":"焦糖","en":"Caramel","fr":"Caramel"},"secret_sheep":{"zh":"棉花糖","en":"Marshmallow","fr":"Guimauve"},"secret_cat":{"zh":"提拉米苏","en":"Tiramisu","fr":"Tiramisu"},"secret_bunny":{"zh":"玫瑰","en":"Rose","fr":"Rose"}};
+const PN = { zh: { walk: '走路', atk: '攻击', throw: '投掷', cast: '施法', hurt: '受伤', cheer: '欢呼', idle: '待机' }, en: { walk: 'Walk', atk: 'Attack', throw: 'Throw', cast: 'Cast', hurt: 'Hurt', cheer: 'Cheer', idle: 'Idle' }, fr: { walk: 'Marche', atk: 'Attaque', throw: 'Lancer', cast: 'Sort', hurt: 'Touché', cheer: 'Joie', idle: 'Repos' } }[LANG];
+const SEQ = []; [0, 1, 2, 3, 0, 1, 2, 3].forEach((f) => SEQ.push(['walk', f])); [0, 0, 1, 1, 2, 2, 2].forEach((f) => SEQ.push(['atk', f])); [0, 0, 1, 1, 2, 2, 2].forEach((f) => SEQ.push(['throw', f])); [0, 1, 0, 1, 0, 1].forEach((f) => SEQ.push(['cast', f])); [0, 0, 0, 0].forEach((f) => SEQ.push(['hurt', f])); [0, 1, 0, 1, 0, 1].forEach((f) => SEQ.push(['cheer', f])); [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1].forEach((f) => SEQ.push(['idle', f]));
+const G = document.getElementById('g'), cells = P.ids.map((id) => { const d = document.createElement('div'); d.className = 'c'; const c = document.createElement('canvas'); c.width = 32; c.height = 36; d.appendChild(c); const n = document.createElement('div'); n.className = 'n'; n.textContent = NM[id][LANG]; d.appendChild(n); const p = document.createElement('div'); p.className = 'p'; d.appendChild(p); G.appendChild(d); return { id, c, p }; });
+let t = 0;
+function step() { const [pose, f] = SEQ[t % SEQ.length]; cells.forEach((x) => { const g = x.c.getContext('2d'); g.clearRect(0, 0, 32, 36); g.drawImage(P.sprite(x.id, pose, f), 0, 0); x.p.textContent = PN[pose]; x.c.style.transform = pose === 'walk' ? 'translateX(' + ((t % 8) - 4) * 3 + 'px)' : ''; }); t++; }
+window.step = step; window.SEQLEN = SEQ.length; step(); document.fonts.ready.then(() => { window.done = 1; });
+</script>
