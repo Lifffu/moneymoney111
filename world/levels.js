@@ -4,7 +4,7 @@
   var OUT = '#3b2a4a';
 
   // ---------- 通用：画一场战斗（闯关和开放世界共用）----------
-  BW.drawCombat = function (g, C, extras, sc, time) {
+  BW.drawCombat = function (g, C, extras, sc, time, noText) {
     sc = sc || 1;
     C.zones.forEach(function (z) { if (z.type !== 'beam') D.zone(g, z, time); });
     C.fxs.forEach(function (f) { D.fx(g, f, time, 'ground'); });
@@ -21,7 +21,7 @@
     C.projs.forEach(function (p) { if (p.drop && !p.cosmetic && p.type !== 'bigBoneUp') { g.fillStyle = 'rgba(40,20,60,.25)'; g.beginPath(); g.ellipse(p.x, p.y, 26 * (p.size || 1) * (1 - p.z / 600), 9 * (p.size || 1), 0, 0, 7); g.fill(); } D.proj(g, p, time); });
     C.fxs.forEach(function (f) { D.fx(g, f, time, 'top'); });
     C.ents.forEach(function (u) { if (u.hidden || !u.alive || u.boss) return; var hh = u.h * sc * (u.grow ? 1.35 : 1); D.bar(g, u, u.x, u.y - hh - 18 - (u.z || 0), u.kind === 'plush' ? 64 : 52); });
-    C.texts.forEach(function (x) { D.text(g, x); });
+    if (!noText) C.texts.forEach(function (x) { D.text(g, x); });
   };
   BW.portrait = function (g, id, x, y, r, ring, dim) {
     var I = D.plushImg(id); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = ring || '#fff3df'; g.fill(); g.clip();
@@ -161,6 +161,7 @@
   // ======================================================================
   var A = BW.scenes.arena = {}, C, lv, waveI, waveT, state, intro, speed = 1, result, rewarded, phaseFlash = 0, startT;
   var SC = 1.3;   // 画面放大
+  var pc = null, pg = null;
   A.enter = function (arg) {
     lv = arg; var R = BW.region(lv.rid), plan = BW.levelPlan(lv.rid, lv.L); lv.plan = plan; lv.R = R;
     C = BW.makeCombat({ mode: 'arena', lang: BW.S.lang, bounds: { x0: 50, x1: 1230, y0: 360, y1: 690 }, onEvent: onEvent });
@@ -225,13 +226,16 @@
   A.draw = function (g) {
     var time = BW.time, R = lv.R, bg = D.arenaBg(R.bg || 'forest', lv.plan.boss, W, H);
     var sh = C.shakeV > 0.5 ? C.shakeV : 0, sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh;
-    g.save(); g.translate(sx, sy);
-    g.drawImage(bg, -10, -10, W + 20, H + 20);
+    // 闯关是像素风：战场先画在 1/3 大小的画布上，再不平滑地放大
+    var PX = 3, lw = Math.ceil(W / PX), lh = Math.ceil(H / PX); if (!pc) { pc = document.createElement('canvas'); pc.width = lw; pc.height = lh; pg = pc.getContext('2d'); }
+    var w = pg; w.setTransform(1 / PX, 0, 0, 1 / PX, 0, 0); w.imageSmoothingEnabled = true; w.clearRect(0, 0, W, H);
+    w.drawImage(bg, -10, -10, W + 20, H + 20);
     // 飘落的叶子 / 雪花
-    for (var i = 0; i < 26; i++) { var fx = (i * 211 + time * (30 + i % 5 * 8)) % (W + 100) - 50, fy = (i * 137 + time * (40 + i % 7 * 6)) % (H + 60) - 30; if (R.id === 'snow') { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(fx, fy, 2 + i % 3, 0, 7); g.fill(); } else { g.save(); g.translate(fx, fy); g.rotate(time + i); D.mapleLeaf(g, 6, ['#ff8a3a', '#e8402a', '#ffc24a'][i % 3]); g.restore(); } }
+    for (var i = 0; i < 26; i++) { var fx = (i * 211 + time * (30 + i % 5 * 8)) % (W + 100) - 50, fy = (i * 137 + time * (40 + i % 7 * 6)) % (H + 60) - 30; if (R.id === 'snow') { w.fillStyle = 'rgba(255,255,255,.85)'; w.beginPath(); w.arc(fx, fy, 2 + i % 3, 0, 7); w.fill(); } else { w.save(); w.translate(fx, fy); w.rotate(time + i); D.mapleLeaf(w, 6, ['#ff8a3a', '#e8402a', '#ffc24a'][i % 3]); w.restore(); } }
     // 放大画角色：以地面中心为原点放大 SC 倍会出界，所以只放大精灵，不放大坐标
-    BW.drawCombat(g, C, null, SC, time);
-    g.restore();
+    BW.drawCombat(w, C, null, SC, time, true);
+    g.save(); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, lw, lh, Math.round(sx), Math.round(sy), lw * PX, lh * PX); g.imageSmoothingEnabled = true;
+    g.translate(sx, sy); C.texts.forEach(function (x) { D.text(g, x); }); g.restore();
     if (phaseFlash > 0) { var vg = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 760); vg.addColorStop(0, 'rgba(255,60,90,0)'); vg.addColorStop(1, 'rgba(255,60,90,' + Math.min(0.5, phaseFlash * 0.4) + ')'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
     if (intro > 0) { g.fillStyle = 'rgba(20,10,40,' + Math.min(0.45, intro * 0.3) + ')'; g.fillRect(0, 0, W, H); var bU = C.ents.filter(function (e) { return e.boss; })[0]; if (bU) { g.save(); g.globalAlpha = Math.min(1, intro); D.foe(g, bU, bU.x, bU.y, SC, time); g.restore(); } }
     // 顶部

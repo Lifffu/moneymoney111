@@ -72,6 +72,7 @@
   // ---------- 启动 ----------
   var need = BW.PLUSH_IDS.concat(['piggy']);
   BW.boot = function () {
+    if (BW.booted) return; BW.booted = true;
     BW.ui.init();
     var done = function () {
       document.getElementById('loading').style.display = 'none';

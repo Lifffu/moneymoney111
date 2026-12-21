@@ -12,6 +12,7 @@
   <div id="ui"></div>
 </div>
 <div id="loading"><div class="ld"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+<script src="../images/illus/limbs.js"></script>
 <script src="data.js"></script>
 <script src="combat.js"></script>
 <script src="draw.js"></script>
@@ -19,6 +20,7 @@
 <script src="ui.js"></script>
 <script src="levels.js"></script>
 <script src="explore.js"></script>
-<script>BW.boot();</script>
+<script>setTimeout(function () { if (!BW.booted) BW.boot(); }, 6000);</script>
+<script type="module">import('./three3d.js').catch(function (e) { console.warn('3D off', e); }).then(function () { if (!BW.booted) BW.boot(); });</script>
 </body>
 </html>

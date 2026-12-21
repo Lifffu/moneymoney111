@@ -4,11 +4,11 @@
   var OUT = '#3b2a4a', SQ = 0.7;
   var X = {
     zh: { talkTo: '去广场找草莓聊聊', rest: '休息', rested: '大家都恢复精神了！', elite: '精英', a_town: '布兜兜小镇', a_forest: '枫叶森林', a_camp: '噩梦营地', a_lake: '镜子湖', a_plateau: '灯笼高台', a_snow: '极光雪原', a_bridge: '彩虹桥',
-      needFire: '要用火：带上枫糖（狐狸）', needIce: '要把水冻住：浓缩（企鹅）的大招', chestDone: '宝箱：+{n} 星星', eliteDown: '打倒了精英团子！+{n} 星星', act: '互动', atk: '攻击', dodge: '闪避', sw: '换人', lowMana: '能量不够', down: '{n} 累倒了' },
+      needFire: '要用火：带上枫糖（狐狸）', needIce: '要把水冻住：浓缩（企鹅）的大招', chestDone: '宝箱：+{n} 星星', eliteDown: '打倒了精英团子！+{n} 星星', cam3d: '右键拖动：转镜头 · 滚轮：远近', camTouch: '右半屏拖动：转镜头', act: '互动', atk: '攻击', dodge: '闪避', sw: '换人', lowMana: '能量不够', down: '{n} 累倒了' },
     en: { talkTo: 'Talk to Strawberry in the square', rest: 'Rest', rested: 'Everyone feels refreshed!', elite: 'Elite', a_town: 'Budoudou Town', a_forest: 'Maple Forest', a_camp: 'Nightmare Camp', a_lake: 'Mirror Lake', a_plateau: 'Lantern Plateau', a_snow: 'Aurora Snowfield', a_bridge: 'Rainbow Bridge',
-      needFire: 'Needs fire: bring Maple (the fox)', needIce: 'Freeze the water: Espresso (penguin) ultimate', chestDone: 'Chest: +{n} stars', eliteDown: 'Elite blob defeated! +{n} stars', act: 'Use', atk: 'Attack', dodge: 'Dodge', sw: 'Switch', lowMana: 'Not enough energy', down: '{n} is worn out' },
+      needFire: 'Needs fire: bring Maple (the fox)', needIce: 'Freeze the water: Espresso (penguin) ultimate', chestDone: 'Chest: +{n} stars', eliteDown: 'Elite blob defeated! +{n} stars', cam3d: 'Right-drag: turn camera · Wheel: zoom', camTouch: 'Drag right side: turn camera', act: 'Use', atk: 'Attack', dodge: 'Dodge', sw: 'Switch', lowMana: 'Not enough energy', down: '{n} is worn out' },
     fr: { talkTo: 'Parle à Fraise sur la place', rest: 'Se reposer', rested: 'Tout le monde est en forme !', elite: 'Élite', a_town: 'Village Budoudou', a_forest: 'Forêt d\'érables', a_camp: 'Camp des cauchemars', a_lake: 'Lac miroir', a_plateau: 'Plateau des lanternes', a_snow: 'Plaine aurore', a_bridge: 'Pont arc-en-ciel',
-      needFire: 'Il faut du feu : prends Érable (le renard)', needIce: 'Gèle l\'eau : ultime d\'Espresso (pingouin)', chestDone: 'Coffre : +{n} étoiles', eliteDown: 'Boule d\'élite vaincue ! +{n} étoiles', act: 'Agir', atk: 'Attaque', dodge: 'Esquive', sw: 'Changer', lowMana: 'Pas assez d\'énergie', down: '{n} est épuisé' }
+      needFire: 'Il faut du feu : prends Érable (le renard)', needIce: 'Gèle l\'eau : ultime d\'Espresso (pingouin)', chestDone: 'Coffre : +{n} étoiles', eliteDown: 'Boule d\'élite vaincue ! +{n} étoiles', cam3d: 'Clic droit glissé : caméra · Molette : zoom', camTouch: 'Glisse à droite : caméra', act: 'Agir', atk: 'Attaque', dodge: 'Esquive', sw: 'Changer', lowMana: 'Pas assez d\'énergie', down: '{n} est épuisé' }
   };
   ['zh', 'en', 'fr'].forEach(function (l) { for (var k in X[l]) BW.T[l][k] = X[l][k]; });
 
@@ -77,6 +77,10 @@
   var E = BW.scenes.explore = {}, C, party = [], act = 0, cam = { x: 900, y: 1500 }, hist = [], stamina = 100, swCd = 0, dodgeCd = 0, frozen = {}, burnT = 0, deadT = 0, lastArea = '', idleT = 0, foes = [], picks = [], respawnQ = [], joy = null, holdAtk = false, savedT = 0, ready = false;
   var terrainChunks = {}, CH = 800, mini = null, banner = null;
   function S() { return BW.S.ex; }
+  E.world = { T: { GRASS: GRASS, PATH: PATH, WATER: WATER, SAND: SAND, SNOW: SNOW, BRIDGE: BRIDGE, PLAZA: PLAZA, PLAT: PLAT, EDGE: EDGE, WALL: WALL, RAMP: RAMP, BORDER: BORDER }, cell: cell, TY: TY, GW: GW, GH: GH, TS: TS, MW: MW, MH: MH, PROPS: PROPS, HOUSES: HOUSES, TOWN: TOWN, TENTS: TENTS, FIRE: FIRE, CHESTS: CHESTS, LANTERNS: LANTERNS, WPS: WPS, BRAMBLE: BRAMBLE, SIGN: SIGN, FRUITS: FRUITS, riverX: riverX };
+  // 3D 画面（three3d.js 加载成功、WebGL 能用的时候）；不行就还是 2D
+  function R3() { return BW.R3 && BW.R3.ok ? BW.R3 : null; }
+  var rot = null, npcU = { uid: 9999, id: 'piggy', kind: 'npc', h: 84, face: -1, x: NPC.x, y: NPC.y, alive: true, st: {}, star: 1, moving: false, dir: { dx: 0, dy: 1 } };
 
   function walkable(x, y, r, u) {
     if (x < 80 || y < 80 || x > MW - 80 || y > MH - 80) return false;
@@ -85,7 +89,7 @@
     if (ty === WATER) { var k = Math.floor(x / TS) + ',' + Math.floor(y / TS); if (!(frozen[k] > C.time)) return false; }
     if (!S().burned && Math.abs(x - BRAMBLE.x) < 60 && y > BRAMBLE.y - 50 && y < BRAMBLE.y + 30) return false;
     for (var i = 0; i < HOUSES.length; i++) { var h = HOUSES[i]; if (Math.abs(x - h.x) < 92 && y > h.y - 110 && y < h.y + 10) return false; }
-    if (Math.hypot(x - TOWN.x, (y - TOWN.y + 8) / 0.32) < 100) return false;
+    if (R3() ? Math.hypot(x - TOWN.x, (y - TOWN.y) / SQ) < 112 + (r || 20) * 0.4 : Math.hypot(x - TOWN.x, (y - TOWN.y + 8) / 0.32) < 100) return false;
     var bx = Math.floor(x / BS), by = Math.floor(y / BS);
     for (var a = bx - 1; a <= bx + 1; a++) for (var b = by - 1; b <= by + 1; b++) { var L = BUCK[a + ',' + b]; if (!L) continue; for (var j = 0; j < L.length; j++) { var p = L[j]; if (Math.hypot(x - p.x, (y - p.y) / SQ) < p.cr + (r || 20) * 0.45) return false; } }
     return true;
@@ -142,13 +146,15 @@
 
   E.enter = function () {
     if (!C) makeWorld(); else { C.lang = BW.S.lang; buildParty(); }
+    if (BW.R3 && !BW.R3.ok && !BW.R3.failed && BW.R3.init) BW.R3.init(E.world);
+    if (BW.R3 && BW.R3.show) BW.R3.show(!!R3());
     ready = true; var p = party[act]; cam.x = p.x; cam.y = p.y; lastArea = '';
     if (!BW.S.tut.explore) { BW.S.tut.explore = 1; BW.save(); setTimeout(function () { BW.ui.toast(t('keys')); }, 600); }
   };
   E.lang = function () { if (C) C.lang = BW.S.lang; mini = null; };
-  E.exit = function () { var p = party[act]; if (p) { S().pos = { x: p.x, y: p.y }; BW.save(); } };
+  E.exit = function () { if (BW.R3 && BW.R3.show) BW.R3.show(false); rot = null; var p = party[act]; if (p) { S().pos = { x: p.x, y: p.y }; BW.save(); } };
 
-  function toWorld(sx, sy) { return { x: sx + cam.x - W / 2, y: sy + cam.y - H / 2 }; }
+  function toWorld(sx, sy) { var r = R3(); if (r) { var w = r.pick(sx, sy); if (w) return w; var q = me(); return { x: q.x, y: q.y }; } return { x: sx + cam.x - W / 2, y: sy + cam.y - H / 2 }; }
   function me() { return party[act]; }
   function switchTo(i) {
     if (i === act || !party[i] || !party[i].alive || swCd > 0) return;
@@ -218,7 +224,9 @@
   function inputDir() {
     var k = BW.keys, c = BW.codes, dx = (c.KeyD || k.arrowright ? 1 : 0) - (c.KeyA || k.arrowleft ? 1 : 0), dy = (c.KeyS || k.arrowdown ? 1 : 0) - (c.KeyW || k.arrowup ? 1 : 0);
     if (joy && joy.on) { dx = joy.dx; dy = joy.dy; }
-    var l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } return { dx: dx, dy: dy };
+    var l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+    var r = R3(); if (r && (dx || dy)) { var R = r.camRight(), F = r.camFwd(), mx = R.x * dx - F.x * dy, mz = R.z * dx - F.z * dy; return { dx: mx, dy: mz }; }
+    return { dx: dx, dy: dy };
   }
   E.key = function (k, down, e) {
     var c = e && e.code || '';
@@ -235,11 +243,13 @@
     var pi = partyHit(x, y); if (pi >= 0) { switchTo(pi); return; }
     var b = hitBtn(x, y); if (b) { press(b.id); return; }
     if (e.pointerType !== 'mouse' && x < W * 0.5) { joy = { on: true, ox: x, oy: y, x: x, y: y, dx: 0, dy: 0, id: e.pointerId }; return; }
+    if (R3() && (e.pointerType !== 'mouse' || e.button === 2)) { rot = { x: x, y: y, sx: x, sy: y, id: e.pointerId, moved: false, mouse: e.pointerType === 'mouse' }; return; }
     if (e.pointerType === 'mouse') { if (e.button === 2) { dodge(); return; } holdAtk = true; attack(); }
   };
-  E.move = function (x, y, e) { if (joy && joy.id === e.pointerId) { var dx = x - joy.ox, dy = y - joy.oy, l = Math.hypot(dx, dy), m = 60; if (l > m) { dx *= m / l; dy *= m / l; } joy.x = joy.ox + dx; joy.y = joy.oy + dy; joy.dx = dx / m; joy.dy = dy / m; } };
-  E.up = function (x, y, e) { if (joy && joy.id === e.pointerId) joy = null; holdAtk = false; };
+  E.move = function (x, y, e) { if (rot && rot.id === e.pointerId) { R3() && R3().rotate(x - rot.x, y - rot.y); rot.x = x; rot.y = y; if (Math.hypot(x - rot.sx, y - rot.sy) > 6) rot.moved = true; } if (joy && joy.id === e.pointerId) { var dx = x - joy.ox, dy = y - joy.oy, l = Math.hypot(dx, dy), m = 60; if (l > m) { dx *= m / l; dy *= m / l; } joy.x = joy.ox + dx; joy.y = joy.oy + dy; joy.dx = dx / m; joy.dy = dy / m; } };
+  E.up = function (x, y, e) { if (rot && rot.id === e.pointerId) { if (!rot.moved && rot.mouse) dodge(); rot = null; } if (joy && joy.id === e.pointerId) joy = null; holdAtk = false; };
 
+  E.wheel = function (d) { var r = R3(); if (r) r.zoom(d); };
   // ---------- 每帧 ----------
   E.update = function (dt) {
     if (!ready) return;
@@ -260,7 +270,13 @@
     C.update(dt);
     // 跟班：沿着走过的路跟着
     if (!hist.length || BW.dist(p.x, p.y, hist[0].x, hist[0].y) > 6) { hist.unshift({ x: p.x, y: p.y, f: p.face }); if (hist.length > 120) hist.pop(); }
-    var fi = 0; party.forEach(function (q) { if (q === p) return; fi++; var h = hist[Math.min(hist.length - 1, fi * 12)] || { x: p.x, y: p.y, f: p.face }; var mv = BW.dist(q.x, q.y, h.x, h.y) > 2; q.x += (h.x - q.x) * Math.min(1, dt * 10); q.y += (h.y - q.y) * Math.min(1, dt * 10); q.moving = mv && p.moving; q.face = h.f; });
+    var fi = 0, r3 = R3(), RR = r3 && r3.camRight(), FF = r3 && r3.camFwd(), OFF = [[-70, 30], [70, 30], [0, 80]];
+    party.forEach(function (q) {
+      if (q === p) return; fi++; var h = hist[Math.min(hist.length - 1, fi * 12)] || { x: p.x, y: p.y, f: p.face }, tx = h.x, ty = h.y;
+      // 3D：跟班站在两边，不挡住自己
+      if (r3) { var o = OFF[(fi - 1) % 3]; tx += RR.x * o[0] + FF.x * o[1]; ty += (RR.z * o[0] + FF.z * o[1]) * SQ; }
+      var mv = BW.dist(q.x, q.y, tx, ty) > 3; q.x += (tx - q.x) * Math.min(1, dt * 6); q.y += (ty - q.y) * Math.min(1, dt * 6); q.moving = mv; q.face = h.f; q.dir = BW.norm(tx - q.x || 0.001, ty - q.y);
+    });
     // 不在战斗时慢慢回血回能量
     var fighting = C.ents.some(function (e) { return e.side === 'foe' && e.alive && BW.dist(e.x, e.y, p.x, p.y) < 520 && C.time - (e.lastHit || -99) < 6; }) || C.ents.some(function (e) { return e.side === 'foe' && e.alive && BW.dist(e.x, e.y, p.x, p.y) < 300; });
     idleT = fighting ? 0 : idleT + dt;
@@ -352,7 +368,7 @@
 
   // ---------- 画 ----------
   E.draw = function (g) {
-    if (!ready) return; var time = BW.time, p = me();
+    if (!ready) return; if (R3()) { draw3d(g); return; } var time = BW.time, p = me();
     var sh = C.shakeV > 0.5 ? C.shakeV : 0, ox = Math.round(cam.x - W / 2 + (Math.random() - 0.5) * sh), oy = Math.round(cam.y - H / 2 + (Math.random() - 0.5) * sh);
     g.save(); g.translate(-ox, -oy);
     for (var cy = Math.floor(oy / CH); cy <= Math.floor((oy + H) / CH); cy++) for (var cx = Math.floor(ox / CH); cx <= Math.floor((ox + W) / CH); cx++) { if (cx < 0 || cy < 0 || cx * CH >= MW || cy * CH >= MH) continue; g.drawImage(chunk(cx, cy), cx * CH, cy * CH, CH, CH); }
@@ -390,6 +406,69 @@
     for (var c2 = 0; c2 < 3; c2++) { var cxp = ((c2 * 900 + time * 25) % (MW + 800)) - 400 - ox, cyp = c2 * 700 + 300 - oy; g.fillStyle = 'rgba(40,40,90,.07)'; g.beginPath(); g.ellipse(cxp, cyp, 260, 110, 0, 0, 7); g.fill(); }
     hud(g, time);
   };
+
+  // ---------- 3D 画面 + 上面一层的特效 ----------
+  // 特效、子弹、飘字还是用 draw.js 画；只是把它们按 3D 位置投到屏幕上
+  // hp：锚点离地多高（像素）；限制缩放时，锚点还是对准 3D 里那个位置
+  function upright(g, r, ax, ay, lo, hi, hp) { hp = hp || 0; var P = r.proj(ax, ay, hp); if (!P) return false; var s = P.s; if (lo) s = Math.max(lo, Math.min(hi, s)); g.save(); g.transform(s, 0, 0, s, P.x - s * ax, P.y - s * (ay - hp)); return true; }
+  function ground(g, r, ax, ay, lift) {
+    var h = r.standH(ax, ay) + 0.04, P0 = r.proj(ax, ay, 0, h), P1 = r.proj(ax + 40, ay, 0, h), P2 = r.proj(ax, ay + 40, 0, h); if (!P0 || !P1 || !P2) return false;
+    var a = (P1.x - P0.x) / 40, b = (P1.y - P0.y) / 40, c = (P2.x - P0.x) / 40, d = (P2.y - P0.y) / 40, lf = (lift || 0) * P0.s;
+    g.save(); g.translate(0, -lf); g.transform(a, b, c, d, P0.x - a * ax - c * ay, P0.y - b * ax - d * ay); if (lift) g.translate(0, lift); return true;
+  }
+  // 飘字、火花这些是在“头顶上”生成的；第一次看到时找它属于谁，记住离地多高
+  function anchorY(o) {
+    if (o.gyOff == null) { var best = null, bd = 90; C.ents.concat([npcU]).forEach(function (e) { if (e.hidden) return; var dx = Math.abs(o.x - e.x); if (dx < bd && o.y < e.y + 30 && o.y > e.y - e.h * 1.4 - 160) { bd = dx; best = e; } }); o.gyOff = best ? Math.max(0, best.y - o.y) : 0; }
+    return o.y + o.gyOff;
+  }
+  function draw3d(g) {
+    var r = R3(), time = BW.time, p = me(), lit = LANTERNS.every(function (q) { return S().lit[q.i]; });
+    for (var k in frozen) if (frozen[k] < C.time) delete frozen[k];
+    g.clearRect(0, 0, W, H);
+    var shown = party.filter(function (q) { return q === p || q.hidden; });
+    r.frame({ me: p, C: C, S: S(), party: shown, npc: npcU, picks: picks, frozen: frozen, burnT: burnT, lanternsDone: lit, area: area(p.x, p.y) });
+    // 地上的圈（技能范围、警告、糖浆……）
+    C.zones.forEach(function (z) { if (z.type === 'beam') return; if (ground(g, r, z.x, z.y)) { D.zone(g, z, time, 'ground'); g.restore(); } });
+    C.fxs.forEach(function (f) { if (f.t < 0) return; if (ground(g, r, f.x, f.y)) { D.fx(g, f, time, 'ground'); g.restore(); } });
+    C.projs.forEach(function (q) { if (q.drop && !q.cosmetic && q.type !== 'bigBoneUp' && ground(g, r, q.x, q.y)) { g.fillStyle = 'rgba(40,20,60,.25)'; g.beginPath(); g.ellipse(q.x, q.y, 26 * (q.size || 1) * (1 - q.z / 600), 18 * (q.size || 1) * 0.7, 0, 0, 7); g.fill(); g.restore(); } });
+    // 立起来的：竹子、火旋风、雨云
+    C.zones.forEach(function (z) {
+      if (z.type === 'beam') { if (z.follow && ground(g, r, z.follow.x, z.follow.y, 60)) { D.zone(g, z, time, 'top'); g.restore(); } return; }
+      if (upright(g, r, z.x, z.y)) { D.zone(g, z, time, 'top'); g.restore(); }
+    });
+    // 子弹：方向按屏幕重新算
+    C.projs.forEach(function (q) {
+      if (!upright(g, r, q.x, q.y)) return; var vx = q.vx, vy = q.vy;
+      if (vx != null) { var A = r.proj(q.x, q.y, 0), B = r.proj(q.x + vx * 0.05, q.y + vy * 0.05, 0); if (A && B) { q.vx = (B.x - A.x) * 20; q.vy = (B.y - A.y) * 20; } }
+      D.proj(g, q, time); q.vx = vx; q.vy = vy; g.restore();
+    });
+    C.fxs.forEach(function (f) {
+      if (f.t < 0) return;
+      if (f.type === 'swing') { if (ground(g, r, f.x, f.y, 40)) { D.fx(g, f, time, 'top'); g.restore(); } return; }
+      var ay = anchorY(f), lab = f.type === 'skname' || f.type === 'comic'; if (upright(g, r, f.x, ay, lab ? 0.7 : 0, lab ? 1.3 : 99, lab ? ay - f.y : 0)) { D.fx(g, f, time, 'top'); g.restore(); }
+    });
+    // 状态（护盾、晕、烧）+ 血条
+    C.ents.forEach(function (u) {
+      if (u.hidden || !u.alive) return; var foe = u.kind === 'foe', hh = u.h * (foe ? 0.82 : 1) * (u.grow ? 1.35 : 1);
+      if (upright(g, r, u.x, u.y)) { D.statusFx(g, u, u.x, u.y - (u.z || 0), foe ? u.h : u.h * 0.8, hh, time); g.restore(); }
+      var bh = hh + 22 + (u.z || 0); if (!u.boss && upright(g, r, u.x, u.y, 0.7, 1.15, bh)) { D.bar(g, u, u.x, u.y - bh, foe ? 52 : 64); g.restore(); }
+    });
+    C.texts.forEach(function (x) { var ay = anchorY(x); if (upright(g, r, x.x, ay, 0.8, 1.3, ay - x.y)) { D.text(g, x); g.restore(); } });
+    // 草莓头上的 ! / ★
+    var q = S().quest || 0; if ((q === 0 || q === 2) && upright(g, r, NPC.x, NPC.y, 0.6, 1.3, 120)) { D.outlined(g, q === 0 ? '!' : '★', NPC.x, NPC.y - 120 + Math.sin(time * 4) * 4, 34, '#ffd24a', OUT); g.restore(); }
+    // 互动提示
+    var o = nearInteract(); if (o && p.alive && upright(g, r, o.x, o.y, 0.85, 1.2, 134)) { var bb = Math.sin(time * 5) * 3; g.font = '700 16px ' + D.FONT; var lw = g.measureText(o.lab).width + 50; g.fillStyle = 'rgba(255,243,223,.95)'; D.rr(g, o.x - lw / 2, o.y - 150 + bb, lw, 32, 16); g.fill(); g.strokeStyle = OUT; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffd24a'; D.rr(g, o.x - lw / 2 + 6, o.y - 145 + bb, 24, 22, 6); g.fill(); g.stroke(); g.fillStyle = OUT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('F', o.x - lw / 2 + 18, o.y - 134 + bb); g.fillText(o.lab, o.x + 12, o.y - 134 + bb); g.restore(); }
+    // 体力圈
+    if (stamina < 99 && p.alive && upright(g, r, p.x, p.y, 0.8, 1.2, p.h * 0.6)) { g.lineWidth = 6; g.strokeStyle = 'rgba(40,20,60,.35)'; g.beginPath(); g.arc(p.x + 50, p.y - p.h * 0.6, 14, 0, 7); g.stroke(); g.strokeStyle = stamina < 25 ? '#ff6a6a' : '#ffd24a'; g.beginPath(); g.arc(p.x + 50, p.y - p.h * 0.6, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * stamina / 100); g.stroke(); g.restore(); }
+    // 天气
+    var ar = area(p.x, p.y);
+    if (ar === 'a_snow') { for (var i = 0; i < 70; i++) { var sx = (i * 197 + time * (20 + i % 5 * 10)) % W, sy = (i * 131 + time * (50 + i % 7 * 10)) % H; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(sx, sy, 2 + i % 3, 0, 7); g.fill(); } }
+    else if (ar === 'a_forest' || ar === 'a_camp') { for (var j = 0; j < 14; j++) { var lx = (j * 263 + time * 40) % (W + 40) - 20, ly = (j * 151 + time * (45 + j % 5 * 7)) % (H + 40) - 20; g.save(); g.translate(lx, ly); g.rotate(time * 2 + j); D.mapleLeaf(g, 7, ['#ff8a3a', '#e8402a', '#ffc24a'][j % 3]); g.restore(); } }
+    if (C.shakeV > 0.5) { var el = document.getElementById('gl'); if (el) el.style.transform = 'translate(' + ((Math.random() - 0.5) * C.shakeV * 0.6) + 'px,' + ((Math.random() - 0.5) * C.shakeV * 0.6) + 'px)'; } else { var el2 = document.getElementById('gl'); if (el2 && el2.style.transform) el2.style.transform = ''; }
+    hud(g, time);
+    if (!joy && BW.lastPointer !== 'touch') { g.font = '600 13px ' + D.FONT; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = 'rgba(40,20,60,.7)'; g.lineWidth = 4; g.strokeText(t('cam3d'), 18, H - 38); g.fillText(t('cam3d'), 18, H - 38); }
+    else if (!joy && !BW.S.tut.cam) { g.font = '600 14px ' + D.FONT; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = 'rgba(40,20,60,.7)'; g.lineWidth = 4; g.strokeText(t('camTouch'), W * 0.72, H - 290); g.fillText(t('camTouch'), W * 0.72, H - 290); if (rot && rot.moved) { BW.S.tut.cam = 1; BW.save(); } }
+  }
   function tent(g, x, y) { g.save(); g.translate(x, y); g.fillStyle = 'rgba(40,30,60,.18)'; g.beginPath(); g.ellipse(0, 4, 80, 16, 0, 0, 7); g.fill(); g.strokeStyle = OUT; g.lineWidth = 4; g.fillStyle = '#9a7ac8'; g.beginPath(); g.moveTo(-74, 0); g.lineTo(0, -100); g.lineTo(74, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#5a3a7a'; g.beginPath(); g.moveTo(-20, 0); g.lineTo(0, -60); g.lineTo(20, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ff6a8a'; g.beginPath(); g.moveTo(0, -100); g.lineTo(0, -130); g.lineTo(24, -120); g.lineTo(0, -112); g.fill(); g.stroke(); g.restore(); }
   function campfire(g, x, y, time) { g.fillStyle = 'rgba(40,30,60,.2)'; g.beginPath(); g.ellipse(x, y, 40, 12, 0, 0, 7); g.fill(); g.strokeStyle = OUT; g.lineWidth = 3; g.fillStyle = '#8a5a3a'; for (var i = -1; i <= 1; i += 2) { g.save(); g.translate(x, y - 6); g.rotate(i * 0.4); D.rr(g, -30, -6, 60, 12, 5); g.fill(); g.stroke(); g.restore(); } var gg = g.createRadialGradient(x, y - 30, 4, x, y - 30, 90); gg.addColorStop(0, 'rgba(255,190,90,.45)'); gg.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = gg; g.beginPath(); g.arc(x, y - 30, 90, 0, 7); g.fill(); for (var j = 0; j < 3; j++) D.flame(g, x - 10 + j * 10, y - 18 - Math.sin(time * 9 + j) * 4, 16 - j * 2); }
   function sign(g, x, y) { g.strokeStyle = OUT; g.lineWidth = 3; g.fillStyle = '#c8905a'; D.rr(g, x - 4, y - 60, 8, 60, 3); g.fill(); g.stroke(); D.rr(g, x - 34, y - 78, 68, 34, 6); g.fill(); g.stroke(); D.outlined(g, '❄?', x, y - 61, 18, '#bfe8ff', OUT); }

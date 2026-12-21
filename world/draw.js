@@ -26,6 +26,7 @@
     });
   };
   D.plushImg = function (id) { return IMGS[id]; };
+  D.pose = function (n, k) { return pose(n, k); };
 
   // 动作：每种动作一条曲线（k 从 0 到 1）
   function pose(n, k) {
@@ -83,6 +84,7 @@
     g.globalAlpha = 1;
   };
 
+  D.statusFx = function (g, u, x, y, W, H, t) { statusFx(g, u, x, y, W, H, t); };
   function statusFx(g, u, x, y, W, H, t) {
     var st = u.st || {};
     if (st.shield && st.shield.v > 0 && u.alive) { g.save(); var a = 0.35 + 0.1 * Math.sin(t * 5); var gr = g.createRadialGradient(x - W * 0.2, y - H * 0.7, 4, x, y - H * 0.45, H * 0.7); gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(0.7, 'rgba(150,220,255,' + a * 0.5 + ')'); gr.addColorStop(1, 'rgba(120,200,255,' + a + ')'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y - H * 0.45, W * 0.62, H * 0.62, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2.5; g.stroke(); g.restore(); }
@@ -179,27 +181,29 @@
   D.flame = flame;
 
   // ---------- 区域（雨云、火旋风、竹林、孢子、糖浆、冰道、极光）----------
-  D.zone = function (g, z, t) {
+  D.zone = function (g, z, t, L) {   // L：'ground' 只画地上的圈，'top' 只画立起来的部分，不传 = 全画
+    var GR = L !== 'top', TP = L !== 'ground';
     var k = z.t / z.dur, a = k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1;
     g.save(); g.globalAlpha = Math.max(0, a);
     switch (z.type) {
       case 'rain':
-        g.fillStyle = 'rgba(140,200,255,.18)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.7, 0, 0, 7); g.fill();
+        if (GR) { g.fillStyle = 'rgba(140,200,255,.18)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.7, 0, 0, 7); g.fill(); }
+        if (!TP) break;
         var cy = z.y - 230; g.globalAlpha = Math.max(0, a) * 0.72; cloud(g, z.x, cy, z.r * 0.5); g.globalAlpha = Math.max(0, a);
         var rb = ['#ff8a8a', '#ffc46a', '#fff07a', '#8ee08a', '#7ac0ff', '#b08aff'];
         g.lineWidth = 3; for (var i = 0; i < 18; i++) { var rx = z.x + ((i * 37 + t * 20) % (z.r * 1.6)) - z.r * 0.8, ry = cy + 20 + ((t * 420 + i * 53) % 190); g.strokeStyle = rb[i % 6]; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 3, ry + 12); g.stroke(); }
         break;
       case 'firewhirl':
-        for (var j = 0; j < 14; j++) { var an = t * 9 + j * 0.45, rr2 = z.r * (0.35 + 0.65 * ((j % 7) / 7)); flame(g, z.x + Math.cos(an) * rr2, z.y + Math.sin(an) * rr2 * 0.7 - 30 - (j % 3) * 14, 18); }
-        g.strokeStyle = 'rgba(255,140,60,.55)'; g.lineWidth = 6; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.7, 0, t * 5, t * 5 + 4); g.stroke(); break;
+        if (TP) for (var j = 0; j < 14; j++) { var an = t * 9 + j * 0.45, rr2 = z.r * (0.35 + 0.65 * ((j % 7) / 7)); flame(g, z.x + Math.cos(an) * rr2, z.y + Math.sin(an) * rr2 * 0.7 - 30 - (j % 3) * 14, 18); }
+        if (GR) { g.strokeStyle = 'rgba(255,140,60,.55)'; g.lineWidth = 6; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.7, 0, t * 5, t * 5 + 4); g.stroke(); } break;
       case 'grove':
-        g.fillStyle = 'rgba(120,200,90,.18)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.7, 0, 0, 7); g.fill();
-        for (var b = 0; b < 16; b++) { var ba = b / 16 * 6.283, bx = z.x + Math.cos(ba) * z.r, by = z.y + Math.sin(ba) * z.r * 0.7, bh = 70 + (b % 3) * 18; bamboo(g, bx, by, bh * Math.min(1, z.t * 4)); }
+        if (GR) { g.fillStyle = 'rgba(120,200,90,.18)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.7, 0, 0, 7); g.fill(); }
+        if (TP) for (var b = 0; b < 16; b++) { var ba = b / 16 * 6.283, bx = z.x + Math.cos(ba) * z.r, by = z.y + Math.sin(ba) * z.r * 0.7, bh = 70 + (b % 3) * 18; bamboo(g, bx, by, bh * Math.min(1, z.t * 4)); }
         break;
-      case 'spores': for (var s = 0; s < 12; s++) { var sa = s * 0.52 + t * 0.8, sr = z.r * ((s % 4) / 4 + 0.2); g.fillStyle = 'rgba(190,150,230,.35)'; g.beginPath(); g.arc(z.x + Math.cos(sa) * sr, z.y + Math.sin(sa) * sr * 0.7 - 20 - Math.sin(t * 2 + s) * 10, 16, 0, 7); g.fill(); } break;
-      case 'syrup': var sg = g.createRadialGradient(z.x, z.y, 4, z.x, z.y, z.r); sg.addColorStop(0, 'rgba(255,190,80,.75)'); sg.addColorStop(1, 'rgba(216,120,26,.35)'); g.fillStyle = sg; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(z.x - z.r * 0.3, z.y - z.r * 0.15, z.r * 0.25, z.r * 0.08, 0, 0, 7); g.fill(); break;
-      case 'icetrail': g.fillStyle = 'rgba(200,240,255,.6)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.5, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(z.x - z.r * 0.4, z.y - 3); g.lineTo(z.x + z.r * 0.3, z.y - 6); g.stroke(); break;
-      case 'beam': var u = z.follow, dx = Math.cos(z.ang), dy = Math.sin(z.ang) * 0.7; var bg = g.createLinearGradient(u.x, u.y - 60, u.x + dx * z.len, u.y - 60 + dy * z.len); bg.addColorStop(0, 'rgba(160,255,210,.9)'); bg.addColorStop(0.5, 'rgba(180,140,255,.75)'); bg.addColorStop(1, 'rgba(255,170,230,.2)'); g.strokeStyle = bg; g.lineCap = 'round'; g.lineWidth = 46; g.beginPath(); g.moveTo(u.x, u.y - 60); g.lineTo(u.x + dx * z.len, u.y - 60 + dy * z.len); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 12; g.stroke(); break;
+      case 'spores': if (TP) for (var s = 0; s < 12; s++) { var sa = s * 0.52 + t * 0.8, sr = z.r * ((s % 4) / 4 + 0.2); g.fillStyle = 'rgba(190,150,230,.35)'; g.beginPath(); g.arc(z.x + Math.cos(sa) * sr, z.y + Math.sin(sa) * sr * 0.7 - 20 - Math.sin(t * 2 + s) * 10, 16, 0, 7); g.fill(); } break;
+      case 'syrup': if (!GR) break; var sg = g.createRadialGradient(z.x, z.y, 4, z.x, z.y, z.r); sg.addColorStop(0, 'rgba(255,190,80,.75)'); sg.addColorStop(1, 'rgba(216,120,26,.35)'); g.fillStyle = sg; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(z.x - z.r * 0.3, z.y - z.r * 0.15, z.r * 0.25, z.r * 0.08, 0, 0, 7); g.fill(); break;
+      case 'icetrail': if (!GR) break; g.fillStyle = 'rgba(200,240,255,.6)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.5, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(z.x - z.r * 0.4, z.y - 3); g.lineTo(z.x + z.r * 0.3, z.y - 6); g.stroke(); break;
+      case 'beam': if (!TP) break; var u = z.follow, dx = Math.cos(z.ang), dy = Math.sin(z.ang) * 0.7; var bg = g.createLinearGradient(u.x, u.y - 60, u.x + dx * z.len, u.y - 60 + dy * z.len); bg.addColorStop(0, 'rgba(160,255,210,.9)'); bg.addColorStop(0.5, 'rgba(180,140,255,.75)'); bg.addColorStop(1, 'rgba(255,170,230,.2)'); g.strokeStyle = bg; g.lineCap = 'round'; g.lineWidth = 46; g.beginPath(); g.moveTo(u.x, u.y - 60); g.lineTo(u.x + dx * z.len, u.y - 60 + dy * z.len); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 12; g.stroke(); break;
     }
     g.restore();
   };
